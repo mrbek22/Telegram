@@ -1428,7 +1428,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         }
                     }
                     if (maybeStartTracking && !startedTracking) {
-                        float touchSlop = AndroidUtilities.getPixelsInCM(0.3f, true);
+                        float touchSlop = AndroidUtilities.getPixelsInCM(0.22f, true); // AlfaGram: 0.3 → 0.22 sm, papka tezroq "ilinadi"
                         int dxLocal = (int) (ev.getX() - startedTrackingX);
                         if (Math.abs(dxLocal) >= touchSlop && Math.abs(dxLocal) > dy) {
                             prepareForMoving(ev, dx < 0);
@@ -1460,7 +1460,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         velX = velocityTracker.getXVelocity();
                         velY = velocityTracker.getYVelocity();
                         if (!startedTracking) {
-                            if (Math.abs(velX) >= 3000 && Math.abs(velX) > Math.abs(velY)) {
+                            if (Math.abs(velX) >= 1500 && Math.abs(velX) > Math.abs(velY)) { // AlfaGram: 3000 → 1500
                                 prepareForMoving(ev, velX < 0);
                             }
                         }
@@ -1475,7 +1475,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             backAnimation = true;
                         } else {
                             if (additionalOffset != 0) {
-                                if (Math.abs(velX) > 1500) {
+                                if (Math.abs(velX) > 800) { // AlfaGram: 1500 → 800
                                     backAnimation = animatingForward ? velX > 0 : velX < 0;
                                 } else {
                                     if (animatingForward) {
@@ -1485,7 +1485,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                     }
                                 }
                             } else {
-                                backAnimation = Math.abs(x) < viewPages[0].getMeasuredWidth() / 3.0f && (Math.abs(velX) < 3500 || Math.abs(velX) < Math.abs(velY));
+                                // AlfaGram: papka almashishi uchun ekranning 1/3 emas, 1/6 qismi yoki yengil siltash (3500 → 1000 px/s) yetarli
+                                boolean alfaFling = Math.abs(velX) >= 1000 && Math.abs(velX) > Math.abs(velY);
+                                boolean alfaTowards = animatingForward ? velX < 0 : velX > 0;
+                                backAnimation = alfaFling ? !alfaTowards : Math.abs(x) < viewPages[0].getMeasuredWidth() / 6.0f;
                             }
                         }
                         float dx;
