@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -220,6 +221,7 @@ public class AlfaSettingsActivity extends BaseFragment {
             rows.add(Row.info("Har bir bo'limni oching — ichida o'sha mavzudagi barcha sozlamalar."));
 
             rows.add(Row.header("Qo'llanma"));
+            rows.add(Row.action("Sozlamalar bo'yicha sayohat", this::startTour));
             rows.add(Row.action("AlfaGram haqida — barcha funksiyalar", () -> presentFragment(new AlfaAboutActivity())));
             rows.add(Row.info("Har bir funksiya qayerdan yoqilishi, qanday ishlashi va qanday o'chirilishi."));
 
@@ -449,7 +451,7 @@ public class AlfaSettingsActivity extends BaseFragment {
         FrameLayout frameLayout = (FrameLayout) fragmentView;
         frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
 
-        RecyclerListView listView = new RecyclerListView(context);
+        RecyclerListView listView = alfaListView = new RecyclerListView(context);
         listView.setLayoutManager(new LinearLayoutManager(context));
         listView.setAdapter(listAdapter = new ListAdapter(context));
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -528,6 +530,95 @@ public class AlfaSettingsActivity extends BaseFragment {
     private static boolean isQuickKey(String key) {
         for (String k : QUICK_KEYS) if (k.equals(key)) return true;
         return false;
+    }
+
+    // ── Tanishtiruv (spotlight): bosh sahifa birinchi ochilganda yoki «Qo'llanma» → «Sozlamalar bo'yicha sayohat» ──
+    private static final String TOUR_PREF = "alfaSettingsTourV1";
+    private RecyclerListView alfaListView;
+    private org.telegram.ui.Components.AlfaSpotlightTour tour;
+
+    private int indexOfCategory(int cat) {
+        for (int i = 0; i < rows.size(); i++) {
+            Row r = rows.get(i);
+            if (r.type == TYPE_CATEGORY && r.category == cat) return i;
+        }
+        return -1;
+    }
+
+    private static org.telegram.ui.Components.AlfaSpotlightTour.Step tourStep(int from, int to, String title, String text) {
+        return new org.telegram.ui.Components.AlfaSpotlightTour.Step(from, to,
+                org.telegram.messenger.AlfaCyrillic.ui(title), org.telegram.messenger.AlfaCyrillic.ui(text));
+    }
+
+    private void startTour() {
+        if (category != CAT_MAIN || alfaListView == null || getParentActivity() == null || (tour != null && tour.isShowing())) {
+            return;
+        }
+        ApplicationLoader.applicationContext.getSharedPreferences("alfa_features", 0).edit().putBoolean(TOUR_PREF, true).apply();
+        ArrayList<org.telegram.ui.Components.AlfaSpotlightTour.Step> steps = new ArrayList<>();
+        int hero = indexOfType(TYPE_HERO);
+        if (hero >= 0) {
+            steps.add(tourStep(hero, hero, "AlfaGram sozlamalari",
+                    "AlfaGram'ning barcha qo'shimcha imkoniyatlari shu yerda. Keling, qisqacha ko'rib chiqamiz."));
+        }
+        int quick = indexOfType(TYPE_QUICK);
+        if (quick >= 0) {
+            steps.add(tourStep(Math.max(0, quick - 1), Math.min(rows.size() - 1, quick + 1), "Tezkor tugmalar",
+                    "Ghost rejim, anonim story va «o'qildi» belgisini bir bosishda yoqing yoki o'chiring."));
+        }
+        int priv = indexOfCategory(CAT_PRIVACY), msgs = indexOfCategory(CAT_MESSAGES);
+        if (priv >= 0 && msgs >= 0) {
+            steps.add(tourStep(priv, msgs, "Maxfiylik va xabarlar",
+                    "Ghost rejim, yashirin chatlar, o'chirilgan xabarlar va tahrir tarixi shu bo'limlarda."));
+        }
+        int chats = indexOfCategory(CAT_CHATS), unlock = indexOfCategory(CAT_UNLOCK);
+        if (chats >= 0 && unlock >= 0) {
+            steps.add(tourStep(chats, unlock, "Chatlar va cheklovlarsiz",
+                    "Avto papkalar, surish amallari, saqlash, forward va reklama sozlamalari."));
+        }
+        int look = indexOfCategory(CAT_LOOK), about = indexOfCategory(CAT_ABOUT);
+        if (look >= 0 && about >= 0) {
+            steps.add(tourStep(look, about, "Ko'rinish, kuzatuv va ilova",
+                    "Kirill alifbosi, ikonka, onlayn tarixi va profil o'zgarishlari. O'ngdagi «3/5» — bo'limda nechta funksiya yoqilgani."));
+        }
+        int help = -1;
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).type == TYPE_HEADER && org.telegram.messenger.AlfaCyrillic.ui("Qo'llanma").equals(rows.get(i).title)) { help = i; break; }
+        }
+        if (help >= 0) {
+            int end = help;
+            while (end + 1 < rows.size() && rows.get(end + 1).type != TYPE_HEADER) end++;
+            steps.add(tourStep(help, end, "Yordam",
+                    "Bu tanishtiruvni istalgan vaqtda shu yerdan qayta ko'rishingiz mumkin."));
+        }
+        tour = org.telegram.ui.Components.AlfaSpotlightTour.show(getParentActivity(), alfaListView, steps, () -> tour = null);
+    }
+
+    @Override
+    public void onTransitionAnimationEnd(boolean isOpen, boolean backward) {
+        super.onTransitionAnimationEnd(isOpen, backward);
+        if (isOpen && !backward && category == CAT_MAIN
+                && !ApplicationLoader.applicationContext.getSharedPreferences("alfa_features", 0).getBoolean(TOUR_PREF, false)) {
+            AndroidUtilities.runOnUIThread(this::startTour, 300);
+        }
+    }
+
+    @Override
+    public boolean onBackPressed(boolean invoked) {
+        if (tour != null && tour.isShowing()) {
+            if (invoked) tour.finish();
+            return false;
+        }
+        return super.onBackPressed(invoked);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (tour != null) {
+            tour.removeNow();
+            tour = null;
+        }
     }
 
     private int indexOfType(int type) {

@@ -1890,5 +1890,45 @@ final class AlfaI18nDict {
             t("Kerakli chatlarni **barmoq izi** yoki **PIN** bilan qulflang.",
                 "Закрывайте нужные чаты **отпечатком пальца** или **PIN-кодом**.",
                 "Lock chosen chats with your **fingerprint** or **PIN**.");
+            // sozlamalar tanishtiruvi (AlfaSpotlightTour)
+            t("O'tkazib yuborish",
+                "Пропустить",
+                "Skip");
+            t("Sozlamalar bo'yicha sayohat",
+                "Тур по настройкам",
+                "Settings tour");
+            t("Yordam",
+                "Помощь",
+                "Help");
+            t("Tezkor tugmalar",
+                "Быстрые кнопки",
+                "Quick toggles");
+            t("AlfaGram'ning barcha qo'shimcha imkoniyatlari shu yerda. Keling, qisqacha ko'rib chiqamiz.",
+                "Здесь все дополнительные возможности AlfaGram. Давайте кратко их посмотрим.",
+                "All of AlfaGram's extra features live here. Let's take a quick look.");
+            t("Ghost rejim, anonim story va «o'qildi» belgisini bir bosishda yoqing yoki o'chiring.",
+                "Включайте и выключайте режим призрака, анонимные истории и отметку «прочитано» одним нажатием.",
+                "Turn Ghost mode, anonymous stories and read receipts on or off with one tap.");
+            t("Maxfiylik va xabarlar",
+                "Приватность и сообщения",
+                "Privacy and messages");
+            t("Ghost rejim, yashirin chatlar, o'chirilgan xabarlar va tahrir tarixi shu bo'limlarda.",
+                "Режим призрака, скрытые чаты, удалённые сообщения и история изменений — в этих разделах.",
+                "Ghost mode, hidden chats, deleted messages and edit history are in these sections.");
+            t("Chatlar va cheklovlarsiz",
+                "Чаты и без ограничений",
+                "Chats and no limits");
+            t("Avto papkalar, surish amallari, saqlash, forward va reklama sozlamalari.",
+                "Автопапки, действия свайпа, сохранение, пересылка и реклама.",
+                "Auto folders, swipe actions, saving, forwarding and ads.");
+            t("Ko'rinish, kuzatuv va ilova",
+                "Вид, отслеживание и приложение",
+                "Look, tracking and app");
+            t("Kirill alifbosi, ikonka, onlayn tarixi va profil o'zgarishlari. O'ngdagi «3/5» — bo'limda nechta funksiya yoqilgani.",
+                "Кириллица, иконка, история онлайна и изменения профилей. «3/5» справа — сколько функций включено в разделе.",
+                "Cyrillic, app icon, online history and profile changes. The «3/5» on the right shows how many features are on.");
+            t("Bu tanishtiruvni istalgan vaqtda shu yerdan qayta ko'rishingiz mumkin.",
+                "Этот тур можно в любой момент пройти заново отсюда.",
+                "You can replay this tour from here at any time.");
     }
 }
