@@ -1224,7 +1224,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     }
 
     private int getTextLogoColor() {
-        return alfaReadableColor(getThemedColor(Theme.key_telegram_color_dialogsLogo), getThemedColor(Theme.key_actionBarDefault), getThemedColor(Theme.key_actionBarDefaultTitle));
+        return alfaReadableColor(getThemedColor(Theme.key_telegram_color_dialogsLogo), getThemedColor(Theme.key_windowBackgroundWhite), getThemedColor(Theme.key_actionBarDefaultTitle));
     }
 
     /**

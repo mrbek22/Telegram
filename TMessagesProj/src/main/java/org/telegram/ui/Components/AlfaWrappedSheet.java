@@ -98,13 +98,20 @@ public class AlfaWrappedSheet extends BottomSheet {
         super(context, false);
         this.account = account;
         fixNavigationBar(BG_BOTTOM);
+        // to'liq ekran ko'rinishi: varaq foni ham binafsha (oq chet yo'q), status bar (soat, zaryad) ham shu fonda,
+        // matn status bar ostiga tushmasligi uchun tepadan uning balandligicha joy
+        setBackgroundColor(BG_TOP);
+        setApplyTopPadding(false);
+        try {
+            AndroidUtilities.setLightStatusBar(getWindow(), false);
+        } catch (Throwable ignore) {
+        }
         ScrollView scroll = new ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);
         content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16), dp(18), dp(16), dp(16));
+        content.setPadding(dp(16), dp(18) + AndroidUtilities.statusBarHeight, dp(16), dp(16));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG_TOP, BG_MID, BG_BOTTOM});
-        bg.setCornerRadii(new float[]{dp(22), dp(22), dp(22), dp(22), 0, 0, 0, 0});
         content.setBackground(bg);
         scroll.addView(content);
         setCustomView(scroll);
