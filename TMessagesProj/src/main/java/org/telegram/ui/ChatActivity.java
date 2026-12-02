@@ -1670,6 +1670,56 @@ public class ChatActivity extends BaseFragment implements
 
     private final static int chat_menu_topic_create = 73;
 
+    private void alfaAddToolsSubmenu(Context context) {
+        if (headerItem == null) {
+            return;
+        }
+        org.telegram.ui.Components.PopupSwipeBackLayout swipeBack = headerItem.getPopupLayout().getSwipeBack();
+        if (swipeBack == null) {
+            return;
+        }
+        ActionBarPopupWindow.ActionBarPopupWindowLayout tools = new ActionBarPopupWindow.ActionBarPopupWindowLayout(context, 0, themeDelegate);
+        tools.setFitItems(true);
+        View back = ActionBarMenuItem.addItem(tools, R.drawable.msg_arrow_back, LocaleController.getString(R.string.Back), false, themeDelegate);
+        back.setOnClickListener(v -> swipeBack.closeForeground());
+        if (org.telegram.messenger.AlfaFeatures.antiDelete) {
+            alfaAddTool(tools, alfa_deleted_messages, R.drawable.msg_delete, "O'chirilgan xabarlar");
+        }
+        if (org.telegram.messenger.AlfaFeatures.editHistory) {
+            alfaAddTool(tools, alfa_edit_history, R.drawable.msg_edit, "Tahrir tarixi");
+        }
+        // "Yozdi, yubormadi" faqat shaxsiy chatlarda (kanal/guruhda ma'nosiz va ishlamaydi)
+        if (org.telegram.messenger.AlfaFeatures.typingLog && DialogObject.isUserDialog(dialog_id)) {
+            alfaAddTool(tools, alfa_typing_log, R.drawable.msg_recent, "Yozdi, yubormadi");
+        }
+        alfaAddTool(tools, alfa_stats, R.drawable.msg_stats, "Chat statistikasi");
+        // chat qulfi
+        if (!DialogObject.isEncryptedDialog(dialog_id) && dialog_id != getUserConfig().getClientUserId()) {
+            alfaAddTool(tools, alfa_lock_chat, R.drawable.msg_secret, org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, dialog_id) ? "Qulfni olib tashlash" : "Chatni qulflash");
+        }
+        // yashirin chatlar (kod o'rnatilgan bo'lsa)
+        if (org.telegram.messenger.AlfaHiddenChats.isEnabled() && !DialogObject.isEncryptedDialog(dialog_id) && dialog_id != getUserConfig().getClientUserId()) {
+            alfaAddTool(tools, alfa_hide_chat, R.drawable.msg_archive_hide, org.telegram.messenger.AlfaHiddenChats.isHidden(currentAccount, dialog_id) ? "Yashirishdan chiqarish" : "Chatni yashirish");
+        }
+        // chatni HTML / TXT qilib eksport qilish
+        if (!DialogObject.isEncryptedDialog(dialog_id)) {
+            alfaAddTool(tools, alfa_export_chat, R.drawable.msg_share, "Chatni eksport qilish");
+        }
+        headerItem.lazilyAddSwipeBackItem(R.drawable.msg_customize, null, org.telegram.messenger.AlfaCyrillic.ui("AlfaGram vositalari"), tools);
+    }
+
+    private void alfaAddTool(ActionBarPopupWindow.ActionBarPopupWindowLayout layout, int id, int icon, String text) {
+        ActionBarMenuSubItem item = ActionBarMenuItem.addItem(layout, icon, org.telegram.messenger.AlfaCyrillic.ui(text), false, themeDelegate);
+        item.setOnClickListener(v -> {
+            if (headerItem != null) {
+                headerItem.closeSubMenu();
+            }
+            if (actionBar != null && actionBar.getActionBarMenuOnItemClick() != null) {
+                actionBar.getActionBarMenuOnItemClick().onItemClick(id);
+            }
+        });
+    }
+
     private final static int alfa_deleted_messages = 800;
     private final static int alfa_edit_history = 801;
     private final static int alfa_typing_log = 802;
@@ -4483,29 +4533,8 @@ public class ChatActivity extends BaseFragment implements
             if (searchItem != null) {
                 headerItem.lazilyAddSubItem(search, R.drawable.msg_search, LocaleController.getString(R.string.Search));
             }
-            if (org.telegram.messenger.AlfaFeatures.antiDelete) {
-                headerItem.lazilyAddSubItem(alfa_deleted_messages, R.drawable.msg_delete, org.telegram.messenger.AlfaCyrillic.ui("O'chirilgan xabarlar"));
-            }
-            if (org.telegram.messenger.AlfaFeatures.editHistory) {
-                headerItem.lazilyAddSubItem(alfa_edit_history, R.drawable.msg_edit, org.telegram.messenger.AlfaCyrillic.ui("Tahrir tarixi"));
-            }
-            // "Yozdi, yubormadi" faqat shaxsiy chatlarda (kanal/guruhda ma'nosiz va ishlamaydi)
-            if (org.telegram.messenger.AlfaFeatures.typingLog && DialogObject.isUserDialog(dialog_id)) {
-                headerItem.lazilyAddSubItem(alfa_typing_log, R.drawable.msg_recent, org.telegram.messenger.AlfaCyrillic.ui("Yozdi, yubormadi"));
-            }
-            headerItem.lazilyAddSubItem(alfa_stats, R.drawable.msg_stats, org.telegram.messenger.AlfaCyrillic.ui("Chat statistikasi"));
-            // AlfaGram: chat qulfi
-            if (!DialogObject.isEncryptedDialog(dialog_id) && dialog_id != getUserConfig().getClientUserId()) {
-                headerItem.lazilyAddSubItem(alfa_lock_chat, R.drawable.msg_secret, org.telegram.messenger.AlfaCyrillic.ui(org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, dialog_id) ? "Qulfni olib tashlash" : "Chatni qulflash"));
-            }
-            // AlfaGram: yashirin chatlar (kod o'rnatilgan bo'lsa)
-            if (org.telegram.messenger.AlfaHiddenChats.isEnabled() && !DialogObject.isEncryptedDialog(dialog_id) && dialog_id != getUserConfig().getClientUserId()) {
-                headerItem.lazilyAddSubItem(alfa_hide_chat, R.drawable.msg_archive_hide, org.telegram.messenger.AlfaCyrillic.ui(org.telegram.messenger.AlfaHiddenChats.isHidden(currentAccount, dialog_id) ? "Yashirishdan chiqarish" : "Chatni yashirish"));
-            }
-            // AlfaGram: chatni HTML / TXT qilib eksport qilish (iOS bilan bir xil)
-            if (!DialogObject.isEncryptedDialog(dialog_id)) {
-                headerItem.lazilyAddSubItem(alfa_export_chat, R.drawable.msg_share, org.telegram.messenger.AlfaCyrillic.ui("Chatni eksport qilish"));
-            }
+            // AlfaGram: o'z bandlarimiz bitta «AlfaGram vositalari ›» ichki menyusida (asosiy menyu qisqa qoladi)
+            alfaAddToolsSubmenu(context);
             if (ChatObject.isBoostSupported(currentChat) && (getUserConfig().isPremium() || ChatObject.isBoosted(chatInfo) || ChatObject.hasAdminRights(currentChat))) {
                 RLottieDrawable drawable = new RLottieDrawable(R.raw.boosts, "" + R.raw.boosts, dp(24), dp(24));
                 headerItem.lazilyAddSubItem(boost_group, drawable, LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? R.string.BoostingBoostChannelMenu : R.string.BoostingBoostGroupMenu));

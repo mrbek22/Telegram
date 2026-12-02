@@ -1930,5 +1930,8 @@ final class AlfaI18nDict {
             t("Bu tanishtiruvni istalgan vaqtda shu yerdan qayta ko'rishingiz mumkin.",
                 "Этот тур можно в любой момент пройти заново отсюда.",
                 "You can replay this tour from here at any time.");
+            t("AlfaGram vositalari",
+                "Инструменты AlfaGram",
+                "AlfaGram tools");
     }
 }
