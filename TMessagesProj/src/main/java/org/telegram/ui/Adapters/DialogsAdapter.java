@@ -120,6 +120,21 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
     public int getAlfaArchiveCategory() {
         return alfaArchiveCategory;
     }
+
+    /** AlfaGram — arxiv asosiy ro'yxatdagidek tablar (FilterTabsView) bilan: ichki tugmalar chiqmaydi. */
+    public boolean alfaRealArchiveTabs;
+
+    public void setAlfaArchiveCategory(int category) {
+        if (alfaArchiveCategory != category) {
+            alfaArchiveCategory = category;
+            notifyDataSetChanged();
+        }
+    }
+
+    /** Tur bo'yicha o'qilmagan arxiv chatlari soni (category 0..4). */
+    public int getAlfaArchiveUnread(int category) {
+        return category >= 0 && category < alfaArchiveUnread.length ? alfaArchiveUnread[category] : 0;
+    }
     private final int[] alfaArchiveUnread = new int[org.telegram.ui.AlfaAutoFolders.ARCHIVE_TABS.length - 1];
     private org.telegram.ui.Components.AlfaArchiveTabsView alfaArchiveTabsView;
 
@@ -1690,7 +1705,9 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
                 array = filtered;
                 dialogsCount = array.size();
             }
-            itemInternals.add(new ItemInternal(VIEW_TYPE_ALFA_ARCHIVE_TABS));
+            if (!alfaRealArchiveTabs) {
+                itemInternals.add(new ItemInternal(VIEW_TYPE_ALFA_ARCHIVE_TABS));
+            }
             if (alfaArchiveTabsView != null) {
                 alfaArchiveTabsView.update(alfaArchiveCategory, alfaArchiveUnread);
             }

@@ -695,9 +695,9 @@ final class AlfaI18nDict {
         t("Boshiga o'tish",
                 "К первому сообщению",
                 "Go to first message");
-        t("Profil yoki kanal sahifasida ⋮ → «Boshiga o'tish».",
-                "На странице профиля или канала ⋮ → «К первому сообщению».",
-                "On a profile or channel page: ⋮ → \"Go to first message\".");
+        t("Chat ichida ⋮ → menyuning eng pastida «Boshiga o'tish».",
+                "Внутри чата ⋮ → в самом низу меню «К первому сообщению».",
+                "Inside a chat ⋮ → at the bottom of the menu, «Go to first message».");
         t("Chat yoki kanal eng birinchi xabaridan ochiladi — uzoq tepaga surish shart emas.",
                 "Чат или канал открывается с самого первого сообщения — не нужно долго листать вверх.",
                 "The chat or channel opens at its very first message — no long scrolling up.");

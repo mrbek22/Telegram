@@ -78,7 +78,7 @@ public class AlfaAboutActivity extends UniversalFragment {
                     "Guruh uchun a'zolarni tanlab nom berasiz, kanal uchun nom va tavsif kiritasiz.",
                     null},
             {R.drawable.alfa_ic_folders, IconBackgroundColors.ORANGE_DEEP, "Boshiga o'tish",
-                    "Profil yoki kanal sahifasida ⋮ → «Boshiga o'tish».",
+                    "Chat ichida ⋮ → menyuning eng pastida «Boshiga o'tish».",
                     "Chat yoki kanal eng birinchi xabaridan ochiladi — uzoq tepaga surish shart emas.",
                     null},
             {R.drawable.alfa_ic_edited, IconBackgroundColors.ORANGE, "Yozdi, yubormadi",

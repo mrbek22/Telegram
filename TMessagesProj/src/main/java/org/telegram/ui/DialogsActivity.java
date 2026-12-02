@@ -3603,7 +3603,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (
             (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) &&
-            folderId == 0 && communityId == 0 && TextUtils.isEmpty(searchString)
+            folderId == 0 && communityId == 0 && TextUtils.isEmpty(searchString) || alfaArchiveTabsMode()
         ) {
             filterTabsView = new FilterTabsView(context, resourceProvider) {
                 @Override
@@ -3686,7 +3686,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
 
                     ArrayList<MessagesController.DialogFilter> dialogFilters = getMessagesController().getDialogFilters();
-                    if (!tab.isDefault && (tab.id < 0 || tab.id >= dialogFilters.size())) {
+                    if (!alfaArchiveTabsMode() && !tab.isDefault && (tab.id < 0 || tab.id >= dialogFilters.size())) {
                         return;
                     }
                     viewPages[1].selectedType = tab.id;
@@ -3734,6 +3734,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (initialDialogsType == DIALOGS_TYPE_FORWARD || onlySelect) {
                         return 0;
                     }
+                    if (alfaArchiveTabsMode()) {
+                        return tabId > 0 && viewPages != null && viewPages[0] != null && viewPages[0].dialogsAdapter != null ? viewPages[0].dialogsAdapter.getAlfaArchiveUnread(tabId - 1) : 0;
+                    }
                     if (tabId == filterTabsView.getDefaultTabId()) {
                         return getMessagesStorage().getMainUnreadCount();
                     }
@@ -3746,7 +3749,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
                 @Override
                 public boolean didSelectTab(FilterTabsView.TabView tabView, boolean selected) {
-                    if (initialDialogsType != DIALOGS_TYPE_DEFAULT) {
+                    if (initialDialogsType != DIALOGS_TYPE_DEFAULT || alfaArchiveTabsMode()) {
                         return false;
                     }
                     if (actionBar.isActionModeShowed() || storiesOverscroll != 0) {
@@ -4140,7 +4143,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         };
 
-        int pagesCount = folderId == 0 && communityId == 0 && (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) ? 2 : 1;
+        int pagesCount = folderId == 0 && communityId == 0 && (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) || alfaArchiveTabsMode() ? 2 : 1;
         viewPages = new ViewPage[pagesCount];
         for (int a = 0; a < pagesCount; a++) {
             final ViewPage viewPage = new ViewPage(context);
@@ -6912,6 +6915,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             viewPages[a].listView.stopScroll();
         }
         int a = animated && viewPages.length > 1 ? 1 : 0;
+        if (alfaArchiveTabsMode()) {
+            // AlfaGram — arxiv tablari: sahifa = tur (0 — hammasi, 1.. — Shaxsiy/Guruhlar/...)
+            viewPages[a].dialogsType = initialDialogsType;
+            viewPages[a].dialogsAdapter.alfaRealArchiveTabs = true;
+            viewPages[a].dialogsAdapter.setDialogsType(viewPages[a].dialogsType);
+            viewPages[a].dialogsAdapter.setAlfaArchiveCategory(viewPages[a].selectedType - 1);
+            if (viewPages.length > 1) {
+                viewPages[1].isLocked = false;
+            }
+            viewPages[a].layoutManager.scrollToPositionWithOffset(0, (int) scrollYOffset);
+            checkListLoad(viewPages[a]);
+            return;
+        }
         if (viewPages[a].selectedType < 0 || viewPages[a].selectedType >= getMessagesController().getDialogFilters().size()) {
             return;
         }
@@ -6956,8 +6972,50 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    // AlfaGram — arxiv asosiy ro'yxatdagidek: ikonkali tablar, surib almashtiriladi
+    private static final int[] ALFA_ARCHIVE_TAB_ICONS = {
+            R.drawable.msg_msgbubble3, R.drawable.msg_folders_private, R.drawable.msg_folders_groups,
+            R.drawable.msg_folders_channels, R.drawable.msg_folders_bots, R.drawable.msg_markunread
+    };
+
+    private boolean alfaArchiveTabsMode() {
+        return folderId == 1 && communityId == 0 && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect
+                && TextUtils.isEmpty(searchString) && org.telegram.messenger.AlfaFeatures.autoFolders;
+    }
+
+    private void alfaUpdateArchiveTabs(boolean force, boolean animated) {
+        if (!force && filterTabsView.getVisibility() == View.VISIBLE && !filterTabsView.isEmpty()) {
+            return;
+        }
+        canShowFilterTabsView = true;
+        boolean first = filterTabsView.isEmpty();
+        updateFilterTabsVisibility(animated);
+        int current = filterTabsView.getCurrentTabId();
+        filterTabsView.removeTabs();
+        for (int i = 0; i < ALFA_ARCHIVE_TAB_ICONS.length; i++) {
+            filterTabsView.addIconTab(i, i, ALFA_ARCHIVE_TAB_ICONS[i], i == 0, false);
+        }
+        for (int a = 0; a < viewPages.length; a++) {
+            viewPages[a].dialogsAdapter.alfaRealArchiveTabs = true;
+            if (viewPages[a].selectedType < 0 || viewPages[a].selectedType >= ALFA_ARCHIVE_TAB_ICONS.length) {
+                viewPages[a].selectedType = 0;
+            }
+            viewPages[a].listView.setScrollingTouchSlop(RecyclerView.TOUCH_SLOP_PAGING);
+        }
+        filterTabsView.finishAddingTabs(!first && animated);
+        if (first) {
+            switchToCurrentSelectedMode(false);
+        } else if (current >= 0 && current < ALFA_ARCHIVE_TAB_ICONS.length) {
+            filterTabsView.selectTabWithId(current, 1f);
+        }
+    }
+
     private void updateFilterTabs(boolean force, boolean animated) {
         if (filterTabsView == null || inPreviewMode || searchIsShowed || (rightSlidingDialogContainer != null && rightSlidingDialogContainer.hasFragment())) {
+            return;
+        }
+        if (alfaArchiveTabsMode()) {
+            alfaUpdateArchiveTabs(force, animated);
             return;
         }
         if (filterOptions != null) {
@@ -10980,7 +11038,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         } else if (id == NotificationCenter.dialogsUnreadCounterChanged) {
             if (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE) {
-                filterTabsView.notifyTabCounterChanged(filterTabsView.getDefaultTabId());
+                if (alfaArchiveTabsMode()) {
+                    for (int t = 1; t < ALFA_ARCHIVE_TAB_ICONS.length; t++) {
+                        filterTabsView.notifyTabCounterChanged(t);
+                    }
+                } else {
+                    filterTabsView.notifyTabCounterChanged(filterTabsView.getDefaultTabId());
+                }
             }
         } else if (id == NotificationCenter.dialogsUnreadPollVotesCounterChanged) {
             updateVisibleRows(0);

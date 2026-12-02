@@ -1728,6 +1728,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int alfa_export_chat = 805;
     private final static int alfa_lock_chat = 806;
     private final static int alfa_hide_chat = 807;
+    private final static int alfa_go_to_start = 808;
 
     private final static int id_chat_compose_panel = 1000;
 
@@ -3810,6 +3811,8 @@ public class ChatActivity extends BaseFragment implements
                         getMessagesController().getTopicsController().toggleViewForumAsMessages(-dialog_id, false);
                         TopicsFragment.prepareToSwitchAnimation(ChatActivity.this);
                     }
+                } else if (id == alfa_go_to_start) {
+                    alfaJumpToStartWhenReady(0);
                 } else if (id == alfa_deleted_messages) {
                     if (getParentActivity() != null) {
                         new org.telegram.ui.Components.AlfaDeletedSheet(getParentActivity(), currentAccount, dialog_id, themeDelegate).show();
@@ -4591,6 +4594,10 @@ public class ChatActivity extends BaseFragment implements
                         headerItem.lazilyAddSubItem(delete_chat, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteChatUser));
                     }
                 }
+            }
+            // AlfaGram: «Boshiga o'tish» — menyuning eng pastida (profil menyusidan ko'chirildi)
+            if (chatMode == 0) {
+                headerItem.lazilyAddSubItem(alfa_go_to_start, R.drawable.msg_go_up, org.telegram.messenger.AlfaCyrillic.ui("Boshiga o'tish"));
             }
             if (ChatObject.isMonoForum(currentChat) && ChatObject.canManageMonoForum(currentAccount, currentChat)) {
                 headerItem.lazilyAddSubItem(remove_fee, R.drawable.menu_paid_off, getString(R.string.DirectRemoveFee));

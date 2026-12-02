@@ -12553,7 +12553,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         // AlfaGram — chat/guruh/kanalni eng birinchi xabaridan ochish
         if (userId != 0 || chatId != 0) {
-            otherItem.addSubItem(alfa_go_to_start, R.drawable.msg_go_up, org.telegram.messenger.AlfaCyrillic.ui("Boshiga o'tish"));
+            // AlfaGram: «Boshiga o'tish» endi chat ⋮ menyusining eng pastida (profil menyusidan olib tashlandi)
         }
 
         if (imageUpdater != null) {
