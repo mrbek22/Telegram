@@ -1979,5 +1979,69 @@ final class AlfaI18nDict {
             t("Media'siz, faqat matnni yuborish",
                 "Без медиа, только текст",
                 "Text only, without media");
+            // akkaunt sozlamalari (AlfaAccountsActivity ⚙)
+            t("⚙ — akkauntni sozlash: asosiy qilish, to'xtatish, bosh ekranga chiqarish, nomi, mavzusi, yashirish, chiqish.",
+                "⚙ — настройки аккаунта: основной, пауза, ярлык на главный экран, имя, тема, скрытие, выход.",
+                "⚙ — account settings: main, pause, home screen shortcut, name, theme, hide, log out.");
+            t("Asosiy akkauntdan olib tashlash",
+                "Убрать из основных",
+                "Remove as main account");
+            t("Asosiy akkaunt sifatida tanlash",
+                "Сделать основным аккаунтом",
+                "Set as main account");
+            t("Asosiy akkaunt olib tashlandi",
+                "Основной аккаунт снят",
+                "Main account removed");
+            t("Ilova ochilganda shu akkaunt ochiladi",
+                "При запуске будет открываться этот аккаунт",
+                "This account opens when the app starts");
+            t("Akkauntni qayta yoqish",
+                "Включить аккаунт",
+                "Resume account");
+            t("Akkauntni ishdan to'xtatish",
+                "Приостановить аккаунт",
+                "Pause account");
+            t("Bosh ekranga chiqarish",
+                "Ярлык на главный экран",
+                "Add to home screen");
+            t("Akkaunt nomini o'zgartirish",
+                "Переименовать аккаунт",
+                "Rename account");
+            t("Akkaunt mavzusi",
+                "Тема аккаунта",
+                "Account theme");
+            t("Chiqish",
+                "Выйти",
+                "Log out");
+            t("Masalan: Ish, Do'kon, Shaxsiy",
+                "Например: Работа, Магазин, Личный",
+                "E.g. Work, Shop, Personal");
+            t("Bu nom faqat sizga, shu telefonda ko'rinadi. Bo'sh qoldirsangiz — asl ism.",
+                "Это имя видите только вы на этом телефоне. Пусто — настоящее имя.",
+                "Only you see this name, on this phone. Leave empty for the real name.");
+            t("Akkaunt nomi",
+                "Имя аккаунта",
+                "Account name");
+            t("Umumiy mavzu (o'zgarmaydi)",
+                "Общая тема (без изменений)",
+                "Shared theme (no change)");
+            t("Bu akkaunt umumiy mavzuda",
+                "Аккаунт использует общую тему",
+                "This account uses the shared theme");
+            t("Shu akkauntga o'tganda mavzu o'zi almashadi",
+                "Тема сменится при переходе в этот аккаунт",
+                "The theme switches when you open this account");
+            t("Telefoningiz bosh ekranga yorliq qo'shishni qo'llamaydi",
+                "Ваш телефон не поддерживает ярлыки",
+                "Your phone doesn't support home screen shortcuts");
+            t("Yorliq qo'shib bo'lmadi",
+                "Не удалось добавить ярлык",
+                "Couldn't add the shortcut");
+            t("Akkauntdan chiqish",
+                "Выход из аккаунта",
+                "Log out");
+            t("«%s» akkauntidan chiqasizmi? Qayta kirish uchun telefon raqami va kod kerak bo'ladi.",
+                "Выйти из аккаунта «%s»? Для входа снова понадобятся номер и код.",
+                "Log out of «%s»? You'll need the phone number and code to sign in again.");
     }
 }

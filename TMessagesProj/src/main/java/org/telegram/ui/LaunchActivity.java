@@ -435,6 +435,16 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         ApplicationLoader.postInitApplication();
         // AlfaGram — recent apps ekranida ilova ichini yashirish
         alfaUpdateRecentsBlur();
+        // AlfaGram — «Asosiy akkaunt»: ilova sovuq ochilganda shu akkaunt ochiladi
+        if (savedInstanceState == null) {
+            try {
+                int alfaPrimary = org.telegram.messenger.AlfaAccountsPrivacy.primaryAccount();
+                if (alfaPrimary >= 0 && alfaPrimary != UserConfig.selectedAccount) {
+                    UserConfig.selectedAccount = alfaPrimary;
+                }
+            } catch (Throwable ignore) {
+            }
+        }
         // AlfaGram — openLastChat: faqat launcher'dan sovuq ishga tushish (deep link/bildirishnoma/share emas)
         try {
             Intent alfaIntent = getIntent();
@@ -1263,6 +1273,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
         ConnectionsManager.getInstance(currentAccount).setAppPaused(true, false);
         UserConfig.selectedAccount = account;
+        // AlfaGram — akkauntga biriktirilgan mavzu (Akkauntlarni boshqarish → ⚙ → Akkaunt mavzusi)
+        AndroidUtilities.runOnUIThread(() -> org.telegram.messenger.AlfaAccountsPrivacy.applyThemeFor(account), 350);
         UserConfig.getInstance(0).saveConfig(false);
 
         checkCurrentAccount();

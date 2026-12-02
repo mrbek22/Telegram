@@ -1113,6 +1113,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
         }
 
+        /** AlfaGram: o'ng tomonda strelka o'rniga ⚙ (Akkauntlarni boshqarish sahifasi). */
+        public void setAlfaGear(boolean gear) {
+            arrowView.setImageResource(gear ? R.drawable.msg_settings : R.drawable.msg_arrowright);
+            LayoutParams lp = (LayoutParams) arrowView.getLayoutParams();
+            int size = dp(gear ? 40 : 24);
+            if (lp != null && lp.width != size) {
+                lp.width = size;
+                lp.height = size;
+                arrowView.setLayoutParams(lp);
+            }
+        }
+
         @Override
         public void updateColors() {
             textView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
@@ -1126,7 +1138,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             avatarDrawable.setInfo(account, user);
             avatarView.getImageReceiver().setCurrentAccount(account);
             avatarView.setForUserOrChat(user, avatarDrawable);
-            textView.setText(UserObject.getUserName(user));
+            // AlfaGram: akkauntga berilgan o'z nomi (faqat shu telefonda)
+            final String alfaAlias = org.telegram.messenger.AlfaAccountsPrivacy.alias(account);
+            textView.setText(alfaAlias != null ? alfaAlias : UserObject.getUserName(user));
 
             botDrawable.setCurrentAccount(account);
             emojiStatusDrawable.setCurrentAccount(account);
@@ -1173,12 +1187,22 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             @Override
             public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter, UniversalRecyclerView listView) {
                 ((AccountCell) view).set(item.intValue);
+                ((AccountCell) view).setAlfaGear(ALFA_GEAR.equals(item.object));
             }
 
             public static UItem of(int id, int account) {
                 final UItem item = UItem.ofFactory(AccountCell.Factory.class);
                 item.id = id;
                 item.intValue = account;
+                return item;
+            }
+
+            /** AlfaGram: ⚙ belgili qator. */
+            public static final String ALFA_GEAR = "alfa_gear";
+
+            public static UItem ofGear(int id, int account) {
+                final UItem item = of(id, account);
+                item.object = ALFA_GEAR;
                 return item;
             }
 
