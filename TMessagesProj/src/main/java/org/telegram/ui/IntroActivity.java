@@ -50,6 +50,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
+import org.telegram.messenger.AlfaCyrillic;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
@@ -71,6 +72,7 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeColors;
 import org.telegram.ui.ActionBar.ThemeDescription;
+import org.telegram.ui.Components.AlfaIntroIcons;
 import org.telegram.ui.Components.BottomPagesView;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
@@ -91,8 +93,7 @@ import javax.microedition.khronos.opengles.GL10;
 
 public class IntroActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     private final static int ICON_WIDTH_DP = 200, ICON_HEIGHT_DP = 150;
-    // AlfaGram: kirish ekrani logotipi o'lchami va 1-sahifa sarlavhasi
-    private final static int ALFA_LOGO_DP = 160;
+    // AlfaGram: 1-sahifa sarlavhasi
     private final static String ALFA_TITLE = "AlfaGram";
 
     private final Object pagerHeaderTag = new Object(),
@@ -117,6 +118,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private String[] messages;
     private int currentViewPagerPage;
     private EGLThread eglThread;
+    private AlfaIntroIcons alfaIntroIcons;
     private long currentDate;
     private boolean justEndDragging;
     private boolean dragging;
@@ -132,21 +134,22 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     public boolean onFragmentCreate() {
         MessagesController.getGlobalMainSettings().edit().putLong("intro_crashed_time", System.currentTimeMillis()).apply();
 
+        // AlfaGram: sahifalar — AlfaGram imkoniyatlari (tartib AlfaIntroIcons.LOTTIE bilan bir xil)
         titles = new CharSequence[]{
-                ALFA_TITLE, // AlfaGram: langpack "Page1Title"ni ("Telegram") qayta yoza olmasin
-                LocaleController.getString(R.string.Page2Title),
-                LocaleController.getString(R.string.Page3Title),
-                LocaleController.getString(R.string.Page5Title),
-                LocaleController.getString(R.string.Page4Title),
-                LocaleController.getString(R.string.Page6Title)
+                ALFA_TITLE,
+                AlfaCyrillic.ui("Ghost rejim"),
+                AlfaCyrillic.ui("O'chirilgan xabarlar qoladi"),
+                AlfaCyrillic.ui("Tahrir tarixi"),
+                AlfaCyrillic.ui("Firibgarlikdan himoya"),
+                AlfaCyrillic.ui("Chat qulfi")
         };
         messages = new String[]{
-                LocaleController.getString(R.string.Page1Message),
-                LocaleController.getString(R.string.Page2Message),
-                LocaleController.getString(R.string.Page3Message),
-                LocaleController.getString(R.string.Page5Message),
-                LocaleController.getString(R.string.Page4Message),
-                LocaleController.getString(R.string.Page6Message)
+                AlfaCyrillic.ui("**AlfaGram** — Telegram asosidagi qulay messenjer, qo'shimcha imkoniyatlar bilan."),
+                AlfaCyrillic.ui("Onlayn ko'rinmasdan o'qing: **«yozyapti»** va **«o'qildi»** yuborilmaydi."),
+                AlfaCyrillic.ui("Suhbatdoshingiz xabarni o'chirsa ham, u **sizda saqlanib qoladi**."),
+                AlfaCyrillic.ui("Tahrirlangan xabarning **oldingi matnlarini** ko'ring."),
+                AlfaCyrillic.ui("Shubhali **APK fayllar** va **soxta havolalardan** ogohlantiramiz."),
+                AlfaCyrillic.ui("Kerakli chatlarni **barmoq izi** yoki **PIN** bilan qulflang.")
         };
         return true;
     }
@@ -243,28 +246,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         frameLayout2 = new FrameLayout(context);
         frameContainerView.addView(frameLayout2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 78, 0, 0));
 
-        // AlfaGram: Telegram'ning GL shar/samolyot animatsiyasi (Intro.*, EGLThread) umuman yaratilmaydi —
-        // o'rniga statik AlfaGram logotipi. GL yo'q => native resurslar ham, onDestroy muammolari ham yo'q.
-        ImageView alfaLogoView = new ImageView(context);
-        alfaLogoView.setImageResource(R.drawable.alfa_logo);
-        alfaLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        alfaLogoView.setContentDescription(ALFA_TITLE);
-        alfaLogoView.setTranslationY(-dp((ALFA_LOGO_DP - ICON_HEIGHT_DP) / 2f));
+        // AlfaGram: Telegram'ning GL animatsiyasi (Intro.*, EGLThread) yaratilmaydi — o'rniga har sahifa
+        // matniga mos o'z ikonkalarimiz (logotip + Lottie), surishda almashinish animatsiyasi bilan.
+        alfaIntroIcons = new AlfaIntroIcons(context);
         frameLayout2.setClipChildren(false);
-        frameLayout2.addView(alfaLogoView, LayoutHelper.createFrame(ALFA_LOGO_DP, ALFA_LOGO_DP, Gravity.CENTER));
-        // yumshoq kirish animatsiyasi (oyna biriktirilganda boshlanadi)
-        alfaLogoView.setAlpha(0f);
-        alfaLogoView.setScaleX(0.85f);
-        alfaLogoView.setScaleY(0.85f);
-        alfaLogoView.post(() -> {
-            try {
-                alfaLogoView.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(80).setDuration(450).setInterpolator(CubicBezierInterpolator.EASE_OUT_BACK).start();
-            } catch (Throwable e) {
-                alfaLogoView.setAlpha(1f);
-                alfaLogoView.setScaleX(1f);
-                alfaLogoView.setScaleY(1f);
-            }
-        });
+        frameLayout2.addView(alfaIntroIcons, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, ICON_HEIGHT_DP, Gravity.CENTER));
 
         viewPager = new ViewPager(context);
         viewPager.setAdapter(new IntroAdapter());
@@ -275,6 +261,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             @Override
             public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
                 bottomPages.setPageOffset(position, positionOffset);
+                if (alfaIntroIcons != null) {
+                    alfaIntroIcons.setScroll(position, positionOffset);
+                }
 
                 float width = viewPager.getMeasuredWidth();
                 if (width == 0) {

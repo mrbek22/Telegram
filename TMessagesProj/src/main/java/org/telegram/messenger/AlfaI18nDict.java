@@ -1868,5 +1868,27 @@ final class AlfaI18nDict {
             t("Barcha imkoniyatlar bepul",
                 "Все функции бесплатны",
                 "All features are free");
+            // kirish ekrani (IntroActivity)
+            t("Firibgarlikdan himoya",
+                "Защита от мошенников",
+                "Scam protection");
+            t("**AlfaGram** — Telegram asosidagi qulay messenjer, qo'shimcha imkoniyatlar bilan.",
+                "**AlfaGram** — удобный мессенджер на базе Telegram с дополнительными возможностями.",
+                "**AlfaGram** is a handy Telegram-based messenger with extra features.");
+            t("Onlayn ko'rinmasdan o'qing: **«yozyapti»** va **«o'qildi»** yuborilmaydi.",
+                "Читайте, оставаясь невидимкой: **«печатает»** и **«прочитано»** не отправляются.",
+                "Read while staying invisible: **typing** and **read** receipts are not sent.");
+            t("Suhbatdoshingiz xabarni o'chirsa ham, u **sizda saqlanib qoladi**.",
+                "Даже если собеседник удалит сообщение, **у вас оно останется**.",
+                "Even if someone deletes a message, **you still keep it**.");
+            t("Tahrirlangan xabarning **oldingi matnlarini** ko'ring.",
+                "Смотрите **прежние версии** отредактированных сообщений.",
+                "See **earlier versions** of edited messages.");
+            t("Shubhali **APK fayllar** va **soxta havolalardan** ogohlantiramiz.",
+                "Предупреждаем о подозрительных **APK-файлах** и **фальшивых ссылках**.",
+                "We warn you about suspicious **APK files** and **fake links**.");
+            t("Kerakli chatlarni **barmoq izi** yoki **PIN** bilan qulflang.",
+                "Закрывайте нужные чаты **отпечатком пальца** или **PIN-кодом**.",
+                "Lock chosen chats with your **fingerprint** or **PIN**.");
     }
 }
