@@ -33475,6 +33475,43 @@ public class ChatActivity extends BaseFragment implements
                     selectedObjectGroup = null;
                     return;
                 }
+                // AlfaGram: 3 xil uzatish menyusi (xabar menyusidagi «Uzatish» uchun ham)
+                if (!alfaForwardDirect && selectedObject != null) {
+                    final MessageObject alfaObj = selectedObject;
+                    final MessageObject.GroupedMessages alfaGroup = selectedObjectGroup;
+                    ArrayList<MessageObject> alfaMsgs = new ArrayList<>();
+                    if (alfaGroup != null && alfaGroup.messages != null && !alfaGroup.messages.isEmpty()) {
+                        alfaMsgs.addAll(alfaGroup.messages);
+                    } else {
+                        alfaMsgs.add(alfaObj);
+                    }
+                    View alfaAnchor = null;
+                    for (int i = 0; chatListView != null && i < chatListView.getChildCount(); i++) {
+                        View child = chatListView.getChildAt(i);
+                        if (child instanceof ChatMessageCell && ((ChatMessageCell) child).getMessageObject() == alfaObj) {
+                            alfaAnchor = child;
+                            break;
+                        }
+                    }
+                    if (alfaAnchor == null) {
+                        alfaAnchor = chatListView;
+                    }
+                    if (alfaAnchor != null && org.telegram.ui.Components.AlfaForward.showMenu(this, alfaAnchor, alfaMsgs, () -> {
+                        selectedObject = alfaObj;
+                        selectedObjectGroup = alfaGroup;
+                        alfaForwardDirect = true;
+                        try {
+                            processSelectedOption(OPTION_FORWARD);
+                        } finally {
+                            alfaForwardDirect = false;
+                        }
+                    }, null)) {
+                        selectedObject = null;
+                        selectedObjectToEditCaption = null;
+                        selectedObjectGroup = null;
+                        return;
+                    }
+                }
                 forwardingMessage = selectedObject;
                 forwardingMessageGroup = selectedObjectGroup;
                 Bundle args = new Bundle();

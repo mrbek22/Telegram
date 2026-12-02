@@ -1973,5 +1973,11 @@ final class AlfaI18nDict {
             t("Keyingi",
                 "Далее",
                 "Next");
+            t("Xabar sizning nomingizdan yuboriladi. Matnni to'liq o'zgartiring, qo'shimcha yozing; formatlash uchun so'zni belgilang.",
+                "Сообщение отправится от вашего имени. Меняйте текст как угодно, дописывайте; для форматирования выделите слово.",
+                "The message is sent as your own. Edit the text freely or add more; select a word to format it.");
+            t("Media'siz, faqat matnni yuborish",
+                "Без медиа, только текст",
+                "Text only, without media");
     }
 }
