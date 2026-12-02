@@ -1933,5 +1933,45 @@ final class AlfaI18nDict {
             t("AlfaGram vositalari",
                 "Инструменты AlfaGram",
                 "AlfaGram tools");
+            // uzatish menyusi (AlfaForward)
+            t("Uzatish",
+                "Переслать",
+                "Forward");
+            t("Havola bilan birga uzatish",
+                "Переслать со ссылкой",
+                "Forward with link");
+            t("Maxsus uzatish",
+                "Особая пересылка",
+                "Custom forward");
+            t("Uzatildi",
+                "Переслано",
+                "Forwarded");
+            t("Tanlangan chatlarga uzatildi",
+                "Переслано в выбранные чаты",
+                "Forwarded to selected chats");
+            t("Matnni o'zgartiring — xabar sizning nomingizdan (muallifsiz) yuboriladi.",
+                "Измените текст — сообщение отправится от вашего имени (без автора).",
+                "Edit the text — the message is sent as your own (no author).");
+            t("Izohni o'zgartiring — media sizning nomingizdan (muallifsiz) yuboriladi.",
+                "Измените подпись — медиа отправится от вашего имени (без автора).",
+                "Edit the caption — the media is sent as your own (no author).");
+            t("Xabar matni",
+                "Текст сообщения",
+                "Message text");
+            t("Izoh (bo'sh qolishi mumkin)",
+                "Подпись (можно оставить пустой)",
+                "Caption (can be empty)");
+            t("Asl matn",
+                "Исходный текст",
+                "Original text");
+            t("Havolalarni olib tashlash",
+                "Убрать ссылки",
+                "Remove links");
+            t("+ Manba",
+                "+ Источник",
+                "+ Source");
+            t("Keyingi",
+                "Далее",
+                "Next");
     }
 }

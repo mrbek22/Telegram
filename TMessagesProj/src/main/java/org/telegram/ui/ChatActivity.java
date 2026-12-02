@@ -12279,6 +12279,8 @@ public class ChatActivity extends BaseFragment implements
         updateSelectedMessageReactions();
     }
 
+    private boolean alfaForwardDirect;
+
     private void openForward(boolean fromActionBar) {
         if (isPeerNoForwards() || hasSelectedNoforwardsMessage()) {
             // We should update text if user changed locale without re-opening chat activity
@@ -12326,6 +12328,26 @@ public class ChatActivity extends BaseFragment implements
                 fwdRestrictedBottomHint.showForView(actionsButtonsLayout.getForwardButton(), true);
             }
             return;
+        }
+        // AlfaGram: 3 xil uzatish — oddiy / havola bilan birga / maxsus (matnni tahrirlab)
+        if (!alfaForwardDirect) {
+            ArrayList<MessageObject> alfaSelected = new ArrayList<>();
+            for (int a = 0; a < 2; a++) {
+                for (int b = 0; b < selectedMessagesIds[a].size(); b++) {
+                    alfaSelected.add(selectedMessagesIds[a].valueAt(b));
+                }
+            }
+            View alfaAnchor = fromActionBar && actionBar.getActionMode() != null ? actionBar.getActionMode().getItem(forward) : actionsButtonsLayout.getForwardButton();
+            if (alfaAnchor != null && org.telegram.ui.Components.AlfaForward.showMenu(this, alfaAnchor, alfaSelected, () -> {
+                alfaForwardDirect = true;
+                try {
+                    openForward(fromActionBar);
+                } finally {
+                    alfaForwardDirect = false;
+                }
+            }, () -> clearSelectionMode())) {
+                return;
+            }
         }
         int hasPoll = 0;
         boolean hasInvoice = false;
