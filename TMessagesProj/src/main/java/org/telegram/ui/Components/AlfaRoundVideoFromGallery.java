@@ -88,14 +88,14 @@ public class AlfaRoundVideoFromGallery {
     }
 
     private static VideoEditedInfo build(String path) throws TooLongException {
-        int[] params = new int[AnimatedFileDrawable.PARAM_NUM_COUNT];
-        AnimatedFileDrawable.getVideoInfo(path, params, 0);
-        if (params[AnimatedFileDrawable.PARAM_NUM_SUPPORTED_VIDEO_CODEC] == 0) {
+        int[] params = new int[org.telegram.ui.Components.voip.AnimatedFileInfo.PARAM_NUM_COUNT];
+        org.telegram.ui.Components.AnimatedFileNative.getVideoInfo(path, params, 0);
+        if (params[org.telegram.ui.Components.voip.AnimatedFileInfo.PARAM_NUM_SUPPORTED_VIDEO_CODEC] == 0) {
             return null;
         }
-        final int width = params[AnimatedFileDrawable.PARAM_NUM_WIDTH];
-        final int height = params[AnimatedFileDrawable.PARAM_NUM_HEIGHT];
-        final float durationMs = params[AnimatedFileDrawable.PARAM_NUM_DURATION];
+        final int width = params[org.telegram.ui.Components.voip.AnimatedFileInfo.PARAM_NUM_WIDTH];
+        final int height = params[org.telegram.ui.Components.voip.AnimatedFileInfo.PARAM_NUM_HEIGHT];
+        final float durationMs = params[org.telegram.ui.Components.voip.AnimatedFileInfo.PARAM_NUM_DURATION];
         if (width <= 0 || height <= 0 || durationMs <= 0) {
             return null;
         }
@@ -103,14 +103,14 @@ public class AlfaRoundVideoFromGallery {
             throw new TooLongException();
         }
         final long duration = (long) Math.min(durationMs, MAX_MS);
-        final int framerate = params[AnimatedFileDrawable.PARAM_NUM_FRAMERATE];
+        final int framerate = params[org.telegram.ui.Components.voip.AnimatedFileInfo.PARAM_NUM_FRAMERATE];
 
         VideoEditedInfo info = new VideoEditedInfo();
         info.roundVideo = true;
         info.originalPath = path;
         info.originalWidth = width;
         info.originalHeight = height;
-        info.rotationValue = params[AnimatedFileDrawable.PARAM_NUM_ROTATION];
+        info.rotationValue = params[org.telegram.ui.Components.voip.AnimatedFileInfo.PARAM_NUM_ROTATION];
         info.resultWidth = SIDE;
         info.resultHeight = SIDE;
         info.framerate = framerate > 0 ? Math.min(framerate, 30) : 30;

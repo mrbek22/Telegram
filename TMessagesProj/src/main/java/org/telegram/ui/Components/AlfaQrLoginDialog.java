@@ -20,7 +20,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.google.zxing.EncodeHintType;
-import com.google.zxing.qrcode.QRCodeWriter;
+import org.telegram.messenger.TelegramQRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 
 import org.telegram.messenger.AlfaCyrillic;
@@ -564,7 +564,7 @@ public class AlfaQrLoginDialog extends Dialog {
                 // Q (25%) — markazdagi logotip o'rnini bemalol tiklaydi (Telegram Desktop ham shunday).
                 hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.Q);
                 hints.put(EncodeHintType.MARGIN, 0);
-                QRCodeWriter writer = new QRCodeWriter();
+                TelegramQRCodeWriter writer = new TelegramQRCodeWriter();
                 bitmap = writer.encode(link, 768, 768, hints, null, 0.75f, CARD_COLOR, QR_COLOR);
                 logoSize = writer.getImageSize();
             } catch (Throwable e) {

@@ -373,7 +373,7 @@ public class AlfaCopySend implements NotificationCenter.NotificationCenterDelega
     private void sendAlbum(Job job, ArrayList<SendMessagesHelper.SendingMediaInfo> album) {
         try {
             SendMessagesHelper.prepareSendingMedia(AccountInstance.getInstance(job.account), album, job.peer, job.replyToTopMsg, job.replyToTopMsg, null, null,
-                    false, album.size() > 1, null, job.notify, job.scheduleDate, job.scheduleRepeatPeriod, 0, false, null, null, 0, 0, false,
+                    false, album.size() > 1, null, job.notify, job.scheduleDate, job.scheduleRepeatPeriod, 0, false, null, SendMessageChatArguments.EMPTY, 0, false,
                     job.payStars, job.monoForumPeerId, null);
         } catch (Throwable e) {
             FileLog.e(e);
