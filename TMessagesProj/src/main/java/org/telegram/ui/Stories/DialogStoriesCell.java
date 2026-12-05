@@ -160,6 +160,13 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     ActionBarAnimatedSubtitleOverlayContainer subtitleOverlayContainer;
     ImageView telegramLogoView;
 
+    // AlfaGram: sarlavhani bosib turish (yashirin chatlar)
+    private View.OnLongClickListener titleLongClickListener;
+
+    public void setTitleLongClickListener(View.OnLongClickListener listener) {
+        titleLongClickListener = listener;
+    }
+
     /** AlfaGram — sarlavha uchun oq "AlfaGram" yozuvi (rang filtri bilan bo'yaladi). */
     private static android.graphics.drawable.Drawable alfaWordmark(Context context) {
         android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -395,6 +402,8 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         telegramLogoView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         telegramLogoView.setFocusableInTouchMode(true);
         addView(telegramLogoView, LayoutHelper.createFrame(90, 22));
+        // titleView butun kenglikda — unga qo'ysak story'lar bosilmay qoladi, shuning uchun faqat logotipga
+        telegramLogoView.setOnLongClickListener(v -> titleLongClickListener != null && titleLongClickListener.onLongClick(v));
 
         statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
         statusDrawable.center = true;

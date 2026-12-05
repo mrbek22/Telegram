@@ -524,6 +524,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         titleTextView[i].setDrawablePadding(dp(4));
         titleTextView[i].setPadding(0, dp(8), 0, dp(8));
         titleTextView[i].setRightDrawableTopPadding(-dp(1));
+        if (titleLongClickListener != null) {
+            titleTextView[i].setOnLongClickListener(titleLongClickListener);
+        }
         if (useContainerForTitles) {
             titlesContainer.addView(titleTextView[i], 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP));
         } else {
@@ -532,6 +535,19 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private boolean isCenterTitle;
+
+    // AlfaGram: sarlavhani bosib turish. Sarlavha ko'rinishi "Ulanmoqda..." almashinuvida
+    // yangisiga almashtiriladi, shuning uchun tinglovchi har ikkala (va keyin yaratiladigan) view'ga qo'yiladi.
+    private View.OnLongClickListener titleLongClickListener;
+
+    public void setTitleLongClickListener(View.OnLongClickListener listener) {
+        titleLongClickListener = listener;
+        for (int a = 0; a < titleTextView.length; a++) {
+            if (titleTextView[a] != null) {
+                titleTextView[a].setOnLongClickListener(listener);
+            }
+        }
+    }
 
     public void centerTitle() {
         isCenterTitle = true;
@@ -581,7 +597,17 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
     }
 
+    // AlfaGram: sarlavha rangini fonga qarab o'qiladigan qilish (mavzu almashganda ham har safar qayta hisoblanadi)
+    private org.telegram.messenger.Utilities.CallbackReturn<Integer, Integer> titleColorMapper;
+
+    public void setTitleColorMapper(org.telegram.messenger.Utilities.CallbackReturn<Integer, Integer> mapper) {
+        titleColorMapper = mapper;
+    }
+
     public void setTitleColor(int color) {
+        if (titleColorMapper != null) {
+            color = titleColorMapper.run(color);
+        }
         if (titleTextView[0] == null) {
             createTitleTextView(0);
         }

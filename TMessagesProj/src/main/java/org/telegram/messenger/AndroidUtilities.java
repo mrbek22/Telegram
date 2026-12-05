@@ -4271,6 +4271,30 @@ public class AndroidUtilities {
         }
     }
 
+    // AlfaGram: Play versiyasi APK o'rnata olmaydi — faylni Yuklanmalarga saqlab, fayl menejeridan ochishni taklif qiladi
+    private static void alfaShowApkNotSupported(Activity activity, Theme.ResourcesProvider resourcesProvider, File f, String fileName, String mime) {
+        if (activity == null || activity.isFinishing()) {
+            return;
+        }
+        try {
+            new AlertDialog.Builder(activity, resourcesProvider)
+                    .setTitle(AlfaCyrillic.ui("APK o'rnatib bo'lmaydi"))
+                    .setMessage(AlfaCyrillic.ui("AlfaGram dasturlarni (APK) o'zi o'rnata olmaydi. Faylni «Yuklanmalar» papkasiga saqlang va telefoningizdagi fayl menejeri orqali oching."))
+                    .setPositiveButton(AlfaCyrillic.ui("Yuklanmalarga saqlash"), (d, w) -> {
+                        try {
+                            MediaController.saveFile(f.getAbsolutePath(), activity, 2, fileName != null ? fileName : f.getName(), mime);
+                        } catch (Throwable t) {
+                            FileLog.e(t);
+                        }
+                    })
+                    .setNegativeButton(AlfaCyrillic.ui("Bekor qilish"), null)
+                    .create()
+                    .show();
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+    }
+
     public static boolean openForView(File f, String fileName, String mimeType, final Activity activity, Theme.ResourcesProvider resourcesProvider, boolean restrict) {
         if (f != null && f.exists()) {
             String realMimeType = null;
@@ -4301,9 +4325,20 @@ public class AndroidUtilities {
             }
             if (realMimeType != null && realMimeType.equals("application/vnd.android.package-archive")) {
                 if (restrict) return true;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ApplicationLoader.applicationContext.getPackageManager().canRequestPackageInstalls()) {
-                    AlertsCreator.createApkRestrictedDialog(activity, resourcesProvider).show();
-                    return true;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    boolean canInstall;
+                    try {
+                        canInstall = ApplicationLoader.applicationContext.getPackageManager().canRequestPackageInstalls();
+                    } catch (SecurityException e) {
+                        // AlfaGram: Play versiyasida REQUEST_INSTALL_PACKAGES yo'q — Android 13+ bu yerda
+                        // xato tashlaydi (avval ilova qulardi). O'rniga faylni Yuklanmalarga saqlashni taklif qilamiz.
+                        alfaShowApkNotSupported(activity, resourcesProvider, f, fileName, realMimeType);
+                        return true;
+                    }
+                    if (!canInstall) {
+                        AlertsCreator.createApkRestrictedDialog(activity, resourcesProvider).show();
+                        return true;
+                    }
                 }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

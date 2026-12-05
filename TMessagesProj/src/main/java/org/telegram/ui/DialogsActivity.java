@@ -3046,6 +3046,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private Drawable premiumStar;
 
+    /** AlfaGram: "AlfaGram" sarlavhasi rangi — joriy mavzudagi sarlavha foniga nisbatan o'qiladigan. */
+    private int alfaTitleColor() {
+        return org.telegram.ui.Stories.DialogStoriesCell.alfaReadableColor(
+                getThemedColor(Theme.key_telegram_color_dialogsLogo),
+                getThemedColor(Theme.key_windowBackgroundWhite),
+                getThemedColor(Theme.key_actionBarDefaultTitle));
+    }
+
     public void updateStatus(TLRPC.User user, boolean animated) {
         if (dialogStoriesCell != null) {
             dialogStoriesCell.updateStatus(user, animated);
@@ -3569,13 +3577,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 logoDrawable.setColorFilter(getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
                 // AlfaGram: "Telegram" yozuvli rasm o'rniga brend nomi (langpack bosib keta olmaydi)
                 SpannableStringBuilder ssb = new SpannableStringBuilder("AlfaGram");
-                ssb.setSpan(new android.text.style.ForegroundColorSpan(org.telegram.ui.Stories.DialogStoriesCell.alfaReadableColor(getThemedColor(Theme.key_telegram_color_dialogsLogo), getThemedColor(Theme.key_windowBackgroundWhite), getThemedColor(Theme.key_actionBarDefaultTitle))), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                // Rang span bilan qotirilmaydi (avval mavzu/akkaunt almashganda eski rangda qolib, ko'rinmay qolardi):
+                // har setTitleColor chaqiruvida joriy mavzu fonidan qayta hisoblanadi.
                 ssb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 actionBar.setTitle(ssb, statusDrawable);
+                actionBar.setTitleColorMapper(c -> alfaTitleColor());
+                actionBar.setTitleColor(alfaTitleColor());
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
                 // AlfaGram: sarlavhani bosib turish — yashirin chatlarni ko'rsatish / yana yashirish
-                if (!onlySelect && folderId == 0 && actionBar.getTitleTextView() != null) {
-                    actionBar.getTitleTextView().setOnLongClickListener(v -> {
+                if (!onlySelect && folderId == 0) {
+                    actionBar.setTitleLongClickListener(v -> {
                         AlfaHiddenChatsUi.toggleReveal(DialogsActivity.this);
                         return true;
                     });
@@ -5411,6 +5422,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         };
         dialogStoriesCell.setActionBar(actionBar);
+        if (!onlySelect && folderId == 0 && !isArchive()) {
+            // AlfaGram: story'lar bor bo'lsa sarlavha shu katakda chiziladi — bosib turish bu yerda ham ishlasin
+            dialogStoriesCell.setTitleLongClickListener(v -> {
+                AlfaHiddenChatsUi.toggleReveal(DialogsActivity.this);
+                return true;
+            });
+        }
         dialogStoriesCell.setMenuItemsOffset(isArchive() ? dp(68) : dpf2(16.66f));
         dialogStoriesCell.allowGlobalUpdates = false;
         dialogStoriesCell.setVisibility(View.GONE);
@@ -12754,6 +12772,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             if (logoDrawable != null) {
                 logoDrawable.setColorFilter(getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
+            }
+            if (actionBar != null && logoDrawable != null) {
+                actionBar.setTitleColor(alfaTitleColor()); // AlfaGram: mavzu almashganda sarlavha rangi
             }
             if (actionModeCloseView != null) {
                 actionModeCloseView.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_actionBarActionModeDefaultIcon), PorterDuff.Mode.MULTIPLY));
