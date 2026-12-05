@@ -31,6 +31,14 @@ idea {
 repositories {
     mavenCentral()
     google()
+    // AlfaGram: Yandex Mobile Ads (loyiha repositories settings'dagini bekor qiladi)
+    maven {
+        url 'https://ads.maven.yandex.net/'
+        content {
+            includeGroup('com.yandex.android')
+            includeGroupAndSubgroups('com.yandex.ads')
+        }
+    }
 }
 
 configurations {
@@ -80,7 +88,7 @@ dependencies {
     implementation 'com.google.mlkit:language-id:17.0.6'
     implementation 'com.android.billingclient:billing:8.0.0'
     implementation 'com.google.code.gson:gson:2.11.0'
-    implementation 'com.yandex.android:mobileads:8.2.0'
+    implementation 'com.yandex.android:mobileads:8.7.1'
     implementation 'com.google.guava:guava:31.1-android'
     implementation 'com.google.android.play:integrity:1.3.0'
     implementation 'com.google.android.play:review:2.0.2'
