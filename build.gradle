@@ -26,6 +26,16 @@ repositories {
 //   drop:  latin/optional/, maths/optional/  (~290 KB; \textbf/\textit/\mathds fall back)
 //          licences/                          (~20 KB; pure license text files)
 subprojects {
+    // AlfaGram: Yandex Mobile Ads 8.7+ faqat Yandex omborida (modullar o'z repositories'ini e'lon qiladi)
+    repositories {
+        maven {
+            url 'https://ads.maven.yandex.net/'
+            content {
+                includeGroup('com.yandex.android')
+                includeGroupAndSubgroups('com.yandex.ads')
+            }
+        }
+    }
     plugins.withId('com.android.application') {
         android {
             androidResources {
