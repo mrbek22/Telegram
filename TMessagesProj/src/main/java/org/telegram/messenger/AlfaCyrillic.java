@@ -14,7 +14,7 @@ public class AlfaCyrillic {
 
     /** O'girilmaydigan bo'laklar: format belgilari, teglar, {..}, havolalar, @nik, un1/un2, brend nomi. */
     private static final Pattern PROTECTED = Pattern.compile(
-            "%%|%(\\d+\\$)?[-#+ 0,(]*\\d*(\\.\\d+)?[a-zA-Z]|<[^>]*>|\\{[^}]*\\}|(https?|tg)://\\S+|@\\w+|\\bun\\d\\b|AlfaGram|\\b(Ghost|PIN|TTL|ID|Premium|Stars|Business|Android|iOS|Wi-?Fi|Enter)\\b");
+            "%%|%(\\d+\\$)?[-#+ 0,(]*\\d*(\\.\\d+)?[a-zA-Z]|<[^>]*>|\\{[^}]*\\}|(https?|tg)://\\S+|@\\w+|\\bun\\d\\b|AlfaGram|\\b(Ghost|PIN|TTL|ID|Premium|Stars|Business|Android|iOS|Wi-?Fi|Enter|QR|APK|SMS|PDF|URL)\\b");
 
     private static final String APOS = "'‘’ʻʼ`";
 

@@ -266,6 +266,12 @@ public class AlfaSpotlightTour extends FrameLayout {
         int maxW = Math.min(w - margin * 2, dp(340));
         bubble.measure(MeasureSpec.makeMeasureSpec(maxW, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST));
         int bw = bubble.getMeasuredWidth(), bh = bubble.getMeasuredHeight();
+        // ota FrameLayout keyin WRAP_CONTENT bilan butun eniga qayta o'lchaydi — matn ekrandan chiqib ketardi; enini qotiramiz
+        ViewGroup.LayoutParams blp = bubble.getLayoutParams();
+        if (blp != null && blp.width != bw) {
+            blp.width = bw;
+            bubble.setLayoutParams(blp);
+        }
         float x = Math.max(margin, Math.min(w - margin - bw, hole.centerX() - bw / 2f));
         boolean below = hole.centerY() < h * 0.45f || hole.top - bh - dp(16) < dp(110);
         float y = below ? hole.bottom + dp(14) : hole.top - bh - dp(14);

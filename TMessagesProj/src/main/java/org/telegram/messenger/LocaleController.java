@@ -1473,6 +1473,9 @@ public class LocaleController {
             if (localeValues != null) {
                 if (localeValues.containsKey("AppName")) localeValues.put("AppName", "AlfaGram");
                 if (localeValues.containsKey("AppNameBeta")) localeValues.put("AppNameBeta", "AlfaGram");
+                // kontakt ruxsati oynasi: "**Telegram** ... kirishi kerak" -> AlfaGram (bulut serverlari haqidagi qism o'zgarmaydi)
+                String cpa = localeValues.get("ContactsPermissionAlert");
+                if (cpa != null) localeValues.put("ContactsPermissionAlert", cpa.replaceFirst("Telegram", "AlfaGram"));
             }
             if (currentLocaleInfo != null && currentLocaleInfo.shortName != null
                     && currentLocaleInfo.shortName.toLowerCase().startsWith("uz") && AlfaCyrillic.isUiEnabled()) {
