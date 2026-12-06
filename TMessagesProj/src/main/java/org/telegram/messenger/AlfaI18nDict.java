@@ -1595,6 +1595,12 @@ final class AlfaI18nDict {
         t("Chat yashirishdan chiqarildi",
                 "Чат больше не скрыт",
                 "Chat unhidden");
+        t("Chatlar yashirildi. Ko'rish uchun «AlfaGram» yozuvini bosing",
+                "Чаты скрыты. Чтобы увидеть их, нажмите на «AlfaGram»",
+                "Chats hidden. Tap «AlfaGram» to see them");
+        t("Chatlar yashirishdan chiqarildi",
+                "Чаты больше не скрыты",
+                "Chats unhidden");
         t("Yashirin chatlar kodi saqlandi. Chatni bosib turing → «Chatni yashirish»",
                 "Код скрытых чатов сохранён. Удерживайте чат → «Скрыть чат»",
                 "Hidden chats code saved. Long-press a chat → «Hide chat»");

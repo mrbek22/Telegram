@@ -598,6 +598,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ActionBarMenuSubItem readItem;
     @Nullable
     private ActionBarMenuSubItem blockItem;
+    private ActionBarMenuSubItem alfaHideItem;
 
     private float additionalFloatingTranslation;
     private float floatingButtonPanOffset;
@@ -720,6 +721,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final static int remove_from_folder = 110;
     private final static int community_ungroup = 111;
     private final static int alfa_select_all = 199;
+    private final static int alfa_hide_chats = 198;
 
     private final static int ARCHIVE_ITEM_STATE_PINNED = 0;
     private final static int ARCHIVE_ITEM_STATE_SHOWED = 1;
@@ -3040,6 +3042,37 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return ssb;
     }
 
+    /** Tanlanganlarning hammasi yashirinmi (shunda ⋮ dagi band "Yashirishdan chiqarish" bo'ladi). */
+    private boolean alfaAllSelectedHidden() {
+        if (selectedDialogs.isEmpty() || !org.telegram.messenger.AlfaHiddenChats.isEnabled()) {
+            return false;
+        }
+        for (int i = 0; i < selectedDialogs.size(); i++) {
+            if (!org.telegram.messenger.AlfaHiddenChats.isHidden(currentAccount, selectedDialogs.get(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void alfaUpdateHideItem() {
+        if (alfaHideItem == null) {
+            return;
+        }
+        boolean can = !selectedDialogs.isEmpty() && initialDialogsType == DIALOGS_TYPE_DEFAULT;
+        for (int i = 0; can && i < selectedDialogs.size(); i++) {
+            long did = selectedDialogs.get(i);
+            if (DialogObject.isEncryptedDialog(did) || DialogObject.isFolderDialogId(did) || did == getUserConfig().getClientUserId()) {
+                can = false;
+            }
+        }
+        alfaHideItem.setVisibility(can ? View.VISIBLE : View.GONE);
+        if (can) {
+            boolean all = alfaAllSelectedHidden();
+            alfaHideItem.setTextAndIcon(org.telegram.messenger.AlfaCyrillic.ui(all ? "Yashirishdan chiqarish" : "Chatni yashirish"), all ? R.drawable.msg_archive_show : R.drawable.msg_archive_hide);
+        }
+    }
+
     /** Yashirin rejim o'zgarganda sarlavhani (oddiy va story katagidagi) yangilaydi. */
     private void alfaUpdateHiddenTitle() {
         if (onlySelect || folderId != 0 || communityId != 0 || isArchive() || actionBar == null || initialDialogsType != DIALOGS_TYPE_DEFAULT) {
@@ -4053,6 +4086,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     openAccountSelector(switchItem);
                 } else if (id == alfa_select_all) {
                     alfaSelectAllDialogs();
+                } else if (id == alfa_hide_chats) {
+                    final ArrayList<Long> alfaIds = new ArrayList<>(selectedDialogs);
+                    final boolean alfaHide = !alfaAllSelectedHidden();
+                    hideActionMode(false);
+                    AlfaHiddenChatsUi.hideManyFromList(DialogsActivity.this, currentAccount, alfaIds, alfaHide);
                 } else if (id == add_to_folder) {
                     FiltersListBottomSheet sheet = new FiltersListBottomSheet(DialogsActivity.this, selectedDialogs);
                     sheet.setDelegate((filter, checked) -> {
@@ -6927,6 +6965,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         readItem = otherItem.addSubItem(read, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead));
         clearItem = otherItem.addSubItem(clear, R.drawable.msg_clear, LocaleController.getString(R.string.ClearHistory));
         blockItem = otherItem.addSubItem(block, R.drawable.msg_block, LocaleController.getString(R.string.BlockUser));
+        // AlfaGram: tanlangan chatlarni yashirish
+        alfaHideItem = otherItem.addSubItem(alfa_hide_chats, R.drawable.msg_archive_hide, org.telegram.messenger.AlfaCyrillic.ui("Chatni yashirish"));
 
         muteItem.setOnLongClickListener(e -> {
             performSelectedDialogsAction(selectedDialogs, mute, true, true);
@@ -10703,6 +10743,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
         }
+        alfaUpdateHideItem();
         if (blockItem != null) {
             if (cantBlockCount != 0) {
                 blockItem.setVisibility(View.GONE);

@@ -179,6 +179,27 @@ public class AlfaHiddenChatsUi {
         });
     }
 
+    /** Tanlash rejimidagi ⋮ menyusidan: bir nechta chatni birdan yashirish / chiqarish. */
+    public static void hideManyFromList(BaseFragment fragment, int account, java.util.List<Long> dialogIds, boolean hide) {
+        if (fragment == null || fragment.getParentActivity() == null || dialogIds == null || dialogIds.isEmpty()) {
+            return;
+        }
+        Runnable apply = () -> {
+            for (Long did : dialogIds) {
+                AlfaHiddenChats.setHidden(account, did, hide);
+            }
+            String text = hide
+                    ? (dialogIds.size() == 1 ? "Chat yashirildi. Ko'rish uchun «AlfaGram» yozuvini bosing" : "Chatlar yashirildi. Ko'rish uchun «AlfaGram» yozuvini bosing")
+                    : (dialogIds.size() == 1 ? "Chat yashirishdan chiqarildi" : "Chatlar yashirishdan chiqarildi");
+            BulletinFactory.of(fragment).createSimpleBulletin(hide ? R.raw.passcode_lock_close : R.raw.info, AlfaCyrillic.ui(text)).show();
+        };
+        if (!AlfaHiddenChats.isEnabled()) {
+            setup(fragment, apply);
+        } else {
+            apply.run();
+        }
+    }
+
     /** Chatlar ro'yxatidagi menyudan: chatni yashirish / yashirishdan chiqarish. Kod bo'lmasa avval kod qo'ydiradi. */
     public static void hideFromList(BaseFragment fragment, int account, long dialogId, boolean hide) {
         if (fragment == null || fragment.getParentActivity() == null) {
