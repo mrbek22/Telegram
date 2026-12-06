@@ -802,6 +802,57 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             super(context);
         }
 
+        // AlfaGram: «AlfaGram» yozuvini bosish (yashirin chatlar). Sarlavha story katagi yoki ActionBar'da chiziladi
+        // va bosishni ba'zan boshqa qatlam olib qo'yadi, shuning uchun qisqa bosish shu yerda koordinata bo'yicha aniqlanadi.
+        private float alfaTapX, alfaTapY;
+        private long alfaTapTime;
+        private boolean alfaTapCandidate;
+        private final int[] alfaLoc = new int[2];
+        private final int[] alfaMyLoc = new int[2];
+
+        private boolean alfaHitsView(View v, float x, float y) {
+            if (v == null || !v.isShown() || v.getAlpha() < 0.5f || v.getWidth() == 0) {
+                return false;
+            }
+            v.getLocationInWindow(alfaLoc);
+            getLocationInWindow(alfaMyLoc);
+            float l = alfaLoc[0] - alfaMyLoc[0], t = alfaLoc[1] - alfaMyLoc[1];
+            return x >= l - dp(6) && x <= l + v.getWidth() + dp(6) && y >= t - dp(8) && y <= t + v.getHeight() + dp(8);
+        }
+
+        private boolean alfaHitsTitle(float x, float y) {
+            if (onlySelect || folderId != 0 || communityId != 0 || isArchive() || initialDialogsType != DIALOGS_TYPE_DEFAULT
+                    || actionBar == null || actionBar.isActionModeShowed() || searchIsShowed) {
+                return false;
+            }
+            if (dialogStoriesCell != null && alfaHitsView(dialogStoriesCell.alfaGetLogoView(), x, y)) {
+                return true;
+            }
+            return alfaHitsView(actionBar.getTitleTextView(), x, y);
+        }
+
+        private void alfaTrackTitleTap(MotionEvent ev) {
+            int a = ev.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) {
+                alfaTapCandidate = alfaHitsTitle(ev.getX(), ev.getY());
+                alfaTapX = ev.getX();
+                alfaTapY = ev.getY();
+                alfaTapTime = ev.getEventTime();
+            } else if (alfaTapCandidate && (a == MotionEvent.ACTION_MOVE || a == MotionEvent.ACTION_POINTER_DOWN)) {
+                if (a == MotionEvent.ACTION_POINTER_DOWN || Math.abs(ev.getX() - alfaTapX) > AndroidUtilities.touchSlop || Math.abs(ev.getY() - alfaTapY) > AndroidUtilities.touchSlop) {
+                    alfaTapCandidate = false;
+                }
+            } else if (a == MotionEvent.ACTION_UP) {
+                if (alfaTapCandidate && ev.getEventTime() - alfaTapTime < android.view.ViewConfiguration.getLongPressTimeout()) {
+                    alfaTapCandidate = false;
+                    AndroidUtilities.runOnUIThread(() -> AlfaHiddenChatsUi.toggleRevealByTap(DialogsActivity.this));
+                }
+                alfaTapCandidate = false;
+            } else if (a == MotionEvent.ACTION_CANCEL) {
+                alfaTapCandidate = false;
+            }
+        }
+
         private int startedTrackingPointerId;
         private int startedTrackingX;
         private int startedTrackingY;
@@ -1601,6 +1652,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
+            alfaTrackTitleTap(ev);
             return clickHelper.onTouchEvent(this, ev) || super.dispatchTouchEvent(ev);
         }
 
@@ -3562,7 +3614,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         AlfaHiddenChatsUi.toggleReveal(DialogsActivity.this);
                         return true;
                     });
-                    actionBar.setTitleClickListener(v -> AlfaHiddenChatsUi.toggleRevealByTap(DialogsActivity.this));
                 }
             }
             if (folderId == 0) {
@@ -5417,7 +5468,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 AlfaHiddenChatsUi.toggleReveal(DialogsActivity.this);
                 return true;
             });
-            dialogStoriesCell.setTitleClickListener(v -> AlfaHiddenChatsUi.toggleRevealByTap(DialogsActivity.this));
             dialogStoriesCell.alfaSetHiddenMode(org.telegram.messenger.AlfaHiddenChats.isRevealed());
         }
         dialogStoriesCell.setMenuItemsOffset(isArchive() ? dp(68) : dpf2(16.66f));

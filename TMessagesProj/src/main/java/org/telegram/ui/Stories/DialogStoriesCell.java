@@ -172,6 +172,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     private View.OnClickListener titleClickListener;
     private boolean alfaHiddenMode;
 
+    public View alfaGetLogoView() {
+        return telegramLogoView;
+    }
+
     public void setTitleClickListener(View.OnClickListener listener) {
         titleClickListener = listener;
     }
