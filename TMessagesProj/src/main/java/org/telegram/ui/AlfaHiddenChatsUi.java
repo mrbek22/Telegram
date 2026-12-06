@@ -111,7 +111,7 @@ public class AlfaHiddenChatsUi {
                         return;
                     }
                     AlfaHiddenChats.setCode(a, numeric);
-                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.passcode_lock_close, AlfaCyrillic.ui("Yashirin chatlar yoqildi. Chat ichida ⋮ → «Chatni yashirish»")).show();
+                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.passcode_lock_close, AlfaCyrillic.ui("Yashirin chatlar kodi saqlandi. Chatni bosib turing → «Chatni yashirish»")).show();
                     if (onDone != null) {
                         onDone.run();
                     }
@@ -151,20 +151,49 @@ public class AlfaHiddenChatsUi {
         });
     }
 
-    /** Chatlar sarlavhasini bosib turish: yashirin chatlarni ko'rsatadi (kod bilan) yoki yana yashiradi. */
+    /** Chatlar sarlavhasini bosib turish: yashirin chatlar rejimiga kiradi (kod bilan) yoki chiqadi. */
     public static void toggleReveal(BaseFragment fragment) {
         if (!AlfaHiddenChats.isEnabled()) {
-            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, AlfaCyrillic.ui("Yashirin chatlar yoqilmagan: Sozlamalar → AlfaGram → «Yashirin chatlar»")).show();
+            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, AlfaCyrillic.ui("Yashirin chatlar yoqilmagan: chatni bosib turing → «Chatni yashirish»")).show();
+            return;
+        }
+        toggleRevealByTap(fragment);
+    }
+
+    /**
+     * «AlfaGram» sarlavhasini bosish: yashirin rejimda bo'lsa oddiy ro'yxatga qaytadi,
+     * aks holda kod so'rab faqat yashirin chatlar ro'yxatini ochadi. Kod qo'yilmagan bo'lsa hech narsa qilmaydi.
+     */
+    public static void toggleRevealByTap(BaseFragment fragment) {
+        if (!AlfaHiddenChats.isEnabled()) {
             return;
         }
         if (AlfaHiddenChats.isRevealed()) {
             AlfaHiddenChats.setRevealed(false);
-            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.passcode_lock_close, AlfaCyrillic.ui("Yashirin chatlar yana yashirildi")).show();
+            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.passcode_lock_close, AlfaCyrillic.ui("Yashirin chatlar yopildi")).show();
             return;
         }
         askCode(fragment, AlfaCyrillic.ui("Yashirin chatlar"), () -> {
             AlfaHiddenChats.setRevealed(true);
-            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, AlfaCyrillic.ui("Yashirin chatlar ko'rsatildi. Yana yashirish uchun sarlavhani bosib turing")).show();
+            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, AlfaCyrillic.ui("Yashirin chatlar. Orqaga qaytish uchun sarlavhani bosing")).show();
         });
+    }
+
+    /** Chatlar ro'yxatidagi menyudan: chatni yashirish / yashirishdan chiqarish. Kod bo'lmasa avval kod qo'ydiradi. */
+    public static void hideFromList(BaseFragment fragment, int account, long dialogId, boolean hide) {
+        if (fragment == null || fragment.getParentActivity() == null) {
+            return;
+        }
+        Runnable apply = () -> {
+            AlfaHiddenChats.setHidden(account, dialogId, hide);
+            BulletinFactory.of(fragment).createSimpleBulletin(hide ? R.raw.passcode_lock_close : R.raw.info, AlfaCyrillic.ui(hide
+                    ? "Chat yashirildi. Ko'rish uchun «AlfaGram» yozuvini bosing"
+                    : "Chat yashirishdan chiqarildi")).show();
+        };
+        if (!AlfaHiddenChats.isEnabled()) {
+            setup(fragment, apply);
+        } else {
+            apply.run();
+        }
     }
 }

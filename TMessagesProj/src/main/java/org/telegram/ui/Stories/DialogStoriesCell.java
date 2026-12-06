@@ -168,13 +168,33 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         titleLongClickListener = listener;
     }
 
+    // AlfaGram: sarlavhani bosish (yashirin chatlar rejimi)
+    private View.OnClickListener titleClickListener;
+    private boolean alfaHiddenMode;
+
+    public void setTitleClickListener(View.OnClickListener listener) {
+        titleClickListener = listener;
+    }
+
+    /** AlfaGram: yashirin chatlar rejimida sarlavha qulf belgisi bilan "Yashirin" bo'ladi. */
+    public void alfaSetHiddenMode(boolean hidden) {
+        if (alfaHiddenMode == hidden || telegramLogoView == null) {
+            return;
+        }
+        alfaHiddenMode = hidden;
+        telegramLogoView.setImageDrawable(alfaWordmark(getContext(), hidden ? "🔒 " + org.telegram.messenger.AlfaCyrillic.ui("Yashirin") : "AlfaGram"));
+    }
+
     /** AlfaGram — sarlavha uchun oq "AlfaGram" yozuvi (rang filtri bilan bo'yaladi). */
     private static android.graphics.drawable.Drawable alfaWordmark(Context context) {
+        return alfaWordmark(context, "AlfaGram");
+    }
+
+    private static android.graphics.drawable.Drawable alfaWordmark(Context context, String text) {
         android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         paint.setColor(0xFFFFFFFF);
         paint.setTextSize(AndroidUtilities.dp(20));
         paint.setTypeface(AndroidUtilities.bold());
-        String text = "AlfaGram";
         int w = (int) Math.ceil(paint.measureText(text));
         int h = AndroidUtilities.dp(22);
         android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(Math.max(1, w), h, android.graphics.Bitmap.Config.ARGB_8888);
@@ -405,6 +425,11 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         addView(telegramLogoView, LayoutHelper.createFrame(90, 22));
         // titleView butun kenglikda — unga qo'ysak story'lar bosilmay qoladi, shuning uchun faqat logotipga
         telegramLogoView.setOnLongClickListener(v -> titleLongClickListener != null && titleLongClickListener.onLongClick(v));
+        telegramLogoView.setOnClickListener(v -> {
+            if (titleClickListener != null) {
+                titleClickListener.onClick(v);
+            }
+        });
 
         statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
         statusDrawable.center = true;

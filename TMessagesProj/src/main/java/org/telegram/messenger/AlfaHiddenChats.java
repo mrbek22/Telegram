@@ -100,6 +100,14 @@ public class AlfaHiddenChats {
         return !c.isEmpty() && c.contains(key(account, dialogId));
     }
 
+    /**
+     * Asosiy ro'yxatlardan chiqarilsinmi: oddiy rejimda yashirin chatlar chiqmaydi,
+     * yashirin rejimda (kod bilan ochilgan) esa aksincha — faqat yashirin chatlar qoladi (aralashmaydi).
+     */
+    public static boolean skipInList(int account, long dialogId) {
+        return revealed ? !isHidden(account, dialogId) : isHidden(account, dialogId);
+    }
+
     /** Yashirin va hozir ko'rsatilmagan — ro'yxatlar uni chiqarmaydi. */
     public static boolean isHiddenNow(int account, long dialogId) {
         return !revealed && isHidden(account, dialogId);

@@ -670,6 +670,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (titleLongClickListener != null) {
             titleTextView[i].setOnLongClickListener(titleLongClickListener);
         }
+        if (titleClickListener != null) {
+            titleTextView[i].setOnClickListener(titleClickListener);
+        }
         if (useContainerForTitles) {
             titlesContainer.addView(titleTextView[i], 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP));
         } else {
@@ -682,6 +685,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // AlfaGram: sarlavhani bosib turish. Sarlavha ko'rinishi "Ulanmoqda..." almashinuvida
     // yangisiga almashtiriladi, shuning uchun tinglovchi har ikkala (va keyin yaratiladigan) view'ga qo'yiladi.
     private View.OnLongClickListener titleLongClickListener;
+
+    // AlfaGram: sarlavhani bosish (yashirin chatlar rejimi)
+    private View.OnClickListener titleClickListener;
+
+    public void setTitleClickListener(View.OnClickListener listener) {
+        titleClickListener = listener;
+        for (int a = 0; a < titleTextView.length; a++) {
+            if (titleTextView[a] != null) {
+                titleTextView[a].setOnClickListener(listener);
+            }
+        }
+    }
 
     public void setTitleLongClickListener(View.OnLongClickListener listener) {
         titleLongClickListener = listener;

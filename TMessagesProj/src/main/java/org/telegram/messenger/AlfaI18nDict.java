@@ -1580,6 +1580,27 @@ final class AlfaI18nDict {
         t("Chatni yashirish",
                 "Скрыть чат",
                 "Hide chat");
+        t("Yashirin",
+                "Скрытые",
+                "Hidden");
+        t("Yashirin chatlar yopildi",
+                "Скрытые чаты закрыты",
+                "Hidden chats closed");
+        t("Yashirin chatlar. Orqaga qaytish uchun sarlavhani bosing",
+                "Скрытые чаты. Нажмите на заголовок, чтобы вернуться",
+                "Hidden chats. Tap the title to go back");
+        t("Chat yashirildi. Ko'rish uchun «AlfaGram» yozuvini bosing",
+                "Чат скрыт. Чтобы увидеть его, нажмите на «AlfaGram»",
+                "Chat hidden. Tap «AlfaGram» to see it");
+        t("Chat yashirishdan chiqarildi",
+                "Чат больше не скрыт",
+                "Chat unhidden");
+        t("Yashirin chatlar kodi saqlandi. Chatni bosib turing → «Chatni yashirish»",
+                "Код скрытых чатов сохранён. Удерживайте чат → «Скрыть чат»",
+                "Hidden chats code saved. Long-press a chat → «Hide chat»");
+        t("Yashirin chatlar yoqilmagan: chatni bosib turing → «Chatni yashirish»",
+                "Скрытые чаты не включены: удерживайте чат → «Скрыть чат»",
+                "Hidden chats are off: long-press a chat → «Hide chat»");
         t("Hammasini belgilash",
                 "Выбрать все",
                 "Select all");

@@ -2976,6 +2976,34 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private Drawable premiumStar;
 
+    // AlfaGram: yashirin chatlar rejimi sarlavhasi
+    private boolean alfaShownHiddenTitle;
+
+    private CharSequence alfaMainTitle() {
+        String text = org.telegram.messenger.AlfaHiddenChats.isRevealed()
+                ? "🔒 " + org.telegram.messenger.AlfaCyrillic.ui("Yashirin chatlar")
+                : "AlfaGram";
+        SpannableStringBuilder ssb = new SpannableStringBuilder(text);
+        ssb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return ssb;
+    }
+
+    /** Yashirin rejim o'zgarganda sarlavhani (oddiy va story katagidagi) yangilaydi. */
+    private void alfaUpdateHiddenTitle() {
+        if (onlySelect || folderId != 0 || communityId != 0 || isArchive() || actionBar == null || initialDialogsType != DIALOGS_TYPE_DEFAULT) {
+            return;
+        }
+        boolean revealed = org.telegram.messenger.AlfaHiddenChats.isRevealed();
+        if (dialogStoriesCell != null) {
+            dialogStoriesCell.alfaSetHiddenMode(revealed);
+        }
+        if (alfaShownHiddenTitle != revealed) {
+            alfaShownHiddenTitle = revealed;
+            actionBar.setTitle(alfaMainTitle(), statusDrawable);
+            actionBar.setTitleColor(alfaTitleColor());
+        }
+    }
+
     /** AlfaGram: "AlfaGram" sarlavhasi rangi — joriy mavzudagi sarlavha foniga nisbatan o'qiladigan. */
     private int alfaTitleColor() {
         return org.telegram.ui.Stories.DialogStoriesCell.alfaReadableColor(
@@ -3521,20 +3549,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
                 logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
                 // AlfaGram: "Telegram" yozuvli rasm o'rniga brend nomi (langpack bosib keta olmaydi)
-                SpannableStringBuilder ssb = new SpannableStringBuilder("AlfaGram");
                 // Rang span bilan qotirilmaydi (avval mavzu/akkaunt almashganda eski rangda qolib, ko'rinmay qolardi):
                 // har setTitleColor chaqiruvida joriy mavzu fonidan qayta hisoblanadi.
-                ssb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                actionBar.setTitle(ssb, statusDrawable);
+                actionBar.setTitle(alfaMainTitle(), statusDrawable);
+                alfaShownHiddenTitle = org.telegram.messenger.AlfaHiddenChats.isRevealed();
                 actionBar.setTitleColorMapper(c -> alfaTitleColor());
                 actionBar.setTitleColor(alfaTitleColor());
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
-                // AlfaGram: sarlavhani bosib turish — yashirin chatlarni ko'rsatish / yana yashirish
+                // AlfaGram: sarlavhani bosish (yoki bosib turish) — yashirin chatlar rejimiga kirish / chiqish
                 if (!onlySelect && folderId == 0) {
                     actionBar.setTitleLongClickListener(v -> {
                         AlfaHiddenChatsUi.toggleReveal(DialogsActivity.this);
                         return true;
                     });
+                    actionBar.setTitleClickListener(v -> AlfaHiddenChatsUi.toggleRevealByTap(DialogsActivity.this));
                 }
             }
             if (folderId == 0) {
@@ -5389,6 +5417,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 AlfaHiddenChatsUi.toggleReveal(DialogsActivity.this);
                 return true;
             });
+            dialogStoriesCell.setTitleClickListener(v -> AlfaHiddenChatsUi.toggleRevealByTap(DialogsActivity.this));
+            dialogStoriesCell.alfaSetHiddenMode(org.telegram.messenger.AlfaHiddenChats.isRevealed());
         }
         dialogStoriesCell.setMenuItemsOffset(isArchive() ? dp(68) : dpf2(16.66f));
         dialogStoriesCell.allowGlobalUpdates = false;
@@ -9175,6 +9205,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             previewMenu[0].addView(muteItem);
         }
 
+        // AlfaGram: chatni yashirish (kod bo'lmasa avval kod qo'yiladi)
+        if (!isCommunityCell && !DialogObject.isEncryptedDialog(dialogId) && dialogId != getUserConfig().getClientUserId()) {
+            final long alfaDid = dialogId;
+            final boolean alfaWasHidden = org.telegram.messenger.AlfaHiddenChats.isEnabled() && org.telegram.messenger.AlfaHiddenChats.isHidden(currentAccount, dialogId);
+            ActionBarMenuSubItem hideItem = new ActionBarMenuSubItem(getParentActivity(), false, false);
+            hideItem.setTextAndIcon(org.telegram.messenger.AlfaCyrillic.ui(alfaWasHidden ? "Yashirishdan chiqarish" : "Chatni yashirish"), alfaWasHidden ? R.drawable.msg_archive_show : R.drawable.msg_archive_hide);
+            hideItem.setMinimumWidth(160);
+            hideItem.setOnClickListener(e -> {
+                finishPreviewFragment();
+                AndroidUtilities.runOnUIThread(() -> AlfaHiddenChatsUi.hideFromList(DialogsActivity.this, currentAccount, alfaDid, !alfaWasHidden), 250);
+            });
+            previewMenu[0].addView(hideItem);
+        }
+
         if (!isCommunityCell) {
             ActionBarMenuSubItem deleteItem = new ActionBarMenuSubItem(getParentActivity(), false, true);
             deleteItem.setIconColor(getThemedColor(Theme.key_text_RedRegular));
@@ -11202,6 +11246,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.dialogsNeedReload) {
             alfaInvalidateMuted();
+            alfaUpdateHiddenTitle();
             alfaTryOpenLastChatLater(0);
             if (viewPages == null || dialogsListFrozen) {
                 return;

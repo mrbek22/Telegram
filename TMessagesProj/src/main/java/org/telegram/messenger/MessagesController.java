@@ -20824,7 +20824,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 for (int a = 0, N = allDialogs.size(); a < N; a++) {
                     final TLRPC.Dialog d = allDialogs.get(a);
-                    if (AlfaHiddenChats.isHiddenNow(currentAccount, d.id)) {
+                    if (AlfaHiddenChats.skipInList(currentAccount, d.id)) {
                         continue;
                     }
                     final boolean isCommunity = d instanceof TLRPC.TL_dialogCommunity;
@@ -20870,7 +20870,7 @@ public class MessagesController extends BaseController implements NotificationCe
         for (int a = 0, N = allDialogs.size(); a < N; a++) {
             TLRPC.Dialog d = allDialogs.get(a);
             // AlfaGram: yashirin chat ro'yxatlar, papkalar va uzatish oynasidan chiqmaydi (kod bilan ko'rsatilmaguncha)
-            if (AlfaHiddenChats.isHiddenNow(currentAccount, d.id)) {
+            if (AlfaHiddenChats.skipInList(currentAccount, d.id)) {
                 continue;
             }
             if (d instanceof TLRPC.TL_dialog) {
