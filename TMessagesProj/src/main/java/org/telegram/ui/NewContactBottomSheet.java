@@ -1355,7 +1355,7 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
             op = op.withValue(ContactsContract.CommonDataKinds.StructuredName.GIVEN_NAME, firstName);
         }
         if (!TextUtils.isEmpty(lastName)) {
-            op = op.withValue(ContactsContract.CommonDataKinds.StructuredName.GIVEN_NAME, lastName);
+            op = op.withValue(ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME, lastName);
         }
         ops.add(op.build());
 
@@ -1383,8 +1383,23 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
             final ContentResolver resolver = context.getContentResolver();
             resolver.applyBatch(ContactsContract.AUTHORITY, ops);
             return true;
-        } catch (RemoteException | OperationApplicationException e) {
-            e.printStackTrace();
+        } catch (IllegalArgumentException e) {
+            // AlfaGram: ba'zi telefonlarda (Xiaomi, Android 15+) sukut akkaunt bulutda bo'lsa,
+            // "telefon xotirasi"ga (akkauntsiz) kontakt qo'shish taqiqlanadi va ilova yiqilardi.
+            // Akkaunt ko'rsatmasdan qayta urinamiz — tizim kontaktni sukut akkauntga yozadi.
+            FileLog.e(e);
+            if (into == null) {
+                try {
+                    ops.set(0, ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI).build());
+                    context.getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
+                    return true;
+                } catch (Exception e2) {
+                    FileLog.e(e2);
+                }
+            }
+            return false;
+        } catch (Exception e) {
+            FileLog.e(e);
             return false;
         }
     }
