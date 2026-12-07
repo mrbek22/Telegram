@@ -599,6 +599,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Nullable
     private ActionBarMenuSubItem blockItem;
     private ActionBarMenuSubItem alfaHideItem;
+    private ActionBarMenuSubItem alfaLockItem;
 
     private float additionalFloatingTranslation;
     private float floatingButtonPanOffset;
@@ -722,6 +723,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final static int community_ungroup = 111;
     private final static int alfa_select_all = 199;
     private final static int alfa_hide_chats = 198;
+    private final static int alfa_lock_chats = 197;
 
     private final static int ARCHIVE_ITEM_STATE_PINNED = 0;
     private final static int ARCHIVE_ITEM_STATE_SHOWED = 1;
@@ -3055,6 +3057,43 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return true;
     }
 
+    private boolean alfaAllSelectedLocked() {
+        if (selectedDialogs.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < selectedDialogs.size(); i++) {
+            if (!org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, selectedDialogs.get(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Chat(lar)ni qulflash / qulfdan chiqarish. Qulfdan chiqarish barmoq izi / PIN bilan tasdiqlanadi. */
+    private void alfaSetChatsLocked(ArrayList<Long> ids, boolean lock) {
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+        Runnable apply = () -> {
+            for (int i = 0; i < ids.size(); i++) {
+                long did = ids.get(i);
+                org.telegram.messenger.AlfaChatLock.setLocked(currentAccount, did, lock);
+                if (lock) {
+                    org.telegram.messenger.AlfaChatLock.markUnlocked(currentAccount, did);
+                }
+            }
+            getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+            BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(R.raw.passcode_lock_close, org.telegram.messenger.AlfaCyrillic.ui(lock
+                    ? (ids.size() == 1 ? "Chat qulflandi: ochish uchun barmoq izi yoki PIN so'raladi" : "Chatlar qulflandi: ochish uchun barmoq izi yoki PIN so'raladi")
+                    : (ids.size() == 1 ? "Chat qulfdan chiqarildi" : "Chatlar qulfdan chiqarildi"))).show();
+        };
+        if (!lock && LaunchActivity.instance != null) {
+            org.telegram.messenger.AlfaChatLock.authenticate(LaunchActivity.instance, org.telegram.messenger.AlfaCyrillic.ui("Chat qulfini olib tashlash"), apply);
+        } else {
+            apply.run();
+        }
+    }
+
     private void alfaUpdateHideItem() {
         if (alfaHideItem == null) {
             return;
@@ -3067,6 +3106,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
         alfaHideItem.setVisibility(can ? View.VISIBLE : View.GONE);
+        if (alfaLockItem != null) {
+            alfaLockItem.setVisibility(can ? View.VISIBLE : View.GONE);
+            if (can) {
+                boolean allLocked = alfaAllSelectedLocked();
+                alfaLockItem.setTextAndIcon(org.telegram.messenger.AlfaCyrillic.ui(allLocked ? "Qulfni olib tashlash" : "Chatni qulflash"), R.drawable.msg_secret);
+            }
+        }
         if (can) {
             boolean all = alfaAllSelectedHidden();
             alfaHideItem.setTextAndIcon(org.telegram.messenger.AlfaCyrillic.ui(all ? "Yashirishdan chiqarish" : "Chatni yashirish"), all ? R.drawable.msg_archive_show : R.drawable.msg_archive_hide);
@@ -4086,6 +4132,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     openAccountSelector(switchItem);
                 } else if (id == alfa_select_all) {
                     alfaSelectAllDialogs();
+                } else if (id == alfa_lock_chats) {
+                    final ArrayList<Long> alfaIds = new ArrayList<>(selectedDialogs);
+                    final boolean alfaLock = !alfaAllSelectedLocked();
+                    hideActionMode(false);
+                    alfaSetChatsLocked(alfaIds, alfaLock);
                 } else if (id == alfa_hide_chats) {
                     final ArrayList<Long> alfaIds = new ArrayList<>(selectedDialogs);
                     final boolean alfaHide = !alfaAllSelectedHidden();
@@ -6967,6 +7018,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         blockItem = otherItem.addSubItem(block, R.drawable.msg_block, LocaleController.getString(R.string.BlockUser));
         // AlfaGram: tanlangan chatlarni yashirish
         alfaHideItem = otherItem.addSubItem(alfa_hide_chats, R.drawable.msg_archive_hide, org.telegram.messenger.AlfaCyrillic.ui("Chatni yashirish"));
+        alfaLockItem = otherItem.addSubItem(alfa_lock_chats, R.drawable.msg_secret, org.telegram.messenger.AlfaCyrillic.ui("Chatni qulflash"));
 
         muteItem.setOnLongClickListener(e -> {
             performSelectedDialogsAction(selectedDialogs, mute, true, true);
@@ -9293,6 +9345,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 finishPreviewFragment();
             });
             previewMenu[0].addView(muteItem);
+        }
+
+        // AlfaGram: chatni qulflash (barmoq izi / PIN bilan ochiladi)
+        if (!isCommunityCell && !DialogObject.isEncryptedDialog(dialogId) && dialogId != getUserConfig().getClientUserId()) {
+            final long alfaLockDid = dialogId;
+            final boolean alfaWasLocked = org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, dialogId);
+            ActionBarMenuSubItem lockItem = new ActionBarMenuSubItem(getParentActivity(), false, false);
+            lockItem.setTextAndIcon(org.telegram.messenger.AlfaCyrillic.ui(alfaWasLocked ? "Qulfni olib tashlash" : "Chatni qulflash"), R.drawable.msg_secret);
+            lockItem.setMinimumWidth(160);
+            lockItem.setOnClickListener(e -> {
+                finishPreviewFragment();
+                final ArrayList<Long> alfaOne = new ArrayList<>();
+                alfaOne.add(alfaLockDid);
+                AndroidUtilities.runOnUIThread(() -> alfaSetChatsLocked(alfaOne, !alfaWasLocked), 250);
+            });
+            previewMenu[0].addView(lockItem);
         }
 
         // AlfaGram: chatni yashirish (kod bo'lmasa avval kod qo'yiladi)

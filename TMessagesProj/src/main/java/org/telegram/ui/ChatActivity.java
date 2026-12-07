@@ -4375,11 +4375,23 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             protected boolean canSearch() {
+                // AlfaGram: oddiy chatda (shaxsiy, guruh, kanal, bot) bosib turish — eng birinchi xabarga o'tish
+                if (!isInsideContainer && !isInPreviewMode() && !inBubbleMode && chatMode == 0 && !searching && !isThreadChat()) {
+                    return true;
+                }
                 return !isInsideContainer && !isInPreviewMode() && !inBubbleMode && searchItem != null && !searching && (!isThreadChat() || isTopic);
             }
 
             @Override
             protected void openSearch() {
+                if (chatMode == 0 && !isThreadChat()) {
+                    try {
+                        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                    } catch (Throwable ignore) {
+                    }
+                    alfaJumpToStartWhenReady(0);
+                    return;
+                }
                 openSearchWithText(isSupportedTags() ? "" : null);
             }
         };

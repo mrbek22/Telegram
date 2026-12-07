@@ -1601,6 +1601,12 @@ final class AlfaI18nDict {
         t("Chatlar yashirishdan chiqarildi",
                 "Чаты больше не скрыты",
                 "Chats unhidden");
+        t("Chatlar qulflandi: ochish uchun barmoq izi yoki PIN so'raladi",
+                "Чаты заблокированы: для открытия нужен отпечаток или PIN",
+                "Chats locked: fingerprint or PIN is needed to open them");
+        t("Chatlar qulfdan chiqarildi",
+                "Чаты разблокированы",
+                "Chats unlocked");
         t("Yashirin chatlar kodi saqlandi. Chatni bosib turing → «Chatni yashirish»",
                 "Код скрытых чатов сохранён. Удерживайте чат → «Скрыть чат»",
                 "Hidden chats code saved. Long-press a chat → «Hide chat»");
