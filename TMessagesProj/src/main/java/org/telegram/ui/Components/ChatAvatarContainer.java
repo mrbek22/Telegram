@@ -391,8 +391,20 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     };
 
     private boolean pressed;
+    // AlfaGram: bosib turish avatar rasmida boshlandimi (rasm — boshiga o'tish, nom — qidiruv)
+    private boolean alfaPressOnAvatar;
+
+    public boolean alfaWasAvatarPress() {
+        return alfaPressOnAvatar;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
+        if (ev.getAction() == MotionEvent.ACTION_DOWN) {
+            alfaPressOnAvatar = avatarImageView != null && avatarImageView.getVisibility() == VISIBLE
+                    && ev.getX() >= avatarImageView.getLeft() - dp(4) && ev.getX() <= avatarImageView.getRight() + dp(4)
+                    && ev.getY() >= avatarImageView.getTop() - dp(4) && ev.getY() <= avatarImageView.getBottom() + dp(4);
+        }
         if (ev.getAction() == MotionEvent.ACTION_DOWN && canSearch()) {
             pressed = true;
             bounce.setPressed(true);

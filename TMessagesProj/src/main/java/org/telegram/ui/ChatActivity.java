@@ -4375,16 +4375,20 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             protected boolean canSearch() {
-                // AlfaGram: oddiy chatda (shaxsiy, guruh, kanal, bot) bosib turish — eng birinchi xabarga o'tish
-                if (!isInsideContainer && !isInPreviewMode() && !inBubbleMode && chatMode == 0 && !searching && !isThreadChat()) {
+                // AlfaGram: oddiy chatda (shaxsiy, guruh, kanal, bot) avatar rasmini bosib turish — eng birinchi xabarga o'tish
+                if (alfaJumpByAvatarAllowed() && alfaWasAvatarPress()) {
                     return true;
                 }
                 return !isInsideContainer && !isInPreviewMode() && !inBubbleMode && searchItem != null && !searching && (!isThreadChat() || isTopic);
             }
 
+            private boolean alfaJumpByAvatarAllowed() {
+                return !isInsideContainer && !isInPreviewMode() && !inBubbleMode && chatMode == 0 && !searching && !isThreadChat();
+            }
+
             @Override
             protected void openSearch() {
-                if (chatMode == 0 && !isThreadChat()) {
+                if (alfaJumpByAvatarAllowed() && alfaWasAvatarPress()) {
                     try {
                         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                     } catch (Throwable ignore) {
