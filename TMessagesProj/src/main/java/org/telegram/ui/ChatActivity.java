@@ -4375,10 +4375,6 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             protected boolean canSearch() {
-                // AlfaGram: oddiy chatda (shaxsiy, guruh, kanal, bot) avatar rasmini bosib turish — eng birinchi xabarga o'tish
-                if (alfaJumpByAvatarAllowed() && alfaWasAvatarPress()) {
-                    return true;
-                }
                 return !isInsideContainer && !isInPreviewMode() && !inBubbleMode && searchItem != null && !searching && (!isThreadChat() || isTopic);
             }
 
@@ -4386,16 +4382,22 @@ public class ChatActivity extends BaseFragment implements
                 return !isInsideContainer && !isInPreviewMode() && !inBubbleMode && chatMode == 0 && !searching && !isThreadChat();
             }
 
+            // AlfaGram: oddiy chatda (shaxsiy, guruh, kanal, bot) avatar rasmini bosib turish — eng birinchi xabarga o'tish
             @Override
-            protected void openSearch() {
-                if (alfaJumpByAvatarAllowed() && alfaWasAvatarPress()) {
+            protected boolean alfaOnAvatarLongClick() {
+                if (alfaJumpByAvatarAllowed()) {
                     try {
                         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                     } catch (Throwable ignore) {
                     }
                     alfaJumpToStartWhenReady(0);
-                    return;
+                    return true;
                 }
+                return false;
+            }
+
+            @Override
+            protected void openSearch() {
                 openSearchWithText(isSupportedTags() ? "" : null);
             }
         };
