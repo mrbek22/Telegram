@@ -374,9 +374,9 @@ final class AlfaI18nDict {
         t("Yangiliklar tabini olib tashlash",
                 "Убрать вкладку «Новости»",
                 "Remove the News tab");
-        t("Yangiliklar tabi olib tashlandi. Qaytarish: Sozlamalar → AlfaGram → Chatlar",
-                "Вкладка «Новости» убрана. Вернуть: Настройки → AlfaGram → Чаты",
-                "News tab removed. To bring it back: Settings → AlfaGram → Chats");
+        t("Yangiliklar tabi olib tashlandi. Qaytarish: Sozlamalar → AlfaGram → Chatlar ro'yxati",
+                "Вкладка «Новости» убрана. Вернуть: Настройки → AlfaGram → Список чатов",
+                "News tab removed. To bring it back: Settings → AlfaGram → Chat list");
         t("Bu faylni ochib bo'lmaydi",
                 "Не удалось открыть этот файл",
                 "This file can't be opened");

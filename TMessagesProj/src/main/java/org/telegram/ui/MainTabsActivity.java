@@ -480,14 +480,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
     }
 
-    /** AlfaGram: «Yangiliklar» tabini bosib turish — tabni olib tashlash (qaytarish: Sozlamalar → AlfaGram → Chatlar). */
+    /** AlfaGram: «Yangiliklar» tabini bosib turish — tabni olib tashlash (qaytarish: Sozlamalar → AlfaGram → Chatlar ro'yxati). */
     public boolean alfaOpenNewsSelector(View anchor) {
         if (getContext() == null || getParentActivity() == null) return false;
         final ItemOptions o = ItemOptions.makeOptions(this, anchor);
         o.add(R.drawable.msg_delete, org.telegram.messenger.AlfaCyrillic.ui("Yangiliklar tabini olib tashlash"), () -> {
             org.telegram.messenger.AlfaFeatures.setFlag("hideNewsTab", true);
             org.telegram.ui.Components.BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip,
-                    org.telegram.messenger.AlfaCyrillic.ui("Yangiliklar tabi olib tashlandi. Qaytarish: Sozlamalar → AlfaGram → Chatlar")).show();
+                    org.telegram.messenger.AlfaCyrillic.ui("Yangiliklar tabi olib tashlandi. Qaytarish: Sozlamalar → AlfaGram → Chatlar ro'yxati")).show();
         });
         o.setBlur(true);
         o.translate(0, -dp(4));
