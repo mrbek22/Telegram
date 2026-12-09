@@ -9968,6 +9968,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        // AlfaGram: fonga o'tib qaytganda qulflangan / yashirin chat profili yopiladi va qayta so'raladi
+        try {
+            if (!myProfile && !saved && (userId != 0 || chatId != 0) && arguments != null) {
+                final long alfaDid = userId != 0 ? (arguments.getLong("dialog_id", 0) != 0 ? arguments.getLong("dialog_id", 0) : userId) : -chatId;
+                if (alfaDid != getUserConfig().getClientUserId()) {
+                    org.telegram.ui.AlfaHiddenChatsUi.relockOnResume(this, currentAccount, alfaDid);
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
         if (sharedMediaLayout != null) {
             sharedMediaLayout.onResume();
         }

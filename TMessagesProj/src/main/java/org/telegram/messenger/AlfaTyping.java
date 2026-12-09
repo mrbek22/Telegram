@@ -128,9 +128,10 @@ public class AlfaTyping extends SQLiteOpenHelper {
     private void markSentSync(int account, long dialogId, long userId, long now) {
         try {
             SQLiteDatabase db = getWritableDatabase();
-            // Faqat ochiq yoki yaqinda (30 s) tugagan sessiyalar — eski "yubormadi" yozuvlari saqlanib qoladi
-            db.execSQL("UPDATE typing SET sent=1, ended_at=? WHERE account=? AND dialog_id=? AND user_id=? AND sent=0 AND (ended_at=0 OR ended_at>?)",
-                    new Object[]{now, account, dialogId, userId, now - 30000L});
+            // AlfaGram: ochiq sessiyalar va oxirgi 10 daqiqada boshlangan yuborilmagan sessiyalar — hammasi "yubordi"
+            // (yozish to'xtab-to'xtab davom etsa ham bitta xabar). Eskiroq "yubormadi" yozuvlari saqlanib qoladi.
+            db.execSQL("UPDATE typing SET sent=1, ended_at=CASE WHEN ended_at=0 THEN ? ELSE ended_at END WHERE account=? AND dialog_id=? AND user_id=? AND sent=0 AND (ended_at=0 OR started_at>?)",
+                    new Object[]{now, account, dialogId, userId, now - 10L * 60 * 1000});
         } catch (Throwable t) {
             FileLog.e(t);
         }
@@ -175,5 +176,16 @@ public class AlfaTyping extends SQLiteOpenHelper {
         } catch (Throwable t) {
             FileLog.e(t);
         }
+    }
+
+    /** AlfaGram: akkauntdan chiqilganda shu slotning barcha yozuvlari o'chadi. */
+    public void deleteAccount(int account) {
+        QUEUE.postRunnable(() -> {
+            try {
+                getWritableDatabase().execSQL("DELETE FROM typing WHERE account=?", new Object[]{account});
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+        });
     }
 }

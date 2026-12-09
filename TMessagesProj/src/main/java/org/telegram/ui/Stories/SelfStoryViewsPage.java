@@ -1407,7 +1407,8 @@ public class SelfStoryViewsPage extends FrameLayout implements Theme.Colorable, 
                         MessagesController.getInstance(currentAccount).putUsers(res.users, false);
                         MessagesController.getInstance(currentAccount).putChats(res.chats, false);
                         MessagesStorage.getInstance(currentAccount).putUsersAndChats(res.users, res.chats, true, false);
-                        org.telegram.messenger.AlfaStoryViews.getInstance().save(currentAccount, storyItem.id, res);
+                        // AlfaGram: egasi (dialogId) bilan, yozish fon navbatida
+                        org.telegram.messenger.AlfaStoryViews.getInstance().save(currentAccount, dialogId, storyItem.id, res);
                         if (initial) {
                             initial = false;
                             for (int i = 0; i < views.size(); i++) {

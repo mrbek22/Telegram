@@ -373,14 +373,16 @@ public final class AlfaApkGuard {
             for (String s : r.sender) sb.append("• ").append(s).append('\n');
         }
         if (AlfaFeatures.apkGuard) {
-            sb.append(AlfaCyrillic.ui("\nO'rnatish kerak bo'lsa: AlfaGram sozlamalari → Xavfsizlik → «APK o'rnatishni bloklash»ni o'chiring."));
+            // AlfaGram: haqiqiy yo'l — PrivacySettingsActivity → AlfaApkSettingsActivity
+            sb.append(AlfaCyrillic.ui("\nO'rnatish kerak bo'lsa: Sozlamalar → Maxfiylik va xavfsizlik → APK himoyasi → «APK o'rnatishni bloklash»ni o'chiring."));
         } else {
             sb.append(AlfaCyrillic.ui("\nVirus o'rnatilsa SMS kodlaringiz, bank kartangiz va Telegram akkauntingiz o'g'irlanadi."));
         }
 
         AlertDialog.Builder b = new AlertDialog.Builder(activity);
         b.setTitle(AlfaCyrillic.ui(AlfaFeatures.apkGuard ? "🛡 APK o'rnatish bloklandi" : "⚠️ Dastur fayli (APK)"));
-        b.setMessage(AlfaCyrillic.ui(sb.toString().trim()));
+        // AlfaGram: qismlar allaqachon tarjima qilingan — qayta ui() paket nomi/domenlarni kirillga o'girib yuborardi
+        b.setMessage(sb.toString().trim());
         if (AlfaFeatures.apkGuard) {
             b.setPositiveButton(AlfaCyrillic.ui("Tushunarli"), null);
             b.setNegativeButton(AlfaCyrillic.ui("Sozlamalar"), (d, w) -> openSettings());
@@ -511,6 +513,19 @@ public final class AlfaApkGuard {
                 if (!isApkDocument(m.getDocument())) continue;
                 long sender = m.getSenderId();
                 if (sender <= 0) continue; // anonim admin yoki kanal nomidan
+                // AlfaGram: adminlar ro'yxati yuklanmagan bo'lsa admin oddiy a'zodek ko'rinadi — yuklaymiz, bu safar o'chirmaymiz
+                if (ChatObject.isChannel(chat)) {
+                    if (!mc.isChannelAdminsLoaded(chatId)) {
+                        mc.loadChannelAdmins(chatId, true);
+                        return;
+                    }
+                } else {
+                    TLRPC.ChatFull full = mc.getChatFull(chatId);
+                    if (full == null || full.participants == null) {
+                        mc.loadFullChat(chatId, 0, true);
+                        return;
+                    }
+                }
                 if (mc.getAdminRank(chatId, sender) != null) continue; // adminlarga tegmaymiz
                 if (ids == null) ids = new ArrayList<>();
                 ids.add(m.getId());
@@ -640,7 +655,7 @@ public final class AlfaApkGuard {
         sb.append(AlfaCyrillic.ui("\nBunday saytlar Telegram akkauntingiz, karta ma'lumotlaringiz yoki SMS kodingizni o'g'irlashi mumkin. Kodni hech kimga bermang."));
         AlertDialog.Builder b = new AlertDialog.Builder(activity);
         b.setTitle(AlfaCyrillic.ui("⚠️ Shubhali havola"));
-        b.setMessage(AlfaCyrillic.ui(sb.toString()));
+        b.setMessage(sb.toString()); // AlfaGram: URL o'zgarmasin — faqat qat'iy qismlar ui() dan o'tgan
         b.setPositiveButton(AlfaCyrillic.ui("Ochmaslik"), null);
         b.setNegativeButton(AlfaCyrillic.ui("Baribir ochish"), (d, w) -> {
             bypassUrl = url;

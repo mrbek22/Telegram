@@ -30,7 +30,8 @@ public class AlfaOnlineLog extends SQLiteOpenHelper {
     /** Onlayn holat shuncha vaqt tasdiqlanmasa — kuzatuv uzilgan deb hisoblanadi. */
     public static final long GAP_MS = 6 * 60 * 1000L;
     private static final long POLL_FOREGROUND_MS = 45 * 1000L;
-    private static final long POLL_BACKGROUND_MS = 3 * 60 * 1000L;
+    // AlfaGram: fonda 15 daqiqada bir (batareya va trafik uchun; avval 3 daqiqa edi)
+    private static final long POLL_BACKGROUND_MS = 15 * 60 * 1000L;
 
     private static volatile AlfaOnlineLog instance;
     private static final long[] lastPoll = new long[UserConfig.MAX_ACCOUNT_COUNT];
@@ -247,6 +248,30 @@ public class AlfaOnlineLog extends SQLiteOpenHelper {
         QUEUE.postRunnable(() -> {
             try {
                 getWritableDatabase().execSQL("DELETE FROM online WHERE account=? AND user_id=?", new Object[]{account, userId});
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        });
+    }
+
+    /** AlfaGram: akkauntdan chiqilganda shu slotning onlayn tarixini o'chiradi. */
+    public static void deleteAccount(int account) {
+        // navbatdagi (hali yozilmagan) yozuvlar ham tashlanadi
+        synchronized (PENDING) {
+            for (int i = PENDING.size() - 1; i >= 0; i--) {
+                if (PENDING.get(i)[0] == account) {
+                    PENDING.remove(i);
+                }
+            }
+        }
+        if (account >= 0 && account < lastPoll.length) {
+            synchronized (lastPoll) {
+                lastPoll[account] = 0;
+            }
+        }
+        QUEUE.postRunnable(() -> {
+            try {
+                getInstance().getWritableDatabase().execSQL("DELETE FROM online WHERE account=?", new Object[]{account});
             } catch (Throwable e) {
                 FileLog.e(e);
             }

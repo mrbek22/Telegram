@@ -66,6 +66,8 @@ public class DialogsChannelsAdapter extends UniversalAdapter {
         for (TLRPC.Dialog d : dialogs) {
             TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-d.id);
             if (chat == null || !ChatObject.isChannelAndNotMegaGroup(chat) || !ChatObject.isPublic(chat) || ChatObject.isNotInChat(chat)) continue;
+            // AlfaGram: yashirin kanal «Mening kanallarim»da chiqmasin
+            if (org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, d.id)) continue;
             channels.add(chat);
             if (channels.size() >= 100)
                 break;
@@ -146,6 +148,11 @@ public class DialogsChannelsAdapter extends UniversalAdapter {
             if (!messages.isEmpty()) {
                 items.add(UItem.asGraySection(getString(R.string.SearchMessages)));
                 for (MessageObject message : messages) {
+                    // AlfaGram: yashirin / qulflangan kanal posti qidiruv natijasida ko'rinmasin
+                    long alfaDid = message.getDialogId();
+                    if (org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, alfaDid) || org.telegram.messenger.AlfaChatLock.needsUnlock(currentAccount, alfaDid)) {
+                        continue;
+                    }
                     items.add(UItem.asSearchMessage(message));
                 }
                 if (hasMore) {

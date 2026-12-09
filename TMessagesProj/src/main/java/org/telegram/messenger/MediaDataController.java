@@ -5007,8 +5007,18 @@ public class MediaDataController extends BaseController {
             maxShortcuts = 5;
         }
         ArrayList<TLRPC.TL_topPeer> hintsFinal = new ArrayList<>();
-        if (SharedConfig.passcodeHash.length() <= 0) {
+        // AlfaGram: maxfiy akkauntning suhbatdoshlari ham yorliqlarda chiqmasin
+        if (SharedConfig.passcodeHash.length() <= 0 && !AlfaAccountsPrivacy.isHidden(currentAccount)) {
             for (int a = 0; a < hints.size(); a++) {
+                // AlfaGram: yashirin va qulflangan chatlar ilova yorlig'ida / Direct Share'da chiqmasin
+                try {
+                    TLRPC.TL_topPeer h = hints.get(a);
+                    long hid = h == null ? 0 : MessageObject.getPeerId(h.peer);
+                    if (hid != 0 && (AlfaHiddenChats.isHidden(currentAccount, hid) || AlfaChatLock.isLocked(currentAccount, hid))) {
+                        continue;
+                    }
+                } catch (Throwable ignore) {
+                }
                 hintsFinal.add(hints.get(a));
                 if (hintsFinal.size() == maxShortcuts - 2) {
                     break;

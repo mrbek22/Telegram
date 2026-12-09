@@ -91,7 +91,7 @@ public class AlfaSettingsActivity extends BaseFragment {
             case "noReadReceipts": return "Xabarni o'qiganingiz yuboruvchiga bildirilmaydi";
             case "hidePhoneInSettings": return "Sozlamalar tepasida raqamingiz ko'rinmaydi";
             case "blurAppInRecents": return "Ilovalar ro'yxatida AlfaGram ekrani yopiq turadi";
-            case "antiDelete": return "Suhbatdosh o'chirgan xabar sizda 🗑 bilan qoladi";
+            case "antiDelete": return "O'chirilgan kiruvchi xabarlar sizda 🗑 bilan qoladi";
             case "editHistory": return "Tahrirlangan xabarning eski matnlari saqlanadi";
             case "typingLog": return "Sizga yozib, yubormaganlar";
             case "confirmSend": return "Yuborishdan oldin tasdiq so'raladi, tasodifan ketmaydi";
@@ -108,17 +108,18 @@ public class AlfaSettingsActivity extends BaseFragment {
             case "autoFolders": return "Shaxsiy, guruh, kanal, bot va o'qilmagan tablar";
             case "hideStories": return "Chatlar ro'yxati tepasidagi story qatori yashiriladi";
             case "hideMuted": return "Ovozi o'chirilgan chatlar ro'yxatda ko'rinmaydi";
-            case "compactChats": return "Chatlar ro'yxati ixchamroq ko'rinadi";
+            case "compactChats": return "Mavzuda 3 qatorli ro'yxat tanlangan bo'lsa ham, 2 qatorli ko'rinadi";
             case "hideNewsTab": return "Pastdagi «Yangiliklar» tabi o'rnida «Kontaktlar» chiqadi";
             case "openLastChat": return "Ilova ochilganda oxirgi chat ochiladi";
             case "unrestrictedSave": return "Saqlash yopilgan chatlardan ham saqlash";
             case "allowScreenshots": return "Yopiq chatlarda ham skrinshot olish";
             case "unlimitedPins": return "Istalgancha chatni tepaga qadash";
             case "forwardWithoutAuthor": return "Forward qilinganda muallif ko'rsatilmaydi";
-            case "forwardWithoutReply": return "Forward qilinganda izoh olib tashlanadi";
+            case "forwardWithoutReply": return "Izoh olib tashlanadi (Telegram qoidasi: muallif ham ko'rsatilmaydi)";
             case "autoSaveVoice": return "Ovozli xabarlar avtomatik saqlanadi";
             case "autoSaveVideoNotes": return "Dumaloq videolar avtomatik saqlanadi";
-            case "blockTelegramAds": return "Kanallardagi homiylik xabarlari ko'rinmaydi";
+            case "blockTelegramAds": return "Video ichidagi va qidiruvdagi reklamalar ko'rinmaydi";
+            case "hideSponsoredMessages": return "Kanal va botlardagi «Homiylik» xabarlari ko'rinmaydi";
             case "cyrillicUi": return "O'zbek tili tanlanganda ilova kirillda";
             case "sendCyrillic": return "Lotincha matn kirillga o'girib yuboriladi";
             case "newLatinUi": return "O'zbek tili tanlanganda ilova yangi lotin alifbosida";
@@ -209,7 +210,7 @@ public class AlfaSettingsActivity extends BaseFragment {
             rows.add(new Row(TYPE_HERO, null, null, null, null));
             rows.add(Row.header("Tezkor"));
             rows.add(new Row(TYPE_QUICK, null, null, null, null));
-            rows.add(Row.info("Ghost — onlayn/yozyapti signali ketmaydi. Story — anonim ko'rish. O'qildi — o'qish tasdig'i yuborilmaydi."));
+            rows.add(Row.info("Ghost — onlayn, «yozyapti» va «o'qildi» ketmaydi. Story — anonim ko'rish. O'qildi — faqat o'qish tasdig'i yuborilmaydi."));
 
             rows.add(Row.header("Bo'limlar"));
             addCategory(CAT_PRIVACY, R.drawable.alfa_ic_ghost, 0xFF0034B6, 0xFF2563EB);
@@ -301,7 +302,10 @@ public class AlfaSettingsActivity extends BaseFragment {
             case CAT_CHATS:
                 out.add(Row.header("Papkalar"));
                 out.add(Row.toggle("autoFolders", "Avto papkalar"));
-                out.add(Row.info("Shaxsiy, Guruhlar, Kanallar, Botlar va O'qilmagan papkalari. Ular faqat AlfaGram'da, shu telefonda ko'rinadi."));
+                if (AlfaFeatures.autoFolders) {
+                    out.add(Row.action("Papkalarni tanlash", () -> AlfaAutoFolders.showPicker(this)));
+                }
+                out.add(Row.info("Shaxsiy, Guruhlar, Kanallar, Botlar va O'qilmagan papkalari. Ular faqat AlfaGram'da, shu telefonda ko'rinadi. Keraksiz papkani «Papkalarni tanlash»dan olib tashlang yoki chatlar ro'yxatida papkani bosib turib «O'chirish»ni tanlang."));
 
                 out.add(Row.header("Ro'yxat"));
                 out.add(Row.toggle("hideStories", "Storylar qatorini yashirish"));
@@ -360,7 +364,7 @@ public class AlfaSettingsActivity extends BaseFragment {
                 out.add(Row.header("Profil o'zgarishlari"));
                 out.add(Row.toggle("profileLog", "Username, rasm va raqam o'zgarishlarini yozish"));
                 out.add(Row.action("Profil o'zgarishlarini ko'rish", () -> presentFragment(new AlfaProfileLogActivity())));
-                out.add(Row.info("Kontaktlar → «Profil o'zgarishlari» bo'limida ham bor. Ma'lumot faqat telefoningizda saqlanadi."));
+                out.add(Row.info("Kontaktlar → «Profil o'zgarishlari» bo'limida ham bor (pastda «Kontaktlar» tabi bo'lsa). Ma'lumot faqat telefoningizda saqlanadi."));
                 break;
 
             case CAT_ABOUT:
@@ -487,6 +491,13 @@ public class AlfaSettingsActivity extends BaseFragment {
             AlfaFeatures.setFlag(row.key, !currentValue(row.key));
             if (view instanceof TextCheckCell) {
                 ((TextCheckCell) view).setChecked(currentValue(row.key));
+            }
+            if ("autoFolders".equals(row.key)) {
+                // «Papkalarni tanlash» qatori ko'rinsin / yo'qolsin
+                AndroidUtilities.runOnUIThread(() -> {
+                    buildRows();
+                    if (listAdapter != null) listAdapter.notifyDataSetChanged();
+                }, 250);
             }
             if ("cyrillicUi".equals(row.key) || "newLatinUi".equals(row.key) || "sendCyrillic".equals(row.key) || "sendNewLatin".equals(row.key)) {
                 // alifbo almashdi — shu ekran matnlari ham darhol yangilansin

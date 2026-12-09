@@ -20,7 +20,8 @@ public final class AlfaChatLock {
 
     private static final String KEY = "alfaLockedChats";
     /** Shu ochiq sessiyada ochib qo'yilganlar (fonga o'tganda tozalanadi). */
-    private static final HashSet<String> unlocked = new HashSet<>();
+    // AlfaGram: bir nechta oqimdan (bildirishnoma, qidiruv) o'qiladi — sinxron to'plam
+    private static final Set<String> unlocked = java.util.Collections.synchronizedSet(new HashSet<>());
 
     private AlfaChatLock() {
     }
@@ -55,6 +56,8 @@ public final class AlfaChatLock {
         }
         prefs().edit().putStringSet(KEY, set).apply();
         unlocked.remove(value);
+        // AlfaGram: qulflangan chat ilova yorlig'ida / Direct Share'da chiqmasin
+        AlfaHiddenChats.refreshShortcuts(account, dialogId);
     }
 
     public static void markUnlocked(int account, long dialogId) {

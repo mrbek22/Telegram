@@ -2038,10 +2038,16 @@ public class ChatActivity extends BaseFragment implements
             // AlfaGram — ikki marta bosish amali (reaksiya o'rniga javob/nusxa/o'chiq)
             int alfaTap = org.telegram.messenger.AlfaFeatures.getDoubleTapAction();
             if (alfaTap != org.telegram.messenger.AlfaFeatures.DOUBLE_TAP_REACTION) {
-                if (alfaTap == org.telegram.messenger.AlfaFeatures.DOUBLE_TAP_OFF || !(view instanceof ChatMessageCell)) {
+                // AlfaGram: maxfiy chatda onDoubleTap ishlamaydi — bu yerda ham false (bir marta bosish kechikmasin)
+                if (alfaTap == org.telegram.messenger.AlfaFeatures.DOUBLE_TAP_OFF || !(view instanceof ChatMessageCell) || isSecretChat()) {
                     return false;
                 }
                 MessageObject alfaMsg = ((ChatMessageCell) view).getPrimaryMessageObject();
+                // AlfaGram: nusxa — saqlash taqiqlangan chatda faqat unrestrictedSave yoqiq bo'lsa (isNoforwards shuni hisobga oladi)
+                if (alfaTap == org.telegram.messenger.AlfaFeatures.DOUBLE_TAP_COPY && alfaMsg != null
+                        && (isPeerNoForwards() || MessageObject.isNoforwards(alfaMsg.messageOwner))) {
+                    return false;
+                }
                 return alfaMsg != null && !alfaMsg.isDateObject && !alfaMsg.isSending() && !alfaMsg.isEditing() && alfaMsg.getId() > 0
                         && !alfaMsg.isSponsored() && !actionBar.isActionModeShowed() && !isInScheduleMode();
             }
@@ -2087,6 +2093,10 @@ public class ChatActivity extends BaseFragment implements
                         showFieldPanelForReply(alfaMsg);
                     }
                 } else if (alfaTap == org.telegram.messenger.AlfaFeatures.DOUBLE_TAP_COPY) {
+                    // AlfaGram: saqlash taqiqlangan chat/xabar (unrestrictedSave o'chiq) — nusxa yo'q
+                    if (isPeerNoForwards() || MessageObject.isNoforwards(alfaMsg.messageOwner)) {
+                        return;
+                    }
                     CharSequence alfaText = alfaMsg.caption != null && alfaMsg.caption.length() > 0 ? alfaMsg.caption : alfaMsg.messageText;
                     if (!TextUtils.isEmpty(alfaText)) {
                         AndroidUtilities.addToClipboard(alfaText.toString());
@@ -2788,6 +2798,10 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public boolean onFragmentCreate() {
+        // AlfaGram: qulf / yashirin kod darvozasi eng boshida — short poll, bot start va h.k. hali boshlanmagan bo'lsin
+        if (!isInsideContainer && alfaGateOnCreate()) {
+            return false;
+        }
         joinForNews = arguments.getBoolean("for_news", false) || arguments.getBoolean("from_news", false);
         if (arguments.getBoolean("from_news", false)) {
             getMessagesController().setSkipPeerDialogOnLoad(classGuid, true);
@@ -2981,46 +2995,7 @@ public class ChatActivity extends BaseFragment implements
             return false;
         }
 
-        // AlfaGram: qulflangan chat — avval barmoq izi / yuz / telefon PIN'i
-        if (chatMode == 0 && org.telegram.messenger.AlfaChatLock.needsUnlock(currentAccount, dialog_id)) {
-            final Bundle alfaArgs = arguments;
-            final long alfaDialogId = dialog_id;
-            final int alfaAccount = currentAccount;
-            AndroidUtilities.runOnUIThread(() -> {
-                if (LaunchActivity.instance == null) {
-                    return;
-                }
-                org.telegram.messenger.AlfaChatLock.authenticate(LaunchActivity.instance, org.telegram.messenger.AlfaCyrillic.ui("Qulflangan chatni ochish"), () -> {
-                    org.telegram.messenger.AlfaChatLock.markUnlocked(alfaAccount, alfaDialogId);
-                    BaseFragment alfaLast = LaunchActivity.getLastFragment();
-                    if (alfaLast != null) {
-                        alfaLast.presentFragment(new ChatActivity(alfaArgs));
-                    }
-                });
-            });
-            return false;
-        }
-
-        // AlfaGram: yashirin chat (kontakt, havola, profil va h.k. orqali) — yashirin chatlar kodi so'raladi
-        if (chatMode == 0 && org.telegram.messenger.AlfaHiddenChats.needsCode(currentAccount, dialog_id)) {
-            final Bundle alfaArgs = arguments;
-            final long alfaDialogId = dialog_id;
-            final int alfaAccount = currentAccount;
-            AndroidUtilities.runOnUIThread(() -> {
-                BaseFragment alfaLast = LaunchActivity.getLastFragment();
-                if (alfaLast == null) {
-                    return;
-                }
-                org.telegram.ui.AlfaHiddenChatsUi.askCode(alfaLast, org.telegram.messenger.AlfaCyrillic.ui("Yashirin chatni ochish"), () -> {
-                    org.telegram.messenger.AlfaHiddenChats.markOpened(alfaAccount, alfaDialogId);
-                    BaseFragment last = LaunchActivity.getLastFragment();
-                    if (last != null) {
-                        last.presentFragment(new ChatActivity(alfaArgs));
-                    }
-                });
-            });
-            return false;
-        }
+        // AlfaGram: qulf va yashirin kod darvozasi endi onFragmentCreate boshida (alfaGateOnCreate)
 
         dialog_id_Long = dialog_id;
 
@@ -31600,12 +31575,42 @@ public class ChatActivity extends BaseFragment implements
 
     Bulletin.Delegate bulletinDelegate;
 
+    // AlfaGram: qulflangan / yashirin chat darvozasi (oddiy, rejalashtirilgan, qadalgan va «Saqlanganlar» ichki chatlari)
+    private boolean alfaGateOnCreate() {
+        try {
+            int mode = arguments.getInt("chatMode", 0);
+            if (mode != MODE_DEFAULT && mode != MODE_SAVED && mode != MODE_SCHEDULED && mode != MODE_PINNED) {
+                return false;
+            }
+            long cid = arguments.getLong("chat_id", 0);
+            long uid = arguments.getLong("user_id", 0);
+            int eid = arguments.getInt("enc_id", 0);
+            long did = cid != 0 ? -cid : uid != 0 ? uid : eid != 0 ? DialogObject.makeEncryptedDialogId(eid) : 0;
+            final Bundle alfaArgs = arguments;
+            return org.telegram.ui.AlfaHiddenChatsUi.gateOpen(currentAccount, did, () -> new ChatActivity(alfaArgs));
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return false;
+        }
+    }
+
     // AlfaGram — ilova fonga o'tib qaytganda ochiq turgan qulflangan chat yana barmoq izi / PIN so'raydi
     private FrameLayout alfaLockCover;
 
     private void alfaCheckRelock() {
+        // AlfaGram: yashirin chat — yashirin rejim yopilgan (ilova fonga o'tgan) bo'lsa ochiq qolmasin
         try {
-            if (chatMode != 0 || alfaLockCover != null || fragmentView == null || getParentActivity() == null
+            if (!isInsideContainer && fragmentView != null && !isFinishing()
+                    && (chatMode == 0 || chatMode == MODE_SAVED || chatMode == MODE_SCHEDULED || chatMode == MODE_PINNED)
+                    && org.telegram.messenger.AlfaHiddenChats.needsCode(currentAccount, dialog_id)) {
+                AndroidUtilities.runOnUIThread(this::finishFragment);
+                return;
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        try {
+            if ((chatMode != 0 && chatMode != MODE_SAVED && chatMode != MODE_SCHEDULED && chatMode != MODE_PINNED) || isInsideContainer || alfaLockCover != null || fragmentView == null || getParentActivity() == null
                     || !org.telegram.messenger.AlfaChatLock.needsUnlock(currentAccount, dialog_id)
                     || !(fragmentView instanceof ViewGroup) || !(getParentActivity() instanceof androidx.fragment.app.FragmentActivity)) {
                 return;
@@ -35322,7 +35327,8 @@ public class ChatActivity extends BaseFragment implements
                     new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity(), themeDelegate);
             b.setTitle(org.telegram.messenger.AlfaCyrillic.ui("O'chirilgan xabar"));
             b.setTopView(org.telegram.ui.Components.AlfaAnim.dialogTop(getParentActivity(), "\uD83D\uDDD1"));
-            b.setMessage(org.telegram.messenger.AlfaCyrillic.ui("Bu xabarni yuboruvchi o'chirgan. AlfaGram uni sizning chatingizda ushlab qoldi.\n\nBarcha o'chirilgan xabarlar ro'yxatini menyudan (\"O'chirilgan xabarlar\") ochsangiz ko'rasiz."));
+            // AlfaGram: neytral matn — kim o'chirgani noma'lum
+            b.setMessage(org.telegram.messenger.AlfaCyrillic.ui("Bu xabar o'chirilgan. AlfaGram uni sizning chatingizda ushlab qoldi.\n\nBarcha o'chirilgan xabarlar ro'yxatini menyudan (\"O'chirilgan xabarlar\") ochsangiz ko'rasiz."));
             b.setPositiveButton(org.telegram.messenger.LocaleController.getString(R.string.OK), null);
             b.show();
         } catch (Throwable t) {
@@ -48360,7 +48366,8 @@ public class ChatActivity extends BaseFragment implements
             if ((message.alfaDeletedBySender || org.telegram.messenger.AlfaFeatures.antiDelete && message.getId() > 0
                     && org.telegram.messenger.AlfaDeleted.getInstance().isKept(currentAccount, dialog_id, message.getId()))
                     && !options.contains(OPTION_ALFA_DELETED_INFO)) {
-                items.add(insertAt, org.telegram.messenger.AlfaCyrillic.ui("O'chirilgan xabar (yuboruvchi o'chirgan)"));
+                // AlfaGram: kim o'chirgani noma'lum (yuboruvchi, admin yoki taymer) — neytral yorliq
+                items.add(insertAt, org.telegram.messenger.AlfaCyrillic.ui("O'chirilgan xabar"));
                 options.add(insertAt, OPTION_ALFA_DELETED_INFO);
                 icons.add(insertAt, R.drawable.msg_delete);
                 insertAt++;

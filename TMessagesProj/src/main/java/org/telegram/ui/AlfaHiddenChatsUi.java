@@ -37,6 +37,133 @@ public class AlfaHiddenChatsUi {
         return field;
     }
 
+    /** AlfaGram: darvozadan o'tgach qayta ochiladigan yangi fragment (o'sha argumentlar bilan). */
+    public interface Reopen {
+        BaseFragment create();
+    }
+
+    /**
+     * AlfaGram: qulflangan (barmoq izi / PIN) yoki yashirin (kod) chat ochilmoqda — kerak bo'lsa so'rov chiqaradi
+     * va true qaytaradi: chaqiruvchi onFragmentCreate'da false qaytarsin. Muvaffaqiyatda reopen'dagi yangi fragment ochiladi.
+     */
+    public static boolean gateOpen(int account, long dialogId, Reopen reopen) {
+        if (dialogId == 0 || reopen == null) {
+            return false;
+        }
+        try {
+            if (org.telegram.messenger.AlfaChatLock.needsUnlock(account, dialogId)) {
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (LaunchActivity.instance == null) {
+                        return;
+                    }
+                    org.telegram.messenger.AlfaChatLock.authenticate(LaunchActivity.instance, AlfaCyrillic.ui("Qulflangan chatni ochish"), () -> {
+                        org.telegram.messenger.AlfaChatLock.markUnlocked(account, dialogId);
+                        presentReopen(reopen);
+                    });
+                });
+                return true;
+            }
+            if (AlfaHiddenChats.needsCode(account, dialogId)) {
+                AndroidUtilities.runOnUIThread(() -> {
+                    BaseFragment last = LaunchActivity.getLastFragment();
+                    if (last == null) {
+                        return;
+                    }
+                    askCode(last, AlfaCyrillic.ui("Yashirin chatni ochish"), () -> {
+                        AlfaHiddenChats.markOpened(account, dialogId);
+                        presentReopen(reopen);
+                    });
+                });
+                return true;
+            }
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+        }
+        return false;
+    }
+
+    private static final String RELOCK_COVER_TAG = "alfaRelockCover";
+
+    /**
+     * AlfaGram: onResume'da — ilova fonga o'tib qaytgach:
+     * qulflangan chat bo'lsa ekran yopqich bilan bekitiladi va barmoq izi / PIN so'raladi (bekor qilinsa ekran yopiladi);
+     * yashirin chat (yashirin rejim yopilgan) bo'lsa ekran shunchaki yopiladi. true — ekran bekitildi / yopilmoqda.
+     */
+    public static boolean relockOnResume(BaseFragment fragment, int account, long dialogId) {
+        try {
+            if (fragment == null || dialogId == 0 || fragment.isInPreviewMode()) {
+                return false;
+            }
+            if (AlfaHiddenChats.needsCode(account, dialogId)) {
+                AndroidUtilities.runOnUIThread(() -> closeFragment(fragment));
+                return true;
+            }
+            if (!org.telegram.messenger.AlfaChatLock.needsUnlock(account, dialogId)) {
+                return false;
+            }
+            android.view.View root = fragment.getFragmentView();
+            android.app.Activity activity = fragment.getParentActivity();
+            if (!(root instanceof android.view.ViewGroup) || !(activity instanceof androidx.fragment.app.FragmentActivity)) {
+                AndroidUtilities.runOnUIThread(() -> closeFragment(fragment));
+                return true;
+            }
+            android.view.ViewGroup group = (android.view.ViewGroup) root;
+            if (group.findViewWithTag(RELOCK_COVER_TAG) != null) {
+                // so'rov allaqachon ochiq
+                return true;
+            }
+            FrameLayout cover = new FrameLayout(activity);
+            cover.setTag(RELOCK_COVER_TAG);
+            cover.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            cover.setClickable(true);
+            android.widget.TextView lock = new android.widget.TextView(activity);
+            lock.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            lock.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+            lock.setGravity(Gravity.CENTER);
+            lock.setText("🔒\n\n" + AlfaCyrillic.ui("Qulflangan chatni ochish"));
+            cover.addView(lock, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+            group.addView(cover, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            org.telegram.messenger.AlfaChatLock.authenticate((androidx.fragment.app.FragmentActivity) activity, AlfaCyrillic.ui("Qulflangan chatni ochish"), () -> {
+                org.telegram.messenger.AlfaChatLock.markUnlocked(account, dialogId);
+                AndroidUtilities.removeFromParent(cover);
+            }, () -> {
+                AndroidUtilities.removeFromParent(cover);
+                closeFragment(fragment);
+            });
+            return true;
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+            return false;
+        }
+    }
+
+    private static void closeFragment(BaseFragment fragment) {
+        try {
+            if (fragment.isFinished) {
+                return;
+            }
+            if (LaunchActivity.getLastFragment() == fragment) {
+                fragment.finishFragment();
+            } else {
+                fragment.removeSelfFromStack();
+            }
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+        }
+    }
+
+    private static void presentReopen(Reopen reopen) {
+        try {
+            BaseFragment last = LaunchActivity.getLastFragment();
+            BaseFragment f = reopen.create();
+            if (last != null && f != null) {
+                last.presentFragment(f);
+            }
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+        }
+    }
+
     /** Kodni so'raydi; to'g'ri bo'lsa onSuccess. */
     public static void askCode(BaseFragment fragment, String title, Runnable onSuccess) {
         Context context = fragment == null ? null : fragment.getParentActivity();

@@ -1171,7 +1171,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
             }
             // AlfaGram — qidiruvdagi homiylik (sponsored) natijalarini yashirish
             if (query == null || query.length() < 4 || UserConfig.getInstance(currentAccount).isPremium() && MessagesController.getInstance(currentAccount).isSponsoredDisabled()
-                    || org.telegram.messenger.AlfaFeatures.blockTelegramAds || org.telegram.messenger.AlfaFeatures.hideSponsoredMessages) {
+                    || org.telegram.messenger.AlfaFeatures.blockTelegramAds) { // AlfaGram: qidiruv reklamasi — blockTelegramAds
                 sponsoredQuery = null;
             } else {
                 final TLRPC.TL_contacts_getSponsoredPeers req = new TLRPC.TL_contacts_getSponsoredPeers();
@@ -2392,6 +2392,10 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                 if (delegate != null && delegate.getSearchForumDialogId() == recentSearchObjects.get(i).did || !filter(recentSearchObjects.get(i).object)) {
                     continue;
                 }
+                // AlfaGram: yashirin chat «so'nggi qidiruvlar»da chiqmasin (yashirin rejimda qo'shilgan bo'lsa ham)
+                if (org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, recentSearchObjects.get(i).did)) {
+                    continue;
+                }
                 filteredRecentSearchObjects.add(recentSearchObjects.get(i));
             }
             return;
@@ -2404,6 +2408,10 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                 continue;
             }
             if (delegate != null && delegate.getSearchForumDialogId() == obj.did || !filter(recentSearchObjects.get(i).object)) {
+                continue;
+            }
+            // AlfaGram: yashirin chat «so'nggi qidiruvlar»da chiqmasin
+            if (org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, obj.did)) {
                 continue;
             }
             String title = null, username = null;

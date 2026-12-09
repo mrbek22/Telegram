@@ -690,7 +690,8 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         ArrayList<TL_stories.PeerStories> allStories = type == TYPE_ARCHIVE ? storiesController.getHiddenList() : storiesController.getDialogListStories();
         for (int i = 0; i < allStories.size(); i++) {
             long dialogId = DialogObject.getPeerDialogId(allStories.get(i).peer);
-            if (dialogId != UserConfig.getInstance(currentAccount).getClientUserId()) {
+            // AlfaGram: yashirin chat hikoyasi tepadagi hikoyalar qatorida (va ko'ruvchida) chiqmasin
+            if (dialogId != UserConfig.getInstance(currentAccount).getClientUserId() && !org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, dialogId)) {
                 items.add(new Item(dialogId));
             }
         }

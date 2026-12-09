@@ -166,6 +166,10 @@ public class AlfaFeatures {
             "hideNewsTab",
     };
 
+    /** AlfaGram: server kill-switch'i ta'sir qilmaydigan maxfiylik bayroqlari (faqat foydalanuvchi o'chiradi). */
+    private static final HashSet<String> PRIVACY_KEYS = new HashSet<>(java.util.Arrays.asList(
+            "ghostMode", "noReadReceipts", "stealthStories", "blurAppInRecents", "hidePhoneInSettings"));
+
     /** Foydalanuvchi tanlovi (server ta'sirisiz) — sozlamalar switch'i shuni ko'rsatadi. */
     private static final HashMap<String, Boolean> userPrefs = new HashMap<>();
     /** Server o'chirib qo'ygan (kill-switch) kalitlar. */
@@ -281,7 +285,8 @@ public class AlfaFeatures {
             remoteDisabled.clear();
             if (disabled != null) {
                 for (String k : disabled) {
-                    if (k != null) remoteDisabled.add(k);
+                    // AlfaGram: maxfiylik bayroqlarini server jimgina o'chira olmaydi — user "yoqiq" deb ishonib qolmasin
+                    if (k != null && !PRIVACY_KEYS.contains(k)) remoteDisabled.add(k);
                 }
             }
             recomputeAll(changed);

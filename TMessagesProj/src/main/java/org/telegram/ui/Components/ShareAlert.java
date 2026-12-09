@@ -1854,7 +1854,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 if (arrayList != null) {
                     for (int i = 0; i < arrayList.size(); ++i) {
                         DialogsSearchAdapter.RecentSearchObject recentSearchObject = arrayList.get(i);
-                        if (recentSearchObject.object instanceof TLRPC.Chat && !ChatObject.canWriteToChat((TLRPC.Chat) recentSearchObject.object)) {
+                        if (recentSearchObject.object instanceof TLRPC.Chat && !ChatObject.canWriteToChat((TLRPC.Chat) recentSearchObject.object)
+                                // AlfaGram: yashirin chat «so'nggi qidiruvlar»da chiqmasin
+                                || org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, recentSearchObject.did)) {
                             arrayList.remove(i);
                             i--;
                         }
@@ -3216,6 +3218,10 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                     SQLiteCursor cursor = MessagesStorage.getInstance(currentAccount).getDatabase().queryFinalized("SELECT did, date FROM dialogs ORDER BY date DESC LIMIT 400");
                     while (cursor.next()) {
                         long id = cursor.longValue(0);
+                        // AlfaGram: yashirin chat uzatish qidiruvida chiqmasin
+                        if (org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, id)) {
+                            continue;
+                        }
                         DialogSearchResult dialogSearchResult = new DialogSearchResult();
                         dialogSearchResult.date = cursor.intValue(1);
                         dialogsResult.put(id, dialogSearchResult);

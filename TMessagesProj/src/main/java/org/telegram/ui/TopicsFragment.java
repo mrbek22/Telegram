@@ -2700,6 +2700,13 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
 
     @Override
     public boolean onFragmentCreate() {
+        // AlfaGram: qulflangan / yashirin forum — mavzular ro'yxati ham barmoq izi / kod bilan ochiladi
+        if (!openedForSelect && chatId != 0) {
+            final Bundle alfaArgs = arguments;
+            if (org.telegram.ui.AlfaHiddenChatsUi.gateOpen(currentAccount, -chatId, () -> new TopicsFragment(alfaArgs))) {
+                return false;
+            }
+        }
         getMessagesController().loadFullChat(chatId, 0, true);
         retainedReadDialog = getMessagesController().retainReadDialog(-chatId);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.storiesUpdated);
@@ -3021,6 +3028,8 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
                     nextTopic = getArray().get(position + 1).topic;
                 }
                 TopicDialogCell dialogCell = (TopicDialogCell) holder.itemView;
+                // AlfaGram: qulflangan forum mavzularida oxirgi xabar matni ko'rinmasin
+                dialogCell.alfaLockDialogId = -chatId;
 
                 TLRPC.Message tlMessage = topic.topMessage;
                 int oldId = dialogCell.forumTopic == null ? 0 : dialogCell.forumTopic.id;
@@ -3925,6 +3934,10 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
     @Override
     public void onResume() {
         super.onResume();
+        // AlfaGram: fonga o'tib qaytganda qulflangan / yashirin forum yopiladi va qayta so'raladi
+        if (!openedForSelect) {
+            org.telegram.ui.AlfaHiddenChatsUi.relockOnResume(this, currentAccount, -chatId);
+        }
         getMessagesController().getTopicsController().onTopicFragmentResume(chatId);
         animatedUpdateEnabled = false;
         AndroidUtilities.updateVisibleRows(recyclerListView);

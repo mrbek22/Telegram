@@ -280,6 +280,11 @@ public class AlfaAccountsActivity extends UniversalFragment {
                 bulletin("Telefoningiz bosh ekranga yorliq qo'shishni qo'llamaydi");
                 return;
             }
+            // AlfaGram: maxfiy akkaunt bosh ekranda ko'rinmasin (yorliq uni parolsiz ochardi)
+            if (org.telegram.messenger.AlfaAccountsPrivacy.isHidden(account)) {
+                bulletin("Maxfiy akkaunt uchun yorliq qo'shib bo'lmaydi");
+                return;
+            }
             Intent intent = new Intent(context, LaunchActivity.class);
             intent.setAction("alfa.OPEN_ACCOUNT." + account);
             intent.putExtra("currentAccount", account);

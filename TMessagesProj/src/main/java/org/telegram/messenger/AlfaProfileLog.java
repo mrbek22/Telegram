@@ -291,6 +291,26 @@ public class AlfaProfileLog extends SQLiteOpenHelper {
         });
     }
 
+    /** AlfaGram: akkauntdan chiqilganda shu slotning jurnali va suratlari o'chadi. */
+    public static void deleteAccount(int account) {
+        synchronized (PENDING) {
+            for (int i = PENDING.size() - 1; i >= 0; i--) {
+                if (PENDING.get(i).account == account) {
+                    PENDING.remove(i);
+                }
+            }
+        }
+        QUEUE.postRunnable(() -> {
+            try {
+                SQLiteDatabase db = getInstance().getWritableDatabase();
+                db.execSQL("DELETE FROM log WHERE account=?", new Object[]{account});
+                db.execSQL("DELETE FROM snapshot WHERE account=?", new Object[]{account});
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        });
+    }
+
     /** Jurnal yozuvining matni ("username: @eski → @yangi"). */
     public static String describe(Entry e) {
         String o = e.oldValue == null ? "" : e.oldValue;

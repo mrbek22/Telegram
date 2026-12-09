@@ -463,17 +463,27 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
         }
     }
 
+    // AlfaGram: yashirin / qulflangan chatdan yuklangan fayl «Yuklanmalar»da ko'rinmasin
+    private boolean alfaHidden(MessageObject object) {
+        try {
+            long did = object.getDialogId();
+            return org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, did) || org.telegram.messenger.AlfaChatLock.needsUnlock(currentAccount, did);
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
     private void updateRows(ArrayList<MessageObject> currentLoadingFilesTmp, ArrayList<MessageObject> recentLoadingFilesTmp) {
         currentLoadingFiles.clear();
         for (MessageObject object : currentLoadingFilesTmp) {
-            if (!object.isRoundVideo() && !object.isVoice()) {
+            if (!object.isRoundVideo() && !object.isVoice() && !alfaHidden(object)) {
                 currentLoadingFiles.add(object);
             }
         }
 
         recentLoadingFiles.clear();
         for (MessageObject object : recentLoadingFilesTmp) {
-            if (!object.isRoundVideo() && !object.isVoice()) {
+            if (!object.isRoundVideo() && !object.isVoice() && !alfaHidden(object)) {
                 recentLoadingFiles.add(object);
             }
         }

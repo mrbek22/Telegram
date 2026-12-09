@@ -76,8 +76,22 @@ public class VoIPHelper {
 
 	/** AlfaGram: «Qo'ng'iroq qilinsinmi?» tasdig'i bir marta so'raladi (qayta chaqiruvda o'tkazib yuboriladi). */
 	private static boolean alfaCallConfirmed;
+	// AlfaGram: tasdiqdan keyin mikrofon ruxsati so'ralsa — ruxsat natijasidan qaytgan chaqiruvda qayta so'ramaymiz
+	private static long alfaConfirmedPendingUserId;
+	private static long alfaConfirmedPendingTime;
 
 	public static void startCall(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance) {
+		if (user != null && alfaConfirmedPendingUserId == user.id && SystemClock.elapsedRealtime() - alfaConfirmedPendingTime < 60 * 1000) {
+			// AlfaGram: foydalanuvchi allaqachon tasdiqlagan (ruxsat oynasidan qaytdi)
+			alfaConfirmedPendingUserId = 0;
+			alfaCallConfirmed = true;
+			try {
+				startCall(user, videoCall, canVideoCall, activity, userFull, accountInstance);
+			} finally {
+				alfaCallConfirmed = false;
+			}
+			return;
+		}
 		if (org.telegram.messenger.AlfaFeatures.confirmCalls && !alfaCallConfirmed && activity != null && user != null) {
 			final TLRPC.User alfaUser = user;
 			final boolean alfaVideo = videoCall;
@@ -139,6 +153,11 @@ public class VoIPHelper {
 			if (permissions.isEmpty()) {
 				initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance);
 			} else {
+				// AlfaGram: tasdiq berilgan bo'lsa eslab qolamiz (ruxsatdan keyin ikkinchi marta so'ralmasin)
+				if (alfaCallConfirmed && user != null) {
+					alfaConfirmedPendingUserId = user.id;
+					alfaConfirmedPendingTime = SystemClock.elapsedRealtime();
+				}
 				activity.requestPermissions(permissions.toArray(new String[0]), videoCall ? 102 : 101);
 			}
 		} else {

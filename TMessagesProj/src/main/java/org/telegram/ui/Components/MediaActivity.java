@@ -96,6 +96,24 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
         this.sharedMediaPreloader = sharedMediaPreloader;
     }
 
+    // AlfaGram: darvoza kerakmi — oddiy media (o'zimizniki faqat «Saqlanganlar» chatlar ko'rinishida)
+    private boolean alfaGated() {
+        try {
+            if (type != TYPE_MEDIA || dialogId == 0) {
+                return false;
+            }
+            return dialogId != getUserConfig().getClientUserId() || initialTab == SharedMediaLayout.TAB_SAVED_DIALOGS;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    private org.telegram.ui.AlfaHiddenChatsUi.Reopen alfaReopen() {
+        final Bundle alfaArgs = getArguments();
+        final SharedMediaLayout.SharedMediaPreloader alfaPreloader = sharedMediaPreloader;
+        return () -> new MediaActivity(alfaArgs, alfaPreloader);
+    }
+
     @Override
     public boolean onFragmentCreate() {
         type = getArguments().getInt("type", TYPE_MEDIA);
@@ -111,6 +129,10 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
             defaultTab = SharedMediaLayout.TAB_STORIES;
         }
         initialTab = getArguments().getInt("start_from", defaultTab);
+        // AlfaGram: qulflangan / yashirin chat mediasi (va «Saqlanganlar» chatlar ko'rinishi) ham barmoq izi / kod bilan
+        if (alfaGated() && org.telegram.ui.AlfaHiddenChatsUi.gateOpen(currentAccount, dialogId, alfaReopen())) {
+            return false;
+        }
         getNotificationCenter().addWeakObserver(this, NotificationCenter.userInfoDidLoad);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.storiesEnabledUpdate);
@@ -126,6 +148,15 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
         }
         this.sharedMediaPreloader.addDelegate(this);
         return super.onFragmentCreate();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // AlfaGram: fonga o'tib qaytganda qulflangan / yashirin chat mediasi yopiladi va qayta so'raladi
+        if (alfaGated()) {
+            org.telegram.ui.AlfaHiddenChatsUi.relockOnResume(this, currentAccount, dialogId);
+        }
     }
 
     @Override

@@ -115,9 +115,60 @@ public class AlfaEdits extends SQLiteOpenHelper {
             db.execSQL("INSERT INTO edits(account, dialog_id, message_id, edited_at, from_id, text) VALUES(?,?,?,?,?,?)",
                     new Object[]{account, dialogId, oldMessage.id, editedAt, fromId, text});
             keys.add(key(account, dialogId, oldMessage.id));
+            // AlfaGram: bitta xabar uchun faqat oxirgi PER_MESSAGE_CAP versiya qoladi
+            db.execSQL("DELETE FROM edits WHERE account=? AND dialog_id=? AND message_id=? AND rowid NOT IN (SELECT rowid FROM edits WHERE account=? AND dialog_id=? AND message_id=? ORDER BY edited_at DESC LIMIT " + PER_MESSAGE_CAP + ")",
+                    new Object[]{account, dialogId, oldMessage.id, account, dialogId, oldMessage.id});
+            // AlfaGram: umumiy limit — har 50 saqlashda bir marta tekshiriladi
+            if (++savesSinceTrim >= 50) {
+                savesSinceTrim = 0;
+                trimGlobal(db);
+            }
         } catch (Throwable t) {
             FileLog.e(t);
         }
+    }
+
+    // AlfaGram: o'sish chegaralari
+    private static final int PER_MESSAGE_CAP = 20;
+    private static final int GLOBAL_ROW_CAP = 20000;
+    private int savesSinceTrim; // faqat SAVE_QUEUE'da
+
+    /** AlfaGram: GLOBAL_ROW_CAP dan oshgan eng eski qatorlarni o'chiradi. Faqat SAVE_QUEUE'da. */
+    private void trimGlobal(SQLiteDatabase db) {
+        try {
+            Cursor c = db.rawQuery("SELECT COUNT(*) FROM edits", null);
+            int n = c.moveToNext() ? c.getInt(0) : 0;
+            c.close();
+            int extra = n - GLOBAL_ROW_CAP;
+            if (extra <= 0) {
+                return;
+            }
+            db.execSQL("DELETE FROM edits WHERE rowid IN (SELECT rowid FROM edits ORDER BY edited_at ASC LIMIT " + extra + ")");
+            // kalitlar to'plamini qayta yig'amiz (o'chgan xabarlar belgisi qolmasin)
+            java.util.HashSet<String> fresh = new java.util.HashSet<>();
+            Cursor k = db.rawQuery("SELECT DISTINCT account, dialog_id, message_id FROM edits", null);
+            while (k.moveToNext()) {
+                fresh.add(key(k.getInt(0), k.getLong(1), k.getInt(2)));
+            }
+            k.close();
+            keys.retainAll(fresh);
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+    }
+
+    /** AlfaGram: akkauntdan chiqilganda shu slotning barcha tahrir tarixini o'chiradi. */
+    public void deleteAccount(int account) {
+        final String prefix = account + "_";
+        keys.removeIf(k -> k.startsWith(prefix));
+        SAVE_QUEUE.postRunnable(() -> {
+            try {
+                getWritableDatabase().execSQL("DELETE FROM edits WHERE account=?", new Object[]{account});
+                keys.removeIf(k -> k.startsWith(prefix));
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+        });
     }
 
     public static class Record {

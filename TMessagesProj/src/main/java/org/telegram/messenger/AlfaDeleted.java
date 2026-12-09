@@ -118,9 +118,137 @@ public class AlfaDeleted extends SQLiteOpenHelper {
                 // fayl nusxasi fon oqimida — storage navbatini kutdirmaymiz
                 Utilities.globalQueue.postRunnable(() -> copyMedia(account, dialogId, msg));
             }
+            // AlfaGram: umumiy limit — har 25 saqlashda bir marta (fon navbatida)
+            if (++savesSinceTrim >= 25) {
+                savesSinceTrim = 0;
+                trimGlobal(db);
+            }
         } catch (Throwable t) {
             FileLog.e(t);
         }
+    }
+
+    // AlfaGram: umumiy limitlar — bazada qator soni va media nusxalari hajmi
+    private static final int GLOBAL_ROW_CAP = 20000;
+    private static final long MEDIA_BUDGET_BYTES = 500L * 1024 * 1024;
+    private int savesSinceTrim; // faqat SAVE_QUEUE'da o'zgaradi
+    private final java.util.concurrent.atomic.AtomicInteger copiesSinceTrim = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** AlfaGram: eng eski qatorlarni (GLOBAL_ROW_CAP dan oshgani) o'chiradi. Faqat SAVE_QUEUE'da. */
+    private void trimGlobal(SQLiteDatabase db) {
+        try {
+            Cursor c = db.rawQuery("SELECT COUNT(*) FROM deleted", null);
+            int n = c.moveToNext() ? c.getInt(0) : 0;
+            c.close();
+            int extra = n - GLOBAL_ROW_CAP;
+            if (extra > 0) {
+                String where = "rowid IN (SELECT rowid FROM deleted ORDER BY deleted_at ASC LIMIT " + extra + ")";
+                deleteMediaFiles(db, where, null);
+                db.execSQL("DELETE FROM deleted WHERE " + where);
+            }
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+        trimMedia(db);
+    }
+
+    /** AlfaGram: media nusxalari umumiy hajmi MEDIA_BUDGET_BYTES dan oshsa — eng eskilarini o'chiradi. */
+    private void trimMedia(SQLiteDatabase db) {
+        Cursor c = null;
+        try {
+            ArrayList<Long> drop = new ArrayList<>();
+            long total = 0;
+            c = db.rawQuery("SELECT rowid, media_path FROM deleted WHERE media_path IS NOT NULL ORDER BY deleted_at DESC", null);
+            while (c.moveToNext()) {
+                File f = new File(c.getString(1));
+                long len = f.exists() ? f.length() : 0;
+                if (total + len > MEDIA_BUDGET_BYTES) {
+                    f.delete();
+                    drop.add(c.getLong(0));
+                } else {
+                    total += len;
+                }
+            }
+            c.close();
+            c = null;
+            for (int i = 0; i < drop.size(); i++) {
+                db.execSQL("UPDATE deleted SET media_path=NULL WHERE rowid=?", new Object[]{drop.get(i)});
+            }
+        } catch (Throwable t) {
+            FileLog.e(t);
+        } finally {
+            if (c != null) {
+                c.close();
+            }
+        }
+    }
+
+    /**
+     * AlfaGram: foydalanuvchi o'zi o'chirgan xabarlarni arxivdan ham olib tashlaydi —
+     * aks holda alfaRestoreKeptMessages ularni qayta tiklaydi.
+     */
+    public void forget(int account, long dialogId, ArrayList<Integer> mids) {
+        if (dialogId == 0 || mids == null || mids.isEmpty()) {
+            return;
+        }
+        final ArrayList<Integer> copy = new ArrayList<>(mids);
+        for (int i = 0; i < copy.size(); i++) {
+            keptKeys.remove(account + "_" + dialogId + "_" + copy.get(i));
+        }
+        SAVE_QUEUE.postRunnable(() -> {
+            try {
+                SQLiteDatabase db = getWritableDatabase();
+                StringBuilder ids = new StringBuilder();
+                for (int i = 0; i < copy.size(); i++) {
+                    if (i > 0) ids.append(',');
+                    ids.append(copy.get(i).intValue());
+                }
+                String where = "account=" + account + " AND dialog_id=" + dialogId + " AND message_id IN(" + ids + ")";
+                deleteMediaFiles(db, where, null);
+                db.execSQL("DELETE FROM deleted WHERE " + where);
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+        });
+    }
+
+    /** AlfaGram: chat tarixi tozalansa/chat o'chirilsa — shu chat arxivini ham tozalaydi (fon navbatida). */
+    public void forgetDialog(int account, long dialogId) {
+        if (dialogId == 0) {
+            return;
+        }
+        String prefix = account + "_" + dialogId + "_";
+        try {
+            for (java.util.Iterator<String> it = keptKeys.iterator(); it.hasNext(); ) {
+                if (it.next().startsWith(prefix)) {
+                    it.remove();
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        SAVE_QUEUE.postRunnable(() -> clear(account, dialogId));
+    }
+
+    /** AlfaGram: akkauntdan chiqilganda shu slotning barcha yozuvlari va media nusxalarini o'chiradi. */
+    public void deleteAccount(int account) {
+        String prefix = account + "_";
+        try {
+            for (java.util.Iterator<String> it = keptKeys.iterator(); it.hasNext(); ) {
+                if (it.next().startsWith(prefix)) {
+                    it.remove();
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        SAVE_QUEUE.postRunnable(() -> {
+            try {
+                SQLiteDatabase db = getWritableDatabase();
+                deleteMediaFiles(db, "account=?", new String[]{String.valueOf(account)});
+                db.execSQL("DELETE FROM deleted WHERE account=?", new Object[]{account});
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+        });
     }
 
     /** Xabar media turi (matnli xabar uchun null). */
@@ -167,6 +295,16 @@ public class AlfaDeleted extends SQLiteOpenHelper {
             }
             getWritableDatabase().execSQL("UPDATE deleted SET media_path=? WHERE account=? AND dialog_id=? AND message_id=?",
                     new Object[]{dst.getAbsolutePath(), account, dialogId, msg.id});
+            // AlfaGram: media hajmi limiti — har 10 nusxada bir marta, SAVE_QUEUE'da
+            if (copiesSinceTrim.incrementAndGet() >= 10) {
+                copiesSinceTrim.set(0);
+                SAVE_QUEUE.postRunnable(() -> {
+                    try {
+                        trimMedia(getWritableDatabase());
+                    } catch (Throwable ignore) {
+                    }
+                });
+            }
         } catch (Throwable t) {
             FileLog.e(t);
         }

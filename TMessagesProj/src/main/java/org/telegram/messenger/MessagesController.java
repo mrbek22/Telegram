@@ -7455,6 +7455,8 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 getMessagesStorage().markMessagesAsDeleted(dialogId, messages, true, forAll, 0, topicId);
                 getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, messages, null);
+                // AlfaGram: o'zim o'chirgan xabarlar arxivdan ham ketadi (qayta tiklanmasin)
+                AlfaDeleted.getInstance().forget(currentAccount, dialogId, messages);
             }
             getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, messages, channelId, scheduled, false, movedToScheduled, movedToScheduledMessageId);
         } else {
@@ -8091,6 +8093,10 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void deleteDialog(final long did, int onlyHistory, boolean revoke) {
+        // AlfaGram: tarix tozalansa/chat o'chirilsa arxiv ham tozalanadi (2 — kesh, 3 — bo'sh chat: tegilmaydi)
+        if (onlyHistory != 2 && onlyHistory != 3) {
+            AlfaDeleted.getInstance().forgetDialog(currentAccount, did);
+        }
         deleteDialog(did, 1, onlyHistory, 0, revoke, null, 0);
     }
 
@@ -9502,6 +9508,10 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
         if (AlfaFeatures.ghostMode) {
+            return false;
+        }
+        // AlfaGram: emoji animatsiyasini "ko'rdim" (11) ham o'qish tasdig'i — noReadReceipts'da yuborilmaydi
+        if (action == 11 && alfaBlockReadReceipts()) {
             return false;
         }
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
@@ -14352,6 +14362,17 @@ public class MessagesController extends BaseController implements NotificationCe
         getUserConfig().clearConfig();
         FeedReports.loggedOut(currentAccount);
         SharedPrefsHelper.cleanupAccount(currentAccount);
+        // AlfaGram: Alfa bazalari slot raqami bilan — chiqishda shu slot tozalanadi (yangi akkauntga o'tmasin)
+        try {
+            AlfaDeleted.getInstance().deleteAccount(currentAccount);
+            AlfaEdits.getInstance().deleteAccount(currentAccount);
+            AlfaTyping.getInstance().deleteAccount(currentAccount);
+            AlfaOnlineLog.deleteAccount(currentAccount);
+            AlfaProfileLog.deleteAccount(currentAccount);
+            AlfaStoryViews.getInstance().deleteAccount(currentAccount);
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
 
         boolean shouldHandle = true;
         ArrayList<NotificationCenter.NotificationCenterDelegate> observers = getNotificationCenter().getObservers(NotificationCenter.appDidLogout);
@@ -17257,7 +17278,10 @@ public class MessagesController extends BaseController implements NotificationCe
                                 // AlfaGram — yozayotgan sessiyani boshlash
                                 if (AlfaFeatures.typingLog && DialogObject.isUserDialog(uid)) {
                                     try {
-                                        int actType = action != null ? action.getClass().hashCode() : 0;
+                                        // AlfaGram: barqaror qiymat (klass hashCode'i har ishga tushishda o'zgaradi)
+                                        int actType = action instanceof TLRPC.TL_sendMessageTypingAction ? 1
+                                                : action instanceof TLRPC.TL_sendMessageRecordAudioAction ? 2
+                                                : action instanceof TLRPC.TL_sendMessageRecordRoundAction ? 3 : 0;
                                         AlfaTyping.getInstance().startSession(currentAccount, uid, userId, actType);
                                     } catch (Throwable ignore) {
                                     }
@@ -17771,7 +17795,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
                 // AlfaGram — tahrirdan OLDINGI matnni saqlash: eski versiya lokal bazadan olinadi
                 // (storage navbati ketma-ket — yangi versiya bazaga keyinroq yoziladi)
-                if (AlfaFeatures.editHistory && !message.out) {
+                if (AlfaFeatures.editHistory && !message.out && !alfaSkipEditHistory(message.dialog_id)) {
                     try {
                         final long alfaDid = message.dialog_id;
                         final int alfaMid = message.id;
@@ -19982,8 +20006,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
-        // AlfaGram — reklama bloki yoki "Homiylik" xabarlarini yashirish
-        if (AlfaFeatures.blockTelegramAds || AlfaFeatures.hideSponsoredMessages) {
+        // AlfaGram — chatdagi "Homiylik" xabarlari faqat hideSponsoredMessages'ga bo'ysunadi
+        // (blockTelegramAds — video va qidiruvdagi reklamalar uchun)
+        if (AlfaFeatures.hideSponsoredMessages) {
             return null;
         }
         SponsoredMessagesInfo info = sponsoredMessages.get(dialogId);
@@ -20170,6 +20195,20 @@ public class MessagesController extends BaseController implements NotificationCe
             return null;
         }
         return threads.get(threadId);
+    }
+
+    // AlfaGram: botlar va kanallar (broadcast) tahrir tarixini saqlamaymiz — baza shishmasin
+    private boolean alfaSkipEditHistory(long dialogId) {
+        try {
+            if (dialogId > 0) {
+                TLRPC.User u = getUser(dialogId);
+                return u != null && u.bot;
+            } else if (dialogId < 0) {
+                return ChatObject.isChannelAndNotMegaGroup(getChat(-dialogId));
+            }
+        } catch (Throwable ignore) {
+        }
+        return false;
     }
 
     /**
@@ -21626,6 +21665,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     ArrayList<Integer> dbMessages = getMessagesStorage().getCachedMessagesInRange(dialogId, minDate, maxDate);
                     getMessagesStorage().markMessagesAsDeleted(dialogId, dbMessages, false, true, 0, 0);
                     getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, 0, dbMessages, null);
+                    AlfaDeleted.getInstance().forget(currentAccount, dialogId, dbMessages); // AlfaGram
                     AndroidUtilities.runOnUIThread(() -> {
                         getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, dbMessages, channelId, false);
                         if (res.offset > 0) {

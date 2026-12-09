@@ -42,8 +42,8 @@ final class AlfaI18nDict {
                 "Истории",
                 "Stories");
         t("O'qildi",
-                "Прочитано",
-                "Read receipts");
+                "Без «прочитано»",
+                "No read receipts");
         t("Onlayn, «yozyapti» va «o'qildi» yuborilmaydi",
                 "Статусы «в сети», «печатает» и «прочитано» не отправляются",
                 "Online, typing and read status aren't sent");
@@ -110,9 +110,9 @@ final class AlfaI18nDict {
         t("Ovozi o'chirilgan chatlar ro'yxatda ko'rinmaydi",
                 "Чаты без звука не показываются в списке",
                 "Muted chats are hidden from the list");
-        t("Chatlar ro'yxati ixchamroq ko'rinadi",
-                "Список чатов становится компактнее",
-                "A more compact chat list");
+        t("Mavzuda 3 qatorli ro'yxat tanlangan bo'lsa ham, 2 qatorli ko'rinadi",
+                "Список в 2 строки, даже если в теме выбран 3-строчный",
+                "Two-line list even if a 3-line layout is chosen in Theme");
         t("Ilova ochilganda oxirgi chat ochiladi",
                 "При запуске открывается последний чат",
                 "Opens your last chat on launch");
@@ -218,9 +218,9 @@ final class AlfaI18nDict {
         t("Tezkor",
                 "Быстрый доступ",
                 "Quick toggles");
-        t("Ghost — onlayn/yozyapti signali ketmaydi. Story — anonim ko'rish. O'qildi — o'qish tasdig'i yuborilmaydi.",
-                "Призрак — статусы «в сети» и «печатает» не отправляются. Истории — анонимный просмотр. Прочитано — отметки о прочтении не отправляются.",
-                "Ghost — no online or typing status. Stories — view anonymously. Read receipts — not sent.");
+        t("Ghost — onlayn, «yozyapti» va «o'qildi» ketmaydi. Story — anonim ko'rish. O'qildi — faqat o'qish tasdig'i yuborilmaydi.",
+                "Призрак — не отправляются «в сети», «печатает» и «прочитано». Истории — анонимный просмотр. Прочитано — не отправляются только отметки о прочтении.",
+                "Ghost — no online, typing or read receipts. Stories — view anonymously. Read — only read receipts are not sent.");
         t("Bo'limlar",
                 "Разделы",
                 "Sections");
@@ -356,6 +356,54 @@ final class AlfaI18nDict {
         t("Shaxsiy, Guruhlar, Kanallar, Botlar va O'qilmagan papkalari. Ular faqat AlfaGram'da, shu telefonda ko'rinadi.",
                 "Папки «Личные», «Группы», «Каналы», «Боты» и «Непрочитанные». Они видны только в AlfaGram на этом телефоне.",
                 "Private, Groups, Channels, Bots and Unread folders. They're visible only in AlfaGram on this phone.");
+        t("Shaxsiy, Guruhlar, Kanallar, Botlar va O'qilmagan papkalari. Ular faqat AlfaGram'da, shu telefonda ko'rinadi. Keraksiz papkani «Papkalarni tanlash»dan olib tashlang yoki chatlar ro'yxatida papkani bosib turib «O'chirish»ni tanlang.",
+                "Папки «Личные», «Группы», «Каналы», «Боты» и «Непрочитанные». Они видны только в AlfaGram на этом телефоне. Ненужную папку уберите в «Выбрать папки» или удерживайте папку в списке чатов → «Удалить».",
+                "Private, Groups, Channels, Bots and Unread folders. They're visible only in AlfaGram on this phone. Remove a folder you don't need in \"Choose folders\", or long-press the folder in the chat list → \"Delete\".");
+        t("O'chirilgan kiruvchi xabarlar sizda 🗑 bilan qoladi",
+                "Удалённые входящие сообщения остаются у вас с 🗑",
+                "Deleted incoming messages stay with you, marked 🗑");
+        t("Video ichidagi va qidiruvdagi reklamalar ko'rinmaydi",
+                "Реклама в видео и в поиске не показывается",
+                "Ads in videos and in search are hidden");
+        t("Kanal va botlardagi «Homiylik» xabarlari ko'rinmaydi",
+                "Спонсорские сообщения в каналах и ботах скрыты",
+                "Sponsored messages in channels and bots are hidden");
+        t("Izoh olib tashlanadi (Telegram qoidasi: muallif ham ko'rsatilmaydi)",
+                "Подпись удаляется (правило Telegram: автор тоже скрывается)",
+                "Caption is removed (Telegram rule: the author is hidden too)");
+        t("Bu xabar o'chirilgan. AlfaGram uni sizning chatingizda ushlab qoldi.\n\nBarcha o'chirilgan xabarlar ro'yxatini menyudan (\"O'chirilgan xabarlar\") ochsangiz ko'rasiz.",
+                "Это сообщение было удалено. AlfaGram сохранил его в вашем чате.\n\nСписок всех удалённых сообщений можно открыть в меню («Удалённые сообщения»).",
+                "This message was deleted. AlfaGram kept it in your chat.\n\nYou can see all deleted messages from the menu (\"Deleted messages\").");
+        t("Jonli efirga kirsangiz, muallif sizni ko'radi. Davom etasizmi?",
+                "Если вы войдёте в эфир, автор увидит вас. Продолжить?",
+                "If you join the live stream, the author will see you. Continue?");
+        t("\nO'rnatish kerak bo'lsa: Sozlamalar → Maxfiylik va xavfsizlik → APK himoyasi → «APK o'rnatishni bloklash»ni o'chiring.",
+                "\nЕсли нужно установить: Настройки → Конфиденциальность → Защита от APK → отключите «Блокировать установку APK».",
+                "\nTo install it: Settings → Privacy and Security → APK protection → turn off \"Block APK installs\".");
+        t("Papkalarni tanlash",
+                "Выбрать папки",
+                "Choose folders");
+        t("Kerakli papkalarni belgilang. Belgini olib tashlasangiz, papka chatlar ro'yxati tepasidan yo'qoladi. Chatlaringiz o'chmaydi.",
+                "Отметьте нужные папки. Если снять отметку, папка исчезнет сверху списка чатов. Чаты не удаляются.",
+                "Tick the folders you want. Unticked folders disappear from the top of the chat list. Your chats are not deleted.");
+        t("Papkalar saqlandi",
+                "Папки сохранены",
+                "Folders saved");
+        t("Papkalar hali yuklanmadi, birozdan keyin urinib ko'ring",
+                "Папки ещё не загрузились, попробуйте чуть позже",
+                "Folders haven't loaded yet, try again in a moment");
+        t("Yashirin chatni ochish",
+                "Открыть скрытый чат",
+                "Open hidden chat");
+        t("APK o'rnatib bo'lmaydi",
+                "APK нельзя установить",
+                "Can't install APK");
+        t("AlfaGram dasturlarni (APK) o'zi o'rnata olmaydi. Faylni «Yuklanmalar» papkasiga saqlang va telefoningizdagi fayl menejeri orqali oching.",
+                "AlfaGram не может сам устанавливать приложения (APK). Сохраните файл в папку «Загрузки» и откройте его через файловый менеджер телефона.",
+                "AlfaGram can't install apps (APK) by itself. Save the file to the Downloads folder and open it with your phone's file manager.");
+        t("Yuklanmalarga saqlash",
+                "Сохранить в Загрузки",
+                "Save to Downloads");
         t("Ro'yxat",
                 "Список",
                 "List");
@@ -497,9 +545,9 @@ final class AlfaI18nDict {
         t("Profil o'zgarishlarini ko'rish",
                 "Посмотреть изменения профилей",
                 "View profile changes");
-        t("Kontaktlar → «Profil o'zgarishlari» bo'limida ham bor. Ma'lumot faqat telefoningizda saqlanadi.",
-                "Также есть в разделе Контакты → «Изменения профиля». Данные хранятся только на вашем телефоне.",
-                "Also available in Contacts → \"Profile changes\". Data is stored only on your phone.");
+        t("Kontaktlar → «Profil o'zgarishlari» bo'limida ham bor (pastda «Kontaktlar» tabi bo'lsa). Ma'lumot faqat telefoningizda saqlanadi.",
+                "Также есть в разделе Контакты → «Изменения профиля» (если внизу есть вкладка «Контакты»). Данные хранятся только на вашем телефоне.",
+                "Also available in Contacts → \"Profile changes\" (if the bottom bar has a Contacts tab). Data is stored only on your phone.");
         t("Do'stlarga ulashish",
                 "Поделиться с друзьями",
                 "Share with friends");
@@ -620,24 +668,24 @@ final class AlfaI18nDict {
         t("Chat qulfi",
                 "Блокировка чата",
                 "Chat lock");
-        t("Chat ichida ⋮ → «Chatni qulflash».",
-                "В чате ⋮ → «Заблокировать чат».",
-                "In a chat: ⋮ → \"Lock chat\".");
+        t("Chat ichida ⋮ → «AlfaGram vositalari» → «Chatni qulflash» yoki chatlar ro'yxatida chatni bosib turing → «Chatni qulflash».",
+                "В чате ⋮ → «Инструменты AlfaGram» → «Заблокировать чат» или удерживайте чат в списке → «Заблокировать чат».",
+                "In a chat: ⋮ → \"AlfaGram tools\" → \"Lock chat\", or long-press the chat in the list → \"Lock chat\".");
         t("Chat barmoq izi, yuz yoki telefon PIN'i bilan ochiladi. Ro'yxatda va bildirishnomada xabar matni ko'rinmaydi. Ilovadan chiqsangiz, yana qulflanadi.",
                 "Чат открывается по отпечатку пальца, лицу или PIN-коду телефона. Текст сообщений не виден в списке и уведомлениях. Когда вы выходите из приложения, чат снова блокируется.",
                 "The chat opens with your fingerprint, face or phone PIN. Message text is hidden in the list and notifications. It locks again when you leave the app.");
-        t("Chat ichida ⋮ → «Qulfni olib tashlash».",
-                "В чате ⋮ → «Снять блокировку».",
-                "In a chat: ⋮ → \"Remove lock\".");
-        t("Sozlamalar → AlfaGram → Maxfiylik → «Yashirin chatlar»: qulf turini (4 raqamli PIN yoki parol) tanlab kod qo'ying. Keyin chat ichida ⋮ → «Chatni yashirish».",
-                "Настройки → AlfaGram → Приватность → «Скрытые чаты»: выберите тип блокировки (4-значный PIN или пароль) и задайте код. Затем в чате ⋮ → «Скрыть чат».",
-                "Settings → AlfaGram → Privacy → \"Hidden chats\": choose a lock type (4-digit PIN or password) and set a code. Then in a chat: ⋮ → \"Hide chat\".");
-        t("Yashirilgan chat ro'yxatdan va uzatish oynasidan yo'qoladi va ovozsiz bo'ladi. Ko'rish uchun «AlfaGram» sarlavhasini bosib turing va kodni kiriting; ilovadan chiqsangiz, yana yashirinadi.",
-                "Скрытый чат пропадает из списка и окна пересылки, а уведомления от него отключаются. Чтобы увидеть его, нажмите и удерживайте заголовок «AlfaGram» и введите код; когда вы выходите из приложения, он снова скрывается.",
-                "A hidden chat disappears from the list and the forward screen and is muted. To see it, long-press the \"AlfaGram\" title and enter the code; it hides again when you leave the app.");
-        t("Chat ichida ⋮ → «Yashirishdan chiqarish», yoki sozlamada kod bilan «O'chirish».",
-                "В чате ⋮ → «Вернуть из скрытых» или «Отключить» в настройках с вводом кода.",
-                "In a chat: ⋮ → \"Unhide chat\", or \"Turn off\" in settings with your code.");
+        t("Chat ichida ⋮ → «AlfaGram vositalari» → «Qulfni olib tashlash».",
+                "В чате ⋮ → «Инструменты AlfaGram» → «Снять блокировку».",
+                "In a chat: ⋮ → \"AlfaGram tools\" → \"Remove lock\".");
+        t("Sozlamalar → AlfaGram → Maxfiylik → «Yashirin chatlar»: qulf turini (4 raqamli PIN yoki parol) tanlab kod qo'ying. Keyin chatlar ro'yxatida chatni bosib turing → «Chatni yashirish» (yoki chat ichida ⋮ → «AlfaGram vositalari» → «Chatni yashirish»).",
+                "Настройки → AlfaGram → Приватность → «Скрытые чаты»: выберите тип блокировки (4-значный PIN или пароль) и задайте код. Затем удерживайте чат в списке → «Скрыть чат» (или в чате ⋮ → «Инструменты AlfaGram» → «Скрыть чат»).",
+                "Settings → AlfaGram → Privacy → \"Hidden chats\": choose a lock type (4-digit PIN or password) and set a code. Then long-press the chat in the list → \"Hide chat\" (or in a chat: ⋮ → \"AlfaGram tools\" → \"Hide chat\").");
+        t("Yashirilgan chat ro'yxatdan, qidiruvdan va uzatish oynasidan yo'qoladi, bildirishnoma kelmaydi. Ko'rish uchun «AlfaGram» sarlavhasini bosing va kodni kiriting; ilovadan chiqsangiz, yana yashirinadi.",
+                "Скрытый чат пропадает из списка, поиска и окна пересылки, уведомления от него не приходят. Чтобы увидеть его, нажмите на заголовок «AlfaGram» и введите код; когда вы выходите из приложения, он снова скрывается.",
+                "A hidden chat disappears from the list, search and the forward screen, and sends no notifications. To see it, tap the \"AlfaGram\" title and enter the code; it hides again when you leave the app.");
+        t("Chat ichida ⋮ → «AlfaGram vositalari» → «Yashirishdan chiqarish», yoki sozlamada kod bilan «O'chirish».",
+                "В чате ⋮ → «Инструменты AlfaGram» → «Вернуть из скрытых» или «Отключить» в настройках с вводом кода.",
+                "In a chat: ⋮ → \"AlfaGram tools\" → \"Unhide chat\", or \"Turn off\" in settings with your code.");
         t("Sozlamalar → AlfaGram → Ko'rinish va til → «Yangi alifbo» (ilova matnlari) va «Yangi alifboda yuborilsin» (xabarlar).",
                 "Настройки → AlfaGram → Оформление и язык → «Новый алфавит» (тексты приложения) и «Отправлять новым алфавитом» (сообщения).",
                 "Settings → AlfaGram → Appearance & language → \"New alphabet\" (app texts) and \"Send in new alphabet\" (messages).");
@@ -662,9 +710,9 @@ final class AlfaI18nDict {
         t("Chatni eksport qilish",
                 "Экспорт чата",
                 "Export chat");
-        t("Chat ichida ⋮ → «Chatni eksport qilish».",
-                "В чате ⋮ → «Экспорт чата».",
-                "In a chat: ⋮ → \"Export chat\".");
+        t("Chat ichida ⋮ → «AlfaGram vositalari» → «Chatni eksport qilish».",
+                "В чате ⋮ → «Инструменты AlfaGram» → «Экспорт чата».",
+                "In a chat: ⋮ → \"AlfaGram tools\" → \"Export chat\".");
         t("Oxirgi 5000 tagacha xabar HTML sahifa yoki TXT fayl bo'lib tayyorlanadi; uni saqlaysiz yoki istalgan joyga yuborasiz.",
                 "До 5000 последних сообщений собираются в HTML-страницу или TXT-файл — его можно сохранить или отправить куда угодно.",
                 "Up to the last 5000 messages are exported as an HTML page or TXT file that you can save or send anywhere.");
@@ -680,9 +728,9 @@ final class AlfaI18nDict {
         t("Galereyadan dumaloq video",
                 "Видеосообщение из галереи",
                 "Video message from gallery");
-        t("Chatda 📎 → «Dumaloq video» → videoni tanlang.",
-                "В чате 📎 → «Видеосообщение» → выберите видео.",
-                "In a chat: 📎 → \"Video message\" → pick a video.");
+        t("Chatda 📎 → «Dumaloq» → videoni tanlang.",
+                "В чате 📎 → «Кружок» → выберите видео.",
+                "In a chat: 📎 → \"Round\" → pick a video.");
         t("1 daqiqagacha bo'lgan video o'rtasidan kvadrat qilib kesiladi va xuddi kamerada yozilgandek dumaloq video bo'lib ketadi. Uzunroq video qabul qilinmaydi.",
                 "Видео до 1 минуты обрезается до квадрата по центру и отправляется как видеосообщение, будто записанное камерой. Более длинные видео не принимаются.",
                 "Videos up to 1 minute are cropped to a square from the center and sent as a video message, just like one recorded with the camera. Longer videos aren't accepted.");
@@ -701,9 +749,9 @@ final class AlfaI18nDict {
         t("Kontaktlardan guruh va kanal",
                 "Группа и канал из контактов",
                 "Group and channel from Contacts");
-        t("Kontaktlar tabining tepasidagi «Yangi guruh» yoki «Yangi kanal» qatorini bosing.",
-                "Нажмите «Новая группа» или «Новый канал» вверху вкладки «Контакты».",
-                "Tap \"New group\" or \"New channel\" at the top of the Contacts tab.");
+        t("Kontaktlar tabining tepasidagi «Yangi guruh» yoki «Yangi kanal» qatorini bosing. Pastda «Kontaktlar» o'rnida «Yangiliklar» tabi bo'lsa: Sozlamalar → AlfaGram → Chatlar ro'yxati → «Yangiliklar tabini yashirish».",
+                "Нажмите «Новая группа» или «Новый канал» вверху вкладки «Контакты». Если внизу вместо «Контактов» вкладка «Новости»: Настройки → AlfaGram → Список чатов → «Скрыть вкладку «Новости»».",
+                "Tap \"New group\" or \"New channel\" at the top of the Contacts tab. If the bottom bar shows \"News\" instead of \"Contacts\": Settings → AlfaGram → Chat list → \"Hide News tab\".");
         t("Guruh uchun a'zolarni tanlab nom berasiz, kanal uchun nom va tavsif kiritasiz.",
                 "Для группы выберите участников и задайте название, для канала — название и описание.",
                 "For a group, pick members and set a name; for a channel, enter a name and description.");
@@ -779,9 +827,9 @@ final class AlfaI18nDict {
         t("Tahrirlangan xabarni bosib turing → «Tahrir tarixi» — barcha oldingi matnlarni ko'rasiz.",
                 "Нажмите и удерживайте изменённое сообщение → «История изменений» — увидите все прежние версии.",
                 "Long-press an edited message → \"Edit history\" to see all previous versions.");
-        t("Chat ichida ⋮ → «Chatni qulflash». U barmoq izi yoki PIN bilan ochiladi, xabarlari ro'yxatda va bildirishnomada ko'rinmaydi.",
-                "В чате ⋮ → «Заблокировать чат». Он открывается по отпечатку пальца или PIN-коду, а его сообщения не видны в списке и уведомлениях.",
-                "In a chat: ⋮ → \"Lock chat\". It opens with your fingerprint or PIN, and its messages are hidden in the list and notifications.");
+        t("Chatni ro'yxatda bosib turing → «Chatni qulflash». U barmoq izi yoki PIN bilan ochiladi, xabarlari ro'yxatda va bildirishnomada ko'rinmaydi.",
+                "Удерживайте чат в списке → «Заблокировать чат». Он открывается по отпечатку пальца или PIN-коду, а его сообщения не видны в списке и уведомлениях.",
+                "Long-press the chat in the list → \"Lock chat\". It opens with your fingerprint or PIN, and its messages are hidden in the list and notifications.");
         t("Story'larni muallifga bildirmasdan ko'ring.",
                 "Смотрите истории так, чтобы автор не узнал.",
                 "Watch stories without the author knowing.");
@@ -1670,9 +1718,9 @@ final class AlfaI18nDict {
         t("APK filtri o'chirildi",
                 "Фильтр APK выключен",
                 "APK filter off");
-        t("Ghost yoqildi — onlayn va «yozyapti» ko'rinmaydi",
-                "Режим призрака включён — ваш онлайн и «печатает» не видны",
-                "Ghost Mode on — your online status and \"typing\" are hidden");
+        t("Ghost yoqildi — onlayn, «yozyapti» va «o'qildi» ketmaydi",
+                "Режим призрака включён — «в сети», «печатает» и «прочитано» не отправляются",
+                "Ghost Mode on — online status, \"typing\" and read receipts are not sent");
         t("Ghost o'chirildi",
                 "Режим призрака выключен",
                 "Ghost Mode off");
@@ -1904,9 +1952,9 @@ final class AlfaI18nDict {
         t("Oy davomida nechta xabar yozganingiz, eng ko'p yozishgan odamlaringiz, faol soat va kuningiz, sevimli emojilaringiz — Telegram serveridagi aniq sonlar bilan. Rasm qilib ulashish mumkin.",
                 "Сколько сообщений вы написали за месяц, с кем переписывались больше всего, самые активные час и день, любимые эмодзи — точные цифры с сервера Telegram. Можно поделиться картинкой.",
                 "How many messages you sent this month, who you chatted with most, your most active hour and day, favorite emoji — exact numbers from Telegram servers. Share it as an image.");
-        t("Kirish ekranida «QR kod bilan kirish» tugmasini bosing.",
-                "На экране входа нажмите «Войти по QR-коду».",
-                "On the login screen, tap \"Log in with QR code\".");
+        t("Kirish ekranida (telefon raqami so'raladigan joy) o'ng tepadagi QR kod tugmasini bosing.",
+                "На экране входа (где вводится номер телефона) нажмите кнопку QR-кода в правом верхнем углу.",
+                "On the login screen (where you enter your phone number), tap the QR code button in the top-right corner.");
         t("Boshqa telefondagi Telegram'da Sozlamalar → Qurilmalar → «Qurilma ulash» orqali QR kodni skanerlang — SMS kod kutish shart emas.",
                 "В Telegram на другом телефоне откройте Настройки → Устройства → «Подключить устройство» и отсканируйте QR-код — ждать SMS не нужно.",
                 "In Telegram on another phone open Settings → Devices → \"Link Desktop Device\" and scan the QR code — no need to wait for an SMS.");

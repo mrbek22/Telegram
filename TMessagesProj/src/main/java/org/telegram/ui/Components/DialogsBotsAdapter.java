@@ -126,6 +126,11 @@ public class DialogsBotsAdapter extends UniversalAdapter {
             if (!searchMessages.isEmpty() && !showOnlyPopular) {
                 items.add(UItem.asGraySection(getString(R.string.SearchMessages)));
                 for (MessageObject message : searchMessages) {
+                    // AlfaGram: yashirin / qulflangan chat xabari qidiruvda ko'rinmasin
+                    long alfaDid = message.getDialogId();
+                    if (org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, alfaDid) || org.telegram.messenger.AlfaChatLock.needsUnlock(currentAccount, alfaDid)) {
+                        continue;
+                    }
                     items.add(UItem.asSearchMessage(message));
                 }
                 if (hasMore) {
@@ -141,6 +146,8 @@ public class DialogsBotsAdapter extends UniversalAdapter {
                     long dialogId = DialogObject.getPeerDialogId(peer.peer);
                     TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(dialogId);
                     if (user == null || !user.bot) continue;
+                    // AlfaGram: yashirin bot «Mening ilovalarim»da chiqmasin
+                    if (org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, dialogId)) continue;
                     top_peers_bots.add(user);
                 }
             }

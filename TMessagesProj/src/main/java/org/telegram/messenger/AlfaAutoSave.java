@@ -76,6 +76,10 @@ public class AlfaAutoSave implements NotificationCenter.NotificationCenterDelega
             if (messages == null || messages.isEmpty() || DialogObject.isEncryptedDialog(dialogId)) {
                 return;
             }
+            // AlfaGram: yashirin / qulflangan chat va maxfiy / to'xtatilgan akkaunt ovozlari galereyaga (Music/Movies) tushmasin
+            if (AlfaHiddenChats.isHidden(account, dialogId) || AlfaChatLock.isLocked(account, dialogId) || AlfaAccountsPrivacy.isSilenced(account)) {
+                return;
+            }
             final ArrayList<Object[]> list = new ArrayList<>();
             for (int a = 0; a < messages.size(); a++) {
                 MessageObject obj = messages.get(a);
@@ -98,6 +102,13 @@ public class AlfaAutoSave implements NotificationCenter.NotificationCenterDelega
                 TLRPC.Document document = obj.getDocument();
                 if (document == null || document.key != null) {
                     continue;
+                }
+                // AlfaGram: avto-yuklash sozlamalari (Wi-Fi / mobil / rouming) ruxsat bermasa — saqlanmaydi
+                try {
+                    if (!DownloadController.getInstance(account).canDownloadMedia(obj)) {
+                        continue;
+                    }
+                } catch (Throwable ignore) {
                 }
                 list.add(new Object[]{obj, document, kind});
             }

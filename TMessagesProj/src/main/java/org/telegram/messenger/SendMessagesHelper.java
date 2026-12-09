@@ -2278,7 +2278,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             // AlfaGram — uzatish taqiqlangan chatdan forward'ni server rad etadi:
             // bunday xabarlar yuklab olinib, yangi xabar sifatida yuboriladi, qolganlari odatdagidek forward.
             if (AlfaCopySend.hasProtected(currentAccount, messages)) {
-                ArrayList<MessageObject> normal = AlfaCopySend.sendProtected(currentAccount, messages, peer, hideCaption, notify, scheduleDate, scheduleRepeatPeriod, replyToTopMsg, payStars, monoForumPeerId);
+                // AlfaGram: «izohsiz forward» sozlamasi nusxa yuborishda ham amal qiladi
+                ArrayList<MessageObject> normal = AlfaCopySend.sendProtected(currentAccount, messages, peer, hideCaption || AlfaFeatures.forwardWithoutReply, notify, scheduleDate, scheduleRepeatPeriod, replyToTopMsg, payStars, monoForumPeerId);
                 return normal.isEmpty() ? 0 : sendMessage(normal, peer, forwardFromMyName, hideCaption, notify, scheduleDate, scheduleRepeatPeriod, replyToTopMsg, video_timestamp, payStars, monoForumPeerId, suggestionParams);
             }
             // AlfaGram — forward: izohsiz (caption'siz) va/yoki muallifsiz.

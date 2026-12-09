@@ -3582,6 +3582,13 @@ public class MessagesStorage extends BaseController {
             while (cursor.next()) {
                 int folderId = cursor.intValue(1);
                 long did = cursor.longValue(0);
+                // AlfaGram: yashirin chat papka / «Hammasi» / arxiv o'qilmaganlar soniga qo'shilmaydi
+                try {
+                    if (AlfaHiddenChats.isHidden(currentAccount, did)) {
+                        continue;
+                    }
+                } catch (Throwable ignore) {
+                }
                 int unread;
                 int mentions = 0;
                 if (isForum(did, FORUM_TYPE_CHAT | FORUM_TYPE_BOT | FORUM_TYPE_DIRECT)) {
@@ -11299,7 +11306,8 @@ public class MessagesStorage extends BaseController {
                 cursor = database.queryFinalized(String.format(Locale.US, "SELECT did FROM shortcut_widget WHERE id = %d ORDER BY ord ASC", widgetId));
                 while (cursor.next()) {
                     long id = cursor.longValue(0);
-                    if (id == -1) {
+                    // AlfaGram: yashirin chat ekran vidjetida umuman ko'rinmasin
+                    if (id == -1 || AlfaHiddenChats.isHidden(currentAccount, id)) {
                         continue;
                     }
                     dids.add(id);
@@ -11315,6 +11323,10 @@ public class MessagesStorage extends BaseController {
                     cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT did FROM chat_hints WHERE type = 0 ORDER BY rating DESC LIMIT 4");
                     while (cursor.next()) {
                         long dialogId = cursor.longValue(0);
+                        // AlfaGram: yashirin chat vidjetda chiqmasin
+                        if (AlfaHiddenChats.isHidden(currentAccount, dialogId)) {
+                            continue;
+                        }
                         dids.add(dialogId);
                         if (DialogObject.isUserDialog(dialogId)) {
                             usersToLoad.add(dialogId);
@@ -11333,7 +11345,8 @@ public class MessagesStorage extends BaseController {
                 }
                 while (cursor.next()) {
                     long dialogId = cursor.longValue(0);
-                    if (DialogObject.isFolderDialogId(dialogId)) {
+                    // AlfaGram: yashirin chat vidjetda chiqmasin
+                    if (DialogObject.isFolderDialogId(dialogId) || AlfaHiddenChats.isHidden(currentAccount, dialogId)) {
                         continue;
                     }
                     if (add) {

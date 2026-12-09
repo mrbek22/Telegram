@@ -997,6 +997,15 @@ public class NotificationsController extends BaseController implements Notificat
 
     private int addToPopupMessages(ArrayList<MessageObject> popupArrayAdd, MessageObject messageObject, long dialogId, boolean isChannel, SharedPreferences preferences) {
         if (messageObject.isStoryReactionPush) return 0;
+        // AlfaGram: qulflangan / yashirin chat xabari qalqib chiquvchi oynada (popup) ko'rinmasin
+        try {
+            long alfaDid = messageObject.getDialogId();
+            if (AlfaChatLock.isLocked(currentAccount, dialogId) || AlfaHiddenChats.isHidden(currentAccount, dialogId)
+                    || AlfaChatLock.isLocked(currentAccount, alfaDid) || AlfaHiddenChats.isHidden(currentAccount, alfaDid)) {
+                return 0;
+            }
+        } catch (Throwable ignore) {
+        }
         int popup = 0;
         if (!DialogObject.isEncryptedDialog(dialogId)) {
             if (preferences.getBoolean("custom_" + dialogId, false)) {
@@ -1633,6 +1642,10 @@ public class NotificationsController extends BaseController implements Notificat
                     }
                     long dialog_id = messageObject.getDialogId();
                     long original_dialog_id = dialog_id;
+                    // AlfaGram: yashirin chat xabari (mention bo'lsa ham) bildirishnomaga tushmasin
+                    if (alfaHiddenNotify(original_dialog_id)) {
+                        continue;
+                    }
                     long topicId = MessageObject.getTopicId(currentAccount, messageObject.messageOwner, getMessagesController().isForum(messageObject));
                     if (messageObject.messageOwner.mentioned) {
                         dialog_id = messageObject.getFromChatId();
@@ -1667,6 +1680,10 @@ public class NotificationsController extends BaseController implements Notificat
             }
             for (int a = 0; a < dialogs.size(); a++) {
                 long dialog_id = dialogs.keyAt(a);
+                // AlfaGram: yashirin chat o'qilmaganlar soniga (va nishonga) qo'shilmasin
+                if (alfaHiddenNotify(dialog_id)) {
+                    continue;
+                }
                 int index = settingsCache.indexOfKey(dialog_id);
                 boolean value;
                 if (index >= 0) {
@@ -1707,6 +1724,10 @@ public class NotificationsController extends BaseController implements Notificat
                     }
                     long dialogId = messageObject.getDialogId();
                     long originalDialogId = dialogId;
+                    // AlfaGram: yashirin chat xabari (mention bo'lsa ham) bildirishnomaga tushmasin
+                    if (alfaHiddenNotify(originalDialogId)) {
+                        continue;
+                    }
                     long topicId = MessageObject.getTopicId(currentAccount, messageObject.messageOwner, getMessagesController().isForum(messageObject));
                     long randomId = messageObject.messageOwner.random_id;
                     if (messageObject.messageOwner.mentioned) {
@@ -1775,6 +1796,10 @@ public class NotificationsController extends BaseController implements Notificat
             if (storyPushes != null) {
                 for (StoryNotification notification : storyPushes) {
                     long dialogId = notification.dialogId;
+                    // AlfaGram: yashirin chat hikoyasi bildirishnomasi ham chiqmasin
+                    if (alfaHiddenNotify(dialogId)) {
+                        continue;
+                    }
                     StoryNotification oldNotification = storyPushMessagesDict.get(dialogId);
                     if (oldNotification != null) {
                         oldNotification.dateByIds.putAll(notification.dateByIds);
@@ -1803,6 +1828,15 @@ public class NotificationsController extends BaseController implements Notificat
         });
     }
 
+    // AlfaGram: yashirin chat (bildirishnoma, nishon, hikoya) — hech qayerda chiqmasin
+    private boolean alfaHiddenNotify(long dialogId) {
+        try {
+            return dialogId != 0 && AlfaHiddenChats.isHidden(currentAccount, dialogId);
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
     private int getTotalAllUnreadCount() {
         int count = 0;
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
@@ -1811,6 +1845,13 @@ public class NotificationsController extends BaseController implements Notificat
             }
             if (!SharedConfig.showNotificationsForAllAccounts && UserConfig.selectedAccount != a) {
                 continue;
+            }
+            // AlfaGram: maxfiy / to'xtatilgan akkaunt ilova nishoniga (badge) qo'shilmaydi
+            try {
+                if (AlfaAccountsPrivacy.isSilenced(a)) {
+                    continue;
+                }
+            } catch (Throwable ignore) {
             }
 
             final NotificationsController controller = getInstance(a);
@@ -1830,7 +1871,8 @@ public class NotificationsController extends BaseController implements Notificat
                                     continue;
                                 }
                             }
-                            if (dialog != null) {
+                            // AlfaGram: yashirin chat nishonga qo'shilmaydi
+                            if (dialog != null && !AlfaHiddenChats.isHidden(a, dialog.id)) {
                                 count += MessagesController.getInstance(a).getDialogUnreadCount(dialog);
                             }
                         }
@@ -1851,7 +1893,8 @@ public class NotificationsController extends BaseController implements Notificat
                                     continue;
                                 }
                             }
-                            if (MessagesController.getInstance(a).getDialogUnreadCount(dialog) != 0) {
+                            // AlfaGram: yashirin chat nishonga qo'shilmaydi
+                            if (MessagesController.getInstance(a).getDialogUnreadCount(dialog) != 0 && !AlfaHiddenChats.isHidden(a, dialog.id)) {
                                 count++;
                             }
                         }
@@ -3691,6 +3734,14 @@ public class NotificationsController extends BaseController implements Notificat
         if (unsupportedNotificationShortcut() || ChatObject.isChannel(chat) && !chat.megagroup) {
             return null;
         }
+        // AlfaGram: qulflangan / yashirin chat — suhbat yorlig'i (asl ism, avatar) va pufakcha (bubble) yaratilmaydi
+        try {
+            if (AlfaChatLock.isLocked(currentAccount, did) || AlfaHiddenChats.isHidden(currentAccount, did)) {
+                builder.setBubbleMetadata(null);
+                return null;
+            }
+        } catch (Throwable ignore) {
+        }
         try {
             String id = "ndid_" + did;
 
@@ -4192,6 +4243,24 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     private void showOrUpdateNotification(boolean notifyAboutLast) {
+        // AlfaGram: oxirgi himoya — yashirin chat xabari / hikoyasi ro'yxatda qolgan bo'lsa olib tashlanadi
+        try {
+            for (int i = pushMessages.size() - 1; i >= 0; i--) {
+                MessageObject m = pushMessages.get(i);
+                if (m != null && alfaHiddenNotify(m.getDialogId())) {
+                    pushMessages.remove(i);
+                }
+            }
+            for (int i = storyPushMessages.size() - 1; i >= 0; i--) {
+                StoryNotification n = storyPushMessages.get(i);
+                if (n != null && alfaHiddenNotify(n.dialogId)) {
+                    storyPushMessages.remove(i);
+                    storyPushMessagesDict.remove(n.dialogId);
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
         // AlfaGram: maxfiy yoki vaqtincha to'xtatilgan akkauntdan bildirishnoma chiqmaydi
         if (!getUserConfig().isClientActivated() || pushMessages.isEmpty() && storyPushMessages.isEmpty() || !SharedConfig.showNotificationsForAllAccounts && currentAccount != UserConfig.selectedAccount || AlfaAccountsPrivacy.isSilenced(currentAccount)) {
             dismissNotification();

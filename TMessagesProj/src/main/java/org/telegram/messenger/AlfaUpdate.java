@@ -25,6 +25,8 @@ public class AlfaUpdate {
     private static boolean fetchStarted;
     private static boolean bannerShown;
     private static boolean promoShown;
+    // AlfaGram: ochiq yangilanish paneli (majburiy rejimda qayta ko'rsatish uchun)
+    private static BottomSheet updateSheet;
 
     public static void onMainScreen(BaseFragment fragment) {
         if (fragment == null) {
@@ -45,7 +47,9 @@ public class AlfaUpdate {
         if (activity == null) {
             return;
         }
-        if (!bannerShown && AlfaConfig.hasUpdate()) {
+        // AlfaGram: majburiy yangilanishda panel har qaytishda (onResume) yana chiqadi
+        boolean forceAgain = AlfaConfig.forceUpdate && (updateSheet == null || !updateSheet.isShowing());
+        if ((!bannerShown || forceAgain) && AlfaConfig.hasUpdate()) {
             bannerShown = true;
             showSheet(activity);
             return;
@@ -189,7 +193,8 @@ public class AlfaUpdate {
             bg.setCornerRadius(AndroidUtilities.dp(12));
             update.setBackground(bg);
             update.setOnClickListener(v -> {
-                if (ref[0] != null) {
+                // AlfaGram: majburiy yangilanishda panel yopilmaydi — Play'dan qaytsa ham ilova ishlatilmaydi
+                if (ref[0] != null && !AlfaConfig.forceUpdate) {
                     ref[0].dismiss();
                 }
                 openStorePage(context);
@@ -219,6 +224,7 @@ public class AlfaUpdate {
                 sheet.setCanDismissWithSwipe(false);
                 sheet.setCancelable(false);
             }
+            updateSheet = sheet;
             sheet.show();
         } catch (Exception e) {
             FileLog.e(e);

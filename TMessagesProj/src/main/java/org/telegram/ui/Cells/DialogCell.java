@@ -274,6 +274,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         return moving;
     }
 
+    // AlfaGram: qulf maskasi uchun asl chat ID'si (masalan, monoforum mavzusi), 0 — currentDialogId ishlatiladi
+    public long alfaLockDialogId;
+
     public void setForumTopic(TLRPC.TL_forumTopic topic, long dialog_id, MessageObject messageObject, boolean showTopicIconInName, boolean animated) {
         forumTopic = topic;
         isTopic = forumTopic != null;
@@ -2700,7 +2703,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
 
         // AlfaGram: qulflangan chat — ro'yxatda xabar matni va rasmlari ko'rinmaydi
-        if (currentDialogId != 0 && org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, currentDialogId)) {
+        // (alfaLockDialogId — monoforum mavzularida currentDialogId muallif bo'ladi, qulf esa forum ID'sida)
+        if (currentDialogId != 0 && org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, currentDialogId)
+                || alfaLockDialogId != 0 && org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, alfaLockDialogId)) {
             messageString = org.telegram.messenger.AlfaCyrillic.ui("🔒 Qulflangan chat");
             thumbsCount = 0;
         }

@@ -199,8 +199,8 @@ public static VideoAds make(
         if (UserConfig.getInstance(currentAccount).isPremium() && MessagesController.getInstance(currentAccount).isSponsoredDisabled()) {
             return;
         }
-        // AlfaGram — video reklamalarni yuklamaslik
-        if (org.telegram.messenger.AlfaFeatures.blockTelegramAds || org.telegram.messenger.AlfaFeatures.hideSponsoredMessages) {
+        // AlfaGram — video reklamalarni yuklamaslik (faqat blockTelegramAds; chatdagi homiylik — hideSponsoredMessages)
+        if (org.telegram.messenger.AlfaFeatures.blockTelegramAds) {
             return;
         }
 

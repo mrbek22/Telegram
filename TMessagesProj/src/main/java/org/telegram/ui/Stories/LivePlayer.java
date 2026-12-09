@@ -177,7 +177,61 @@ public abstract class LivePlayer implements NotificationCenter.NotificationCente
     protected void onJoinFailed(TLRPC.TL_error err) {
     }
 
+    // AlfaGram: shu sessiyada foydalanuvchi kirishga rozi bo'lgan jonli efirlar (call id)
+    private static final java.util.HashSet<Long> alfaLiveApproved = new java.util.HashSet<>();
+    private boolean alfaAsking;
+
     protected void joinCall(int ssrc, String json) {
+        // AlfaGram: anonim story yoqiq — jonli efirga kirish o'z nomimizdan (muallif ko'radi), avval so'raymiz
+        if (!outgoing && org.telegram.messenger.AlfaFeatures.stealthStories && inputCall != null) {
+            final long callId = inputCall.id;
+            boolean approved;
+            synchronized (alfaLiveApproved) {
+                approved = alfaLiveApproved.contains(callId);
+            }
+            if (!approved) {
+                AndroidUtilities.runOnUIThread(() -> alfaAskJoin(ssrc, json, callId));
+                return;
+            }
+        }
+        alfaJoinCallInternal(ssrc, json);
+    }
+
+    // AlfaGram: «muallif sizni ko'radi» tasdig'i; rad etilsa efirga kirilmaydi
+    private void alfaAskJoin(int ssrc, String json, long callId) {
+        if (destroyed || alfaAsking) {
+            return;
+        }
+        try {
+            android.app.Activity activity = AndroidUtilities.findActivity(context);
+            if (activity == null) {
+                activity = org.telegram.ui.LaunchActivity.instance;
+            }
+            if (activity == null || activity.isFinishing()) {
+                return;
+            }
+            alfaAsking = true;
+            org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(activity);
+            b.setMessage(org.telegram.messenger.AlfaCyrillic.ui("Jonli efirga kirsangiz, muallif sizni ko'radi. Davom etasizmi?"));
+            b.setPositiveButton(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.OK), (d, w) -> {
+                synchronized (alfaLiveApproved) {
+                    alfaLiveApproved.add(callId);
+                }
+                if (!destroyed) {
+                    alfaJoinCallInternal(ssrc, json);
+                }
+            });
+            b.setNegativeButton(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.Cancel), null);
+            org.telegram.ui.ActionBar.AlertDialog dialog = b.create();
+            dialog.setOnDismissListener(d -> alfaAsking = false);
+            dialog.show();
+        } catch (Throwable t) {
+            alfaAsking = false;
+            FileLog.e(t);
+        }
+    }
+
+    private void alfaJoinCallInternal(int ssrc, String json) {
         mySource = ssrc;
         joinInFlight = true;
 

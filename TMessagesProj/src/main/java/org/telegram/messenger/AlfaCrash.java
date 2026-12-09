@@ -36,8 +36,9 @@ public class AlfaCrash {
                     throwable.printStackTrace(pw);
                     pw.flush();
                     String trace = sw.toString();
+                    // AlfaGram: commit() — jarayon darhol o'ladi, apply() diskka yozib ulgurmaydi
                     ApplicationLoader.applicationContext.getSharedPreferences(PREFS, 0)
-                            .edit().putString("pending", trace).apply();
+                            .edit().putString("pending", trace).commit();
                 } catch (Throwable ignore) {
                 }
                 if (prev != null) {

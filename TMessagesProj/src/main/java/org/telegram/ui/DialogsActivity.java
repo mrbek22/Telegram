@@ -3057,6 +3057,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return true;
     }
 
+    // AlfaGram: bu chatni oldindan ko'rish uchun barmoq izi / kod kerakmi
+    private boolean alfaPreviewBlocked(long dialogId) {
+        try {
+            return org.telegram.messenger.AlfaChatLock.needsUnlock(currentAccount, dialogId) || org.telegram.messenger.AlfaHiddenChats.needsCode(currentAccount, dialogId);
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
     private boolean alfaAllSelectedLocked() {
         if (selectedDialogs.isEmpty()) {
             return false;
@@ -4107,7 +4116,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (ghostDrawable != null) {
                         ghostDrawable.setOn(org.telegram.messenger.AlfaFeatures.ghostMode, true);
                     }
-                    String ghostText = org.telegram.messenger.AlfaCyrillic.ui(on ? "Ghost yoqildi — onlayn va «yozyapti» ko'rinmaydi" : "Ghost o'chirildi");
+                    String ghostText = org.telegram.messenger.AlfaCyrillic.ui(on ? "Ghost yoqildi — onlayn, «yozyapti» va «o'qildi» ketmaydi" : "Ghost o'chirildi");
                     TLRPC.Document ghostDoc = getMediaDataController().getEmojiAnimatedSticker(on ? "\uD83D\uDC7B" : "\uD83D\uDC4B");
                     if (ghostDoc != null) {
                         BulletinFactory.of(DialogsActivity.this).createEmojiBulletin(ghostDoc, ghostText).show();
@@ -8838,7 +8847,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (!actionBar.isActionModeShowed() && !AndroidUtilities.isTablet() && !onlySelect && view instanceof DialogCell && !getMessagesController().isForum(((DialogCell) view).getDialogId()) && !rightSlidingDialogContainer.hasFragment()) {
             DialogCell cell = (DialogCell) view;
-            if (cell.isPointInsideAvatar(x, y)) {
+            // AlfaGram: qulflangan / yashirin chatda oldindan ko'rish yo'q — oddiy tanlash rejimi ochiladi
+            if (cell.isPointInsideAvatar(x, y) && !alfaPreviewBlocked(cell.getDialogId())) {
                 return showChatPreview(cell);
             }
         }
@@ -9018,6 +9028,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return false;
         }
         long dialogId = cell.getDialogId();
+        // AlfaGram: qulflangan / yashirin chat oldindan ko'rilmaydi (aks holda xira fon va tugmalar yoqilgan holda qolardi)
+        if (alfaPreviewBlocked(dialogId)) {
+            return false;
+        }
         Bundle args = new Bundle();
         int message_id = cell.getMessageId();
         if (DialogObject.isEncryptedDialog(dialogId)) {

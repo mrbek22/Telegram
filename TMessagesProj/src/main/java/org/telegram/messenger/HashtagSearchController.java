@@ -239,6 +239,14 @@ public class HashtagSearchController {
                 ArrayList<MessageObject> messageObjects = new ArrayList<>();
                 for (TLRPC.Message msg : messages.messages) {
                     MessageObject obj = new MessageObject(currentAccount, msg, null, null, null, null, null, true, true, 0, false, false, false, searchType);
+                    // AlfaGram: yashirin / qulflangan chat xabari heshteg qidiruvida ko'rinmasin
+                    try {
+                        long alfaDid = obj.getDialogId();
+                        if (AlfaHiddenChats.isHiddenNow(currentAccount, alfaDid) || AlfaChatLock.needsUnlock(currentAccount, alfaDid)) {
+                            continue;
+                        }
+                    } catch (Throwable ignore) {
+                    }
                     if (obj.hasValidGroupId()) {
                         obj.isPrimaryGroupMessage = true;
                     }

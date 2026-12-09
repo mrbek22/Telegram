@@ -167,6 +167,11 @@ public class BubbleActivity extends BasePermissionsActivity implements INavigati
                 dialogId = -chatId;
                 args.putLong("chat_id", chatId);
             }
+            // AlfaGram: qulflangan / yashirin chat pufakchada (bubble) ochilmaydi — asosiy ilovadan, parol bilan
+            if (org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, dialogId) || org.telegram.messenger.AlfaHiddenChats.isHidden(currentAccount, dialogId)) {
+                finish();
+                return false;
+            }
             chatActivity = new ChatActivity(args);
             chatActivity.setInBubbleMode(true);
             chatActivity.setCurrentAccount(currentAccount);

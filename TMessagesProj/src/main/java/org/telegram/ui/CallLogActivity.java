@@ -905,6 +905,10 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		}
 		if (hasCalls) {
 			for (CallLogRow row : calls) {
+				// AlfaGram: yashirin chat suhbatdoshi bilan qo'ng'iroqlar ro'yxatda ko'rinmasin
+				if (row.users.size() == 1 && row.users.get(0) != null && org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, row.users.get(0).id)) {
+					continue;
+				}
 				items.add(CallCell.Factory.of(row, onCallClick(row)).setChecked(isSelected(row.calls)));
 			}
 			if (!endReached) {

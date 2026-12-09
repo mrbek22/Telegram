@@ -27,6 +27,7 @@ public class AlfaAutoFolders {
 
     public static final String BUTTON_TEXT = "Avto papkalar yaratish";
     private static final String PREF_DONE = "alfaLocalAutoFoldersDone";
+    private static final String PREF_MIGRATED = "alfaAutoFoldersMigratedV2";
 
     private static final int NO_ARCHIVE = MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED;
     private static final String[] NAMES = {"Shaxsiy", "Guruhlar", "Kanallar", "Botlar", "O'qilmagan"};
@@ -182,6 +183,15 @@ public class AlfaAutoFolders {
 
     /** Oldingi versiyalar avto papkalarni serverga yozgan — ularni serverdan olib, lokalga o'tkazamiz. */
     private static void migrateServerFolders(int account) {
+        // AlfaGram: faqat bir marta — keyin foydalanuvchining o'zi yaratgan «Guruhlar» kabi papkalariga tegilmaydi
+        SharedPreferences prefs = MessagesController.getMainSettings(account);
+        if (prefs.getBoolean(PREF_MIGRATED, false)) {
+            return;
+        }
+        prefs.edit().putBoolean(PREF_MIGRATED, true).apply();
+        if (prefs.getBoolean(PREF_DONE, false)) {
+            return; // avto papkalar allaqachon lokal — serverdagilar foydalanuvchiniki
+        }
         MessagesController mc = MessagesController.getInstance(account);
         ArrayList<MessagesController.DialogFilter> filters = new ArrayList<>(mc.getDialogFilters());
         for (MessagesController.DialogFilter f : filters) {
@@ -199,6 +209,69 @@ public class AlfaAutoFolders {
                 }
             }
         }
+    }
+
+    /**
+     * Sozlamalar → «Papkalarni tanlash»: qaysi avto papka bo'lsin — belgini olib tashlasa o'chadi,
+     * qo'ysa qayta yaratiladi. Foydalanuvchining o'zi yaratgan papkalariga tegilmaydi.
+     */
+    public static void showPicker(BaseFragment fragment) {
+        if (fragment == null || fragment.getParentActivity() == null) {
+            return;
+        }
+        final int account = fragment.getCurrentAccount();
+        final MessagesController mc = MessagesController.getInstance(account);
+        if (!mc.dialogFiltersLoaded) {
+            BulletinFactory.of(fragment).createErrorBulletin(AlfaCyrillic.ui("Papkalar hali yuklanmadi, birozdan keyin urinib ko'ring")).show();
+            return;
+        }
+        android.content.Context context = fragment.getParentActivity();
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(context);
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        final org.telegram.ui.Cells.CheckBoxCell[] cells = new org.telegram.ui.Cells.CheckBoxCell[NAMES.length];
+        for (int i = 0; i < NAMES.length; i++) {
+            final org.telegram.ui.Cells.CheckBoxCell cell = new org.telegram.ui.Cells.CheckBoxCell(context, 1, fragment.getResourceProvider());
+            cell.setBackgroundDrawable(org.telegram.ui.ActionBar.Theme.getSelectorDrawable(false));
+            cell.setText(AlfaCyrillic.ui(NAMES[i]), "", exists(mc, FLAGS[i], NAMES[i]), false);
+            cell.setPadding(org.telegram.messenger.AndroidUtilities.dp(8), 0, org.telegram.messenger.AndroidUtilities.dp(16), 0);
+            cell.setOnClickListener(v -> cell.setChecked(!cell.isChecked(), true));
+            cells[i] = cell;
+            layout.addView(cell, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT));
+        }
+        AlertDialog.Builder b = new AlertDialog.Builder(context, fragment.getResourceProvider());
+        b.setTitle(AlfaCyrillic.ui("Avto papkalar"));
+        b.setMessage(AlfaCyrillic.ui("Kerakli papkalarni belgilang. Belgini olib tashlasangiz, papka chatlar ro'yxati tepasidan yo'qoladi. Chatlaringiz o'chmaydi."));
+        b.setView(layout);
+        b.setPositiveButton(AlfaCyrillic.ui("Saqlash"), (d, w) -> {
+            boolean changed = false;
+            for (int i = 0; i < NAMES.length; i++) {
+                MessagesController.DialogFilter local = mc.dialogFiltersById.get(AlfaLocalFolders.BASE_ID + i);
+                if (cells[i].isChecked()) {
+                    if (local == null && !exists(mc, FLAGS[i], NAMES[i])) {
+                        MessagesController.DialogFilter filter = new MessagesController.DialogFilter();
+                        filter.id = AlfaLocalFolders.BASE_ID + i;
+                        filter.name = AlfaCyrillic.ui(NAMES[i]);
+                        filter.flags = FLAGS[i];
+                        filter.color = -1;
+                        filter.pendingUnreadCount = filter.unreadCount = -1;
+                        mc.addFilter(filter, false);
+                        MessagesStorage.getInstance(account).saveDialogFilter(filter, false, true);
+                        changed = true;
+                    }
+                } else if (local != null) {
+                    mc.removeFilter(local);
+                    MessagesStorage.getInstance(account).deleteDialogFilter(local);
+                    changed = true;
+                }
+            }
+            MessagesController.getMainSettings(account).edit().putBoolean(PREF_DONE, true).apply();
+            if (changed) {
+                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogFiltersUpdated);
+                BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, AlfaCyrillic.ui("Papkalar saqlandi")).show();
+            }
+        });
+        b.setNegativeButton(AlfaCyrillic.ui("Bekor qilish"), null);
+        fragment.showDialog(b.create());
     }
 
     private static void removeLocal(int account) {

@@ -68,6 +68,7 @@ public class AlfaHiddenChats {
         prefs().edit().remove(KEY_CODE).remove(KEY_NUMERIC).remove(KEY_LIST).apply();
         cache = new HashSet<>();
         revealed = false;
+        recountUnread();
         notifyChanged();
     }
 
@@ -166,7 +167,61 @@ public class AlfaHiddenChats {
             } catch (Throwable ignore) {
             }
         }
+        refreshShortcuts(account, dialogId);
+        recountUnread();
         notifyChanged();
+    }
+
+    /** AlfaGram: papka / «Hammasi» o'qilmaganlar soni va ilova nishoni yashirin chatlarsiz qayta hisoblanadi. */
+    private static void recountUnread() {
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (!UserConfig.isValidAccount(a) || !UserConfig.getInstance(a).isClientActivated()) {
+                continue;
+            }
+            final int acc = a;
+            try {
+                MessagesStorage.getInstance(acc).getStorageQueue().postRunnable(() -> {
+                    try {
+                        MessagesStorage.getInstance(acc).resetAllUnreadCounters(false);
+                    } catch (Throwable e) {
+                        FileLog.e(e);
+                    }
+                });
+                NotificationsController.getInstance(acc).updateBadge();
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        }
+    }
+
+    /** AlfaGram: yashirin/qulflangan chat ilova yorlig'idan (did3_, ndid_) va Direct Share'dan olib tashlanadi. */
+    static void refreshShortcuts(int account, long dialogId) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                java.util.ArrayList<String> ids = new java.util.ArrayList<>();
+                ids.add("did3_" + dialogId);
+                ids.add("ndid_" + dialogId);
+                androidx.core.content.pm.ShortcutManagerCompat.removeDynamicShortcuts(ApplicationLoader.applicationContext, ids);
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    android.content.pm.ShortcutManager sm = ApplicationLoader.applicationContext.getSystemService(android.content.pm.ShortcutManager.class);
+                    if (sm != null) {
+                        sm.removeLongLivedShortcuts(ids);
+                    }
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        try {
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    MediaDataController.getInstance(account).buildShortcuts();
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            });
+        } catch (Throwable ignore) {
+        }
     }
 
     /** Ro'yxatlar qayta yig'iladi (sortDialogs) va chizilad. */

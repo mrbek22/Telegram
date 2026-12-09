@@ -400,17 +400,28 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     alfaRecentsScreenshotDisabled = blur;
                 }
             } else {
+                // AlfaGram: API<33 — FLAG_SECURE faqat ilova fonga ketayotganda (onPause), ishlatilayotganda skrinshot mumkin
                 if (alfaRecentsSecure == null) {
                     if (!blur) {
                         return;
                     }
-                    alfaRecentsSecure = new FlagSecureReason(getWindow(), () -> org.telegram.messenger.AlfaFeatures.blurAppInRecents).alfaKeepSecure();
+                    alfaRecentsSecure = new FlagSecureReason(getWindow(), () -> org.telegram.messenger.AlfaFeatures.blurAppInRecents && alfaRecentsPaused).alfaKeepSecure();
                     alfaRecentsSecure.attach();
                 } else {
                     alfaRecentsSecure.invalidate();
                 }
             }
         } catch (Throwable ignore) {
+        }
+    }
+
+    // AlfaGram: onPause'da true, onResume'da false — recents rasmi olinishidan oldin FLAG_SECURE qo'yiladi
+    private boolean alfaRecentsPaused;
+
+    private void alfaRecentsSetPaused(boolean paused) {
+        alfaRecentsPaused = paused;
+        if (Build.VERSION.SDK_INT < 33) {
+            alfaUpdateRecentsBlur();
         }
     }
 
@@ -1640,6 +1651,29 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         int flags = intent.getFlags();
         String action = intent.getAction();
         final int[] intentAccount = new int[]{intent.getIntExtra("currentAccount", UserConfig.selectedAccount)};
+        // AlfaGram: maxfiy akkauntga olib boruvchi intent (bosh ekran yorlig'i, Direct Share) — avval barmoq izi / PIN
+        try {
+            if (!alfaHiddenAccountPassed && intent.hasExtra("currentAccount") && intentAccount[0] != UserConfig.selectedAccount
+                    && !"voip".equals(action) && !"voip_answer".equals(action)
+                    && UserConfig.isValidAccount(intentAccount[0])
+                    && org.telegram.messenger.AlfaAccountsPrivacy.isHidden(intentAccount[0])) {
+                final Intent alfaIntent = intent;
+                final boolean alfaIsNew = isNew;
+                final boolean alfaRestore = restore;
+                AndroidUtilities.runOnUIThread(() -> org.telegram.messenger.AlfaChatLock.authenticate(LaunchActivity.this,
+                        org.telegram.messenger.AlfaCyrillic.ui("Maxfiy akkauntlarni ochish"), () -> {
+                            alfaHiddenAccountPassed = true;
+                            try {
+                                handleIntent(alfaIntent, alfaIsNew, alfaRestore, false, null, false, true);
+                            } finally {
+                                alfaHiddenAccountPassed = false;
+                            }
+                        }), 300);
+                return false;
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
         switchToAccount(intentAccount[0], true);
         final boolean isVoipIntent = action != null && action.equals("voip");
         final boolean isVoipAnswerIntent = action != null && action.equals("voip_answer");
@@ -6990,11 +7024,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onPause() {
-        // AlfaGram: fonga o'tganda qulflangan chatlar yana so'raydi
-        org.telegram.messenger.AlfaChatLock.relockAll();
-        org.telegram.messenger.AlfaHiddenChats.setRevealed(false);
+        // AlfaGram: qayta qulflash endi onStop'da (ruxsat oynasi, barmoq izi so'rovi onPause beradi — sikl bo'lmasin)
         super.onPause();
         isResumed = false;
+        alfaRecentsSetPaused(true); // AlfaGram: recents yashirish (API<33)
         org.telegram.messenger.AlfaGreeting.onAppPaused();
         WidgetMedia.onAppPaused(true);
         PipCoordinator.getInstance().onActivityPause(this);
@@ -7049,9 +7082,38 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     private boolean isStarted;
 
+    // AlfaGram: maxfiy akkaunt intenti barmoq izi / PIN'dan o'tdi (handleIntent qayta chaqirilmoqda)
+    private boolean alfaHiddenAccountPassed;
+
+    // AlfaGram: ilova o'zi tashqi oyna ochdi (natija kutilmoqda) — bu fonga o'tish hisoblanmaydi
+    private boolean alfaExternalActivity;
+    private long alfaStopTime;
+
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        alfaExternalActivity = true;
+        try {
+            super.startActivityForResult(intent, requestCode, options);
+        } catch (RuntimeException e) {
+            alfaExternalActivity = false;
+            throw e;
+        }
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
+        // AlfaGram: tashqi oyna (fayl tanlash, kamera) uzoq ochiq qolgan bo'lsa ham qayta qulflansin
+        try {
+            if (alfaExternalActivity && alfaStopTime != 0 && android.os.SystemClock.elapsedRealtime() - alfaStopTime > 5 * 60 * 1000L) {
+                org.telegram.messenger.AlfaChatLock.relockAll();
+                org.telegram.messenger.AlfaHiddenChats.setRevealed(false);
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        alfaExternalActivity = false;
+        alfaStopTime = 0;
         isStarted = true;
         PipCoordinator.getInstance().onActivityStart(this);
         Browser.bindCustomTabsService(this);
@@ -7068,6 +7130,17 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onStop() {
         super.onStop();
+        // AlfaGram: ilova haqiqatan fonga o'tdi (uy tugmasi, ekran o'chdi) — qulflangan chatlar yana so'raydi, yashirin rejim yopiladi.
+        // Ilovaning o'zi ochgan tashqi oyna (fayl tanlash, tizim PIN'i) bundan mustasno.
+        try {
+            alfaStopTime = android.os.SystemClock.elapsedRealtime();
+            if (!alfaExternalActivity) {
+                org.telegram.messenger.AlfaChatLock.relockAll();
+                org.telegram.messenger.AlfaHiddenChats.setRevealed(false);
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
         GramWalletStorageAuth.onActivityStopped(this);
         isStarted = false;
         PipCoordinator.getInstance().onActivityStop(this);
@@ -7315,6 +7388,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onResume() {
         super.onResume();
+        alfaRecentsSetPaused(false); // AlfaGram: ishlatilayotganda skrinshot mumkin (API<33)
+        // AlfaGram: shaffof tashqi oyna (onStop bo'lmagan) yopildi — keyingi fonga o'tish yana qulflasin
+        alfaExternalActivity = false;
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         org.telegram.messenger.AlfaGreeting.onAppResumed();
