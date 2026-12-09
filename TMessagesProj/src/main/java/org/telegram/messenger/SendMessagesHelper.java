@@ -4474,6 +4474,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         boolean searchLinks = sendMessageParams.searchLinks;
         MessageObject retryMessageObject = sendMessageParams.retryMessageObject;
         ArrayList<TLRPC.MessageEntity> entities = sendMessageParams.entities;
+        // AlfaGram — rasm/video/fayl izohi ham kirill / yangi lotinda yuborilsin (qayta yuborishda emas)
+        if (caption != null && !caption.isEmpty() && sendMessageParams.retryMessageObject == null) {
+            caption = AlfaCyrillic.convertOutgoing(caption, entities);
+        }
         TLRPC.ReplyMarkup replyMarkup = sendMessageParams.replyMarkup;
         HashMap<String, String> params = sendMessageParams.params;
         boolean notify = sendMessageParams.notify;

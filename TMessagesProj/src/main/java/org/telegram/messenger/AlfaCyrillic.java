@@ -104,6 +104,79 @@ public class AlfaCyrillic {
         }
     }
 
+    /**
+     * Yuboriladigan matnni (rasm izohi ham) yoqilgan alifboga o'giradi: kirill yoki yangi lotin.
+     * Formatlash (iqtibos, qalin, premium emoji va h.k.) saqlanadi — entity offsetlari yangi matnga moslanadi.
+     * Kod, havola, @mention, #teg, /buyruq, email, telefon entitylari ichi o'zgarmaydi.
+     * O'girish o'chiq bo'lsa yoki xato bo'lsa matn o'zgarishsiz qaytadi.
+     */
+    public static String convertOutgoing(String text, java.util.ArrayList<org.telegram.tgnet.TLRPC.MessageEntity> entities) {
+        final boolean cyr = AlfaFeatures.sendCyrillic;
+        if (!(cyr || AlfaFeatures.sendNewLatin) || text == null || text.isEmpty() || !hasLatinLetters(text)) {
+            return text;
+        }
+        try {
+            final int n = text.length();
+            java.util.TreeSet<Integer> cuts = new java.util.TreeSet<>();
+            cuts.add(0);
+            cuts.add(n);
+            boolean[] keep = new boolean[n];
+            if (entities != null) {
+                for (org.telegram.tgnet.TLRPC.MessageEntity e : entities) {
+                    if (e == null) continue;
+                    int st = Math.max(0, Math.min(n, e.offset));
+                    int en = Math.max(st, Math.min(n, e.offset + e.length));
+                    cuts.add(st);
+                    cuts.add(en);
+                    if (isProtectedEntity(e)) {
+                        for (int i = st; i < en; i++) keep[i] = true;
+                    }
+                }
+            }
+            HashMap<Integer, Integer> map = new HashMap<>();
+            StringBuilder out = new StringBuilder(n);
+            Integer prev = null;
+            for (Integer cut : cuts) {
+                if (prev != null && cut > prev) {
+                    String seg = text.substring(prev, cut);
+                    out.append(keep[prev] ? seg : (cyr ? toCyrillic(seg) : toNewLatin(seg)));
+                }
+                map.put(cut, out.length());
+                prev = cut;
+            }
+            if (entities != null) {
+                for (org.telegram.tgnet.TLRPC.MessageEntity e : entities) {
+                    if (e == null) continue;
+                    int st = Math.max(0, Math.min(n, e.offset));
+                    int en = Math.max(st, Math.min(n, e.offset + e.length));
+                    Integer ns = map.get(st), ne = map.get(en);
+                    if (ns == null || ne == null) continue;
+                    e.offset = ns;
+                    e.length = ne - ns;
+                }
+            }
+            return out.toString();
+        } catch (Throwable t) {
+            return text;
+        }
+    }
+
+    private static boolean isProtectedEntity(org.telegram.tgnet.TLRPC.MessageEntity e) {
+        return e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityCode
+                || e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityPre
+                || e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityUrl
+                || e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityMention
+                || e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityMentionName
+                || e instanceof org.telegram.tgnet.TLRPC.TL_inputMessageEntityMentionName
+                || e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityHashtag
+                || e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityCashtag
+                || e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityBotCommand
+                || e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityEmail
+                || e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityPhone
+                || e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityBankCard
+                || e instanceof org.telegram.tgnet.TLRPC.TL_messageEntityCustomEmoji;
+    }
+
     // ── Yangi o'zbek lotin alifbosi: sh → ş, ch → ç, o' → ö, g' → ğ (s'h — eski ajratilgan s+h — → sh) ──
 
     public static String toNewLatin(String s) {

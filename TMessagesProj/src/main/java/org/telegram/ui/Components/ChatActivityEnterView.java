@@ -12334,29 +12334,6 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (!hasOnlyEmoji) {
             text = AndroidUtilities.getTrimmedString(text);
         }
-        // AlfaGram — lotincha yozilganni kirillda yuborish (formatlash/mention bo'lmasa)
-        if ((org.telegram.messenger.AlfaFeatures.sendCyrillic || org.telegram.messenger.AlfaFeatures.sendNewLatin) && !hasOnlyEmoji && org.telegram.messenger.AlfaCyrillic.hasLatinLetters(text)) {
-            boolean plain = true;
-            if (text instanceof android.text.Spanned) {
-                Object[] spans = ((android.text.Spanned) text).getSpans(0, text.length(), Object.class);
-                for (Object span : spans) {
-                    // klaviatura xizmat belgilari (imlo, yozilayotgan so'z) va oddiy emoji hisobga olinmaydi
-                    if (span instanceof Emoji.EmojiSpan || span instanceof android.text.style.SuggestionSpan
-                            || span instanceof android.text.style.UnderlineSpan) {
-                        continue;
-                    }
-                    if (span instanceof android.text.style.CharacterStyle || span instanceof android.text.style.ParagraphStyle) {
-                        plain = false;
-                        break;
-                    }
-                }
-            }
-            if (plain) {
-                text = org.telegram.messenger.AlfaFeatures.sendCyrillic
-                        ? org.telegram.messenger.AlfaCyrillic.toCyrillic(text.toString())
-                        : org.telegram.messenger.AlfaCyrillic.toNewLatin(text.toString());
-            }
-        }
         boolean supportsNewEntities = supportsSendingNewEntities();
         int maxLength = accountInstance.getMessagesController().getMaxMessageLength();
         if (text.length() != 0) {
@@ -12407,6 +12384,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 CharSequence[] message = new CharSequence[]{ part };
                 ArrayList<TLRPC.MessageEntity> entities = MediaDataController.getInstance(currentAccount).getEntities(message, supportsNewEntities);
+                // AlfaGram — kirill / yangi lotinda yuborish; iqtibos, formatlash va premium emoji saqlanadi
+                if (!hasOnlyEmoji) {
+                    message[0] = org.telegram.messenger.AlfaCyrillic.convertOutgoing(message[0].toString(), entities);
+                }
                 MessageObject.SendAnimationData sendAnimationData = null;
 
                 if (!delegate.hasForwardingMessages()) {
