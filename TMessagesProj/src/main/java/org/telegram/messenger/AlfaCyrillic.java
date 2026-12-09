@@ -105,9 +105,53 @@ public class AlfaCyrillic {
     }
 
     /**
+     * Xabar matnida o'girilmaydigan bo'laklar: havolalar (http/www/domen), email, @nik, /buyruq, #teg, $teg.
+     * (Interfeys uchun PROTECTED dagi printf/teg/brend qoidalari bu yerda yo'q — "50% chegirma" buzilmasin.)
+     */
+    private static final Pattern MSG_PROTECTED = Pattern.compile(
+            "(https?|tg)://\\S+"
+            + "|\\bwww\\.\\S+"
+            + "|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+"
+            + "|@\\w+"
+            + "|(?<![\\w/])[/#$][A-Za-z_]\\w*(@\\w+)?"
+            + "|\\b[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.(com|uz|ru|org|net|io|me|app|dev|info|tv|co|edu|gov|xyz|site|online|shop|store|pro|kz|tj|kg|tm|us|uk|de|tr|ly|gg|link|page|ai)\\b(/\\S*)?");
+
+    /** Xabar matni uchun: inglizcha so'z almashtirishlarsiz, faqat xabarga mos himoya bilan. */
+    private static String convertMessageText(String s, boolean cyr) {
+        if (s == null || s.isEmpty()) return s;
+        StringBuilder out = new StringBuilder(s.length());
+        Matcher m = MSG_PROTECTED.matcher(s);
+        int last = 0;
+        while (m.find()) {
+            String chunk = s.substring(last, m.start());
+            out.append(cyr ? latinChunkToCyrillic(chunk) : newLatinChunk(chunk));
+            out.append(m.group());
+            last = m.end();
+        }
+        String tail = s.substring(last);
+        out.append(cyr ? latinChunkToCyrillic(tail) : newLatinChunk(tail));
+        return out.toString();
+    }
+
+    private static org.telegram.tgnet.TLRPC.MessageEntity cloneEntity(org.telegram.tgnet.TLRPC.MessageEntity e) {
+        try {
+            org.telegram.tgnet.SerializedData d = new org.telegram.tgnet.SerializedData(e.getObjectSize());
+            e.serializeToStream(d);
+            org.telegram.tgnet.SerializedData r = new org.telegram.tgnet.SerializedData(d.toByteArray());
+            org.telegram.tgnet.TLRPC.MessageEntity c = org.telegram.tgnet.TLRPC.MessageEntity.TLdeserialize(r, r.readInt32(false), false);
+            d.cleanup();
+            r.cleanup();
+            return c;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
      * Yuboriladigan matnni (rasm izohi ham) yoqilgan alifboga o'giradi: kirill yoki yangi lotin.
-     * Formatlash (iqtibos, qalin, premium emoji va h.k.) saqlanadi — entity offsetlari yangi matnga moslanadi.
-     * Kod, havola, @mention, #teg, /buyruq, email, telefon entitylari ichi o'zgarmaydi.
+     * Formatlash (iqtibos, qalin, premium emoji va h.k.) saqlanadi — entitylar NUSXALANIB yangi matnga moslanadi
+     * (asl xabar / natija obyektlari o'zgarmaydi). Kod, havola, mention, teg, buyruq, email, telefon ichi o'zgarmaydi.
+     * Himoyalanmagan matn bir butun o'giriladi (formatlash chegarasi "sh", "o'" kabi harflarni bo'lib yubormaydi).
      * O'girish o'chiq bo'lsa yoki xato bo'lsa matn o'zgarishsiz qaytadi.
      */
     public static String convertOutgoing(String text, java.util.ArrayList<org.telegram.tgnet.TLRPC.MessageEntity> entities) {
@@ -117,10 +161,10 @@ public class AlfaCyrillic {
         }
         try {
             final int n = text.length();
+            boolean[] keep = new boolean[n];
             java.util.TreeSet<Integer> cuts = new java.util.TreeSet<>();
             cuts.add(0);
             cuts.add(n);
-            boolean[] keep = new boolean[n];
             if (entities != null) {
                 for (org.telegram.tgnet.TLRPC.MessageEntity e : entities) {
                     if (e == null) continue;
@@ -135,24 +179,48 @@ public class AlfaCyrillic {
             }
             HashMap<Integer, Integer> map = new HashMap<>();
             StringBuilder out = new StringBuilder(n);
-            Integer prev = null;
-            for (Integer cut : cuts) {
-                if (prev != null && cut > prev) {
-                    String seg = text.substring(prev, cut);
-                    out.append(keep[prev] ? seg : (cyr ? toCyrillic(seg) : toNewLatin(seg)));
+            int runStart = 0;
+            while (runStart < n) {
+                int runEnd = runStart + 1;
+                while (runEnd < n && keep[runEnd] == keep[runStart]) runEnd++;
+                final int base = out.length();
+                if (keep[runStart]) {
+                    out.append(text, runStart, runEnd);
+                    for (Integer c : cuts.subSet(runStart, true, runEnd, false)) {
+                        map.put(c, base + (c - runStart));
+                    }
+                } else {
+                    String run = text.substring(runStart, runEnd);
+                    String conv = convertMessageText(run, cyr);
+                    out.append(conv);
+                    int prevMapped = base;
+                    for (Integer c : cuts.subSet(runStart, true, runEnd, false)) {
+                        int mapped = c == runStart ? base
+                                : base + convertMessageText(text.substring(runStart, c), cyr).length();
+                        mapped = Math.max(prevMapped, Math.min(base + conv.length(), mapped));
+                        map.put(c, mapped);
+                        prevMapped = mapped;
+                    }
                 }
-                map.put(cut, out.length());
-                prev = cut;
+                runStart = runEnd;
             }
+            map.put(n, out.length());
             if (entities != null) {
-                for (org.telegram.tgnet.TLRPC.MessageEntity e : entities) {
+                for (int i = 0; i < entities.size(); i++) {
+                    org.telegram.tgnet.TLRPC.MessageEntity e = entities.get(i);
                     if (e == null) continue;
                     int st = Math.max(0, Math.min(n, e.offset));
                     int en = Math.max(st, Math.min(n, e.offset + e.length));
                     Integer ns = map.get(st), ne = map.get(en);
                     if (ns == null || ne == null) continue;
-                    e.offset = ns;
-                    e.length = ne - ns;
+                    if (ns == e.offset && ne - ns == e.length) continue;
+                    org.telegram.tgnet.TLRPC.MessageEntity c = cloneEntity(e);
+                    if (c == null) {
+                        return text; // nusxa bo'lmasa — umuman o'girmaymiz (formatlash buzilmasin)
+                    }
+                    c.offset = ns;
+                    c.length = ne - ns;
+                    entities.set(i, c);
                 }
             }
             return out.toString();

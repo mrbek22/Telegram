@@ -4475,7 +4475,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         MessageObject retryMessageObject = sendMessageParams.retryMessageObject;
         ArrayList<TLRPC.MessageEntity> entities = sendMessageParams.entities;
         // AlfaGram — rasm/video/fayl izohi ham kirill / yangi lotinda yuborilsin (qayta yuborishda emas)
-        if (caption != null && !caption.isEmpty() && sendMessageParams.retryMessageObject == null) {
+        // (bot inline natijasi va boshqa xabardan olingan izoh — foydalanuvchi yozmagan, o'girilmaydi)
+        if (caption != null && !caption.isEmpty() && sendMessageParams.retryMessageObject == null
+                && !(sendMessageParams.parentObject instanceof MessageObject)
+                && !(sendMessageParams.parentObject instanceof TLRPC.BotInlineResult)) {
             caption = AlfaCyrillic.convertOutgoing(caption, entities);
         }
         TLRPC.ReplyMarkup replyMarkup = sendMessageParams.replyMarkup;
