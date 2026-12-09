@@ -380,6 +380,45 @@ final class AlfaI18nDict {
         t("\nO'rnatish kerak bo'lsa: Sozlamalar → Maxfiylik va xavfsizlik → APK himoyasi → «APK o'rnatishni bloklash»ni o'chiring.",
                 "\nЕсли нужно установить: Настройки → Конфиденциальность → Защита от APK → отключите «Блокировать установку APK».",
                 "\nTo install it: Settings → Privacy and Security → APK protection → turn off \"Block APK installs\".");
+        t("Yangi PIN kod",
+                "Новый PIN-код",
+                "New PIN");
+        t("Yangi parol",
+                "Новый пароль",
+                "New password");
+        t("4 ta raqam o'ylab toping. Uni unutmang: tiklab bo'lmaydi.",
+                "Придумайте 4 цифры. Не забудьте их: восстановить нельзя.",
+                "Choose 4 digits. Don't forget them: they can't be recovered.");
+        t("Kamida 4 belgi. Uni unutmang: tiklab bo'lmaydi.",
+                "Минимум 4 символа. Не забудьте его: восстановить нельзя.",
+                "At least 4 characters. Don't forget it: it can't be recovered.");
+        t("Davom etish",
+                "Продолжить",
+                "Continue");
+        t("PIN kodni takrorlang",
+                "Повторите PIN-код",
+                "Repeat your PIN");
+        t("Parolni takrorlang",
+                "Повторите пароль",
+                "Repeat your password");
+        t("Tasdiqlash uchun yana bir marta kiriting",
+                "Введите ещё раз для подтверждения",
+                "Enter it once more to confirm");
+        t("Kodlar bir xil emas. Qaytadan boshlang",
+                "Коды не совпадают. Начните заново",
+                "Codes don't match. Start again");
+        t("PIN kod noto'g'ri",
+                "Неверный PIN-код",
+                "Wrong PIN");
+        t("Parol noto'g'ri",
+                "Неверный пароль",
+                "Wrong password");
+        t("Juda ko'p xato urinish. %d soniyadan keyin qayta urinib ko'ring",
+                "Слишком много попыток. Повторите через %d с",
+                "Too many attempts. Try again in %d s");
+        t("Maxfiy akkaunt uchun yorliq qo'shib bo'lmaydi",
+                "Для скрытого аккаунта нельзя создать ярлык",
+                "You can't add a shortcut for a hidden account");
         t("Papkalarni tanlash",
                 "Выбрать папки",
                 "Choose folders");

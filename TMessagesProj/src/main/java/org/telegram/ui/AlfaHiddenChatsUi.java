@@ -170,27 +170,12 @@ public class AlfaHiddenChatsUi {
         if (context == null) {
             return;
         }
-        boolean numeric = AlfaHiddenChats.isNumericCode();
-        EditTextBoldCursor field = field(context, numeric, numeric ? "••••" : AlfaCyrillic.ui("Parol"));
-        FrameLayout container = new FrameLayout(context);
-        container.addView(field, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.TOP, 24, 6, 24, 0));
-        AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(title)
-                .setMessage(AlfaCyrillic.ui(numeric ? "4 raqamli PIN kodni kiriting" : "Parolni kiriting"))
-                .setView(container)
-                .setPositiveButton(AlfaCyrillic.ui("Ochish"), (d, w) -> {
-                    String code = field.getText() == null ? "" : field.getText().toString();
-                    if (AlfaHiddenChats.checkCode(code)) {
-                        onSuccess.run();
-                    } else {
-                        BulletinFactory.of(fragment).createErrorBulletin(AlfaCyrillic.ui("Kod noto'g'ri")).show();
-                    }
-                })
-                .setNegativeButton(AlfaCyrillic.ui("Bekor qilish"), null)
-                .create();
-        fragment.showDialog(dialog);
-        field.requestFocus();
-        AndroidUtilities.runOnUIThread(() -> AndroidUtilities.showKeyboard(field), 200);
+        // AlfaGram: to'liq ekranli PIN oynasi (raqam tugmalari, nuqtalar, xatoda silkinish, ko'p xatoda bloklash)
+        try {
+            org.telegram.ui.Components.AlfaPinDialog.ask(context, title, AlfaHiddenChats.isNumericCode(), AlfaHiddenChats::checkCode, onSuccess, null);
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+        }
     }
 
     /** Qulf turi → kod ikki marta. */
@@ -212,42 +197,18 @@ public class AlfaHiddenChatsUi {
         if (context == null) {
             return;
         }
-        EditTextBoldCursor first = field(context, numeric, AlfaCyrillic.ui("Yangi kod"));
-        EditTextBoldCursor second = field(context, numeric, AlfaCyrillic.ui("Qaytadan"));
-        LinearLayout column = new LinearLayout(context);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.addView(first, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 40, 24, 6, 24, 0));
-        column.addView(second, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 40, 24, 10, 24, 0));
-        AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(AlfaCyrillic.ui(numeric ? "4 raqamli PIN" : "Harfli-raqamli parol"))
-                .setMessage(AlfaCyrillic.ui("Kodni ikki marta kiriting. Uni unutmang: tiklab bo'lmaydi."))
-                .setView(column)
-                .setPositiveButton(AlfaCyrillic.ui("Saqlash"), (d, w) -> {
-                    String a = first.getText() == null ? "" : first.getText().toString();
-                    String b = second.getText() == null ? "" : second.getText().toString();
-                    String problem = null;
-                    if (!a.equals(b)) {
-                        problem = "Kodlar bir xil emas";
-                    } else if (numeric && (a.length() != 4 || !a.matches("[0-9]{4}"))) {
-                        problem = "PIN aynan 4 ta raqam bo'lishi kerak";
-                    } else if (!numeric && a.length() < 4) {
-                        problem = "Parol kamida 4 belgidan iborat bo'lsin";
-                    }
-                    if (problem != null) {
-                        BulletinFactory.of(fragment).createErrorBulletin(AlfaCyrillic.ui(problem)).show();
-                        return;
-                    }
-                    AlfaHiddenChats.setCode(a, numeric);
-                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.passcode_lock_close, AlfaCyrillic.ui("Yashirin chatlar kodi saqlandi. Chatni bosib turing → «Chatni yashirish»")).show();
-                    if (onDone != null) {
-                        onDone.run();
-                    }
-                })
-                .setNegativeButton(AlfaCyrillic.ui("Bekor qilish"), null)
-                .create();
-        fragment.showDialog(dialog);
-        first.requestFocus();
-        AndroidUtilities.runOnUIThread(() -> AndroidUtilities.showKeyboard(first), 200);
+        // AlfaGram: to'liq ekranli oyna — kod ikki marta, mos kelmasa silkinib qaytadan boshlanadi
+        try {
+            org.telegram.ui.Components.AlfaPinDialog.create(context, numeric, code -> {
+                AlfaHiddenChats.setCode(code, numeric);
+                BulletinFactory.of(fragment).createSimpleBulletin(R.raw.passcode_lock_close, AlfaCyrillic.ui("Yashirin chatlar kodi saqlandi. Chatni bosib turing → «Chatni yashirish»")).show();
+                if (onDone != null) {
+                    onDone.run();
+                }
+            });
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+        }
     }
 
     /** Sozlamalardan: yoqish, yoki (kod bilan) kodni o'zgartirish / o'chirish. */

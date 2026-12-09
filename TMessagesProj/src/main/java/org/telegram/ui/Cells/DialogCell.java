@@ -5726,7 +5726,12 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 sb.append(". ");
             }
         }
-        if (encryptedChat == null) {
+        // AlfaGram: qulflangan chat — ekran o'qigichga ham xabar matni berilmaydi
+        boolean alfaLocked = currentDialogId != 0 && org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, currentDialogId)
+                || alfaLockDialogId != 0 && org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, alfaLockDialogId);
+        if (alfaLocked) {
+            sb.append(org.telegram.messenger.AlfaCyrillic.ui("🔒 Qulflangan chat"));
+        } else if (encryptedChat == null) {
             StringBuilder messageString = new StringBuilder();
             messageString.append(message.messageText);
             if (!message.isMediaEmpty()) {
