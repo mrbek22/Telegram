@@ -1762,11 +1762,11 @@ public class ChatActivity extends BaseFragment implements
         }
         alfaAddTool(tools, alfa_stats, R.drawable.msg_stats, "Chat statistikasi");
         // chat qulfi
-        if (!DialogObject.isEncryptedDialog(dialog_id) && dialog_id != getUserConfig().getClientUserId()) {
+        if (!DialogObject.isEncryptedDialog(dialog_id)) {
             alfaAddTool(tools, alfa_lock_chat, R.drawable.msg_secret, org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, dialog_id) ? "Qulfni olib tashlash" : "Chatni qulflash");
         }
         // yashirin chatlar (kod o'rnatilgan bo'lsa)
-        if (org.telegram.messenger.AlfaHiddenChats.isEnabled() && !DialogObject.isEncryptedDialog(dialog_id) && dialog_id != getUserConfig().getClientUserId()) {
+        if (org.telegram.messenger.AlfaHiddenChats.isEnabled() && !DialogObject.isEncryptedDialog(dialog_id)) {
             alfaAddTool(tools, alfa_hide_chat, R.drawable.msg_archive_hide, org.telegram.messenger.AlfaHiddenChats.isHidden(currentAccount, dialog_id) ? "Yashirishdan chiqarish" : "Chatni yashirish");
         }
         // chatni HTML / TXT qilib eksport qilish

@@ -2918,7 +2918,8 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 dialogs.add(d);
                 dialogsMap.put(d.id, d);
             }
-            if (!MessagesController.getInstance(currentAccount).dialogsForward.isEmpty()) {
+            if (!MessagesController.getInstance(currentAccount).dialogsForward.isEmpty()
+                    && MessagesController.getInstance(currentAccount).dialogsForward.get(0).id == selfUserId) {
                 TLRPC.Dialog dialog = MessagesController.getInstance(currentAccount).dialogsForward.get(0);
                 dialogs.add(dialog);
                 dialogsMap.put(dialog.id, dialog);
@@ -2931,6 +2932,10 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                     continue;
                 }
                 if (dialog.id == selfUserId) {
+                    continue;
+                }
+                // AlfaGram: yashirin chatlar ulashish oynasida chiqmaydi
+                if (org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, dialog.id)) {
                     continue;
                 }
                 if (!DialogObject.isEncryptedDialog(dialog.id)) {

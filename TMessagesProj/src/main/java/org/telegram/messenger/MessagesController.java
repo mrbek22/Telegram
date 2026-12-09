@@ -20976,7 +20976,8 @@ public class MessagesController extends BaseController implements NotificationCe
             allDialogs.add(0, promoDialog);
             addDialogToItsFolder(-2, promoDialog);
         }
-        if (!selfAdded) {
+        // AlfaGram: yashirilgan «Saqlangan xabarlar» uzatish ro'yxatiga majburan qo'shilmaydi
+        if (!selfAdded && !AlfaHiddenChats.isHiddenNow(currentAccount, getUserConfig().getClientUserId())) {
             TLRPC.User user = getUserConfig().getCurrentUser();
             if (user != null) {
                 TLRPC.Dialog dialog = new TLRPC.TL_dialog();

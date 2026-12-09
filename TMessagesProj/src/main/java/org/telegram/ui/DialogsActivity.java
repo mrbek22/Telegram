@@ -3101,7 +3101,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         boolean can = !selectedDialogs.isEmpty() && initialDialogsType == DIALOGS_TYPE_DEFAULT;
         for (int i = 0; can && i < selectedDialogs.size(); i++) {
             long did = selectedDialogs.get(i);
-            if (DialogObject.isEncryptedDialog(did) || DialogObject.isFolderDialogId(did) || did == getUserConfig().getClientUserId()) {
+            if (DialogObject.isEncryptedDialog(did) || DialogObject.isFolderDialogId(did)) {
                 can = false;
             }
         }
@@ -9348,7 +9348,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         // AlfaGram: chatni qulflash (barmoq izi / PIN bilan ochiladi)
-        if (!isCommunityCell && !DialogObject.isEncryptedDialog(dialogId) && dialogId != getUserConfig().getClientUserId()) {
+        if (!isCommunityCell && !DialogObject.isEncryptedDialog(dialogId)) {
             final long alfaLockDid = dialogId;
             final boolean alfaWasLocked = org.telegram.messenger.AlfaChatLock.isLocked(currentAccount, dialogId);
             ActionBarMenuSubItem lockItem = new ActionBarMenuSubItem(getParentActivity(), false, false);
@@ -9364,7 +9364,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         // AlfaGram: chatni yashirish (kod bo'lmasa avval kod qo'yiladi)
-        if (!isCommunityCell && !DialogObject.isEncryptedDialog(dialogId) && dialogId != getUserConfig().getClientUserId()) {
+        if (!isCommunityCell && !DialogObject.isEncryptedDialog(dialogId)) {
             final long alfaDid = dialogId;
             final boolean alfaWasHidden = org.telegram.messenger.AlfaHiddenChats.isEnabled() && org.telegram.messenger.AlfaHiddenChats.isHidden(currentAccount, dialogId);
             ActionBarMenuSubItem hideItem = new ActionBarMenuSubItem(getParentActivity(), false, false);

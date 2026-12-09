@@ -147,7 +147,10 @@ public class QuickShareSelectorOverlayLayout extends View {
 
         final UserConfig config = UserConfig.getInstance(currentAccount);
         long selfUserId = config.clientUserId;
-        dialogs.add(selfUserId);
+        // AlfaGram: yashirilgan «Saqlangan xabarlar» tezkor uzatishda chiqmaydi
+        if (!org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, selfUserId)) {
+            dialogs.add(selfUserId);
+        }
 
         if (config.suggestContacts) {
             final ArrayList<TLRPC.TL_topPeer> hints = org.telegram.messenger.AlfaHiddenChats.visibleHints(currentAccount);
@@ -176,6 +179,10 @@ public class QuickShareSelectorOverlayLayout extends View {
                 continue;
             }
             if (dialog.id == selfUserId) {
+                continue;
+            }
+            // AlfaGram: yashirin chatlar ulashish oynasida chiqmaydi
+            if (org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, dialog.id)) {
                 continue;
             }
             if (!DialogObject.isEncryptedDialog(dialog.id)) {
