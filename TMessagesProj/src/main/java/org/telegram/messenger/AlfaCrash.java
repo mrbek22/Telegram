@@ -11,11 +11,11 @@ import java.net.URL;
 /**
  * AlfaGram — crash-reporter.
  * Ilova yiqilsa stack trace'ni saqlaydi va serverga (panelga) yuboradi.
- * Endpoint: https://alfagram.anonimbot.uz/api/crash
+ * Endpoint: https://admin.alfagram.uz/api/crash (zaxira: alfagram.anonimbot.uz)
  */
 public class AlfaCrash {
 
-    private static final String CRASH_URL = "https://alfagram.anonimbot.uz/api/crash";
+    // AlfaGram: manzillar AlfaConfig.PANEL_HOSTS da (admin.alfagram.uz, keyin eski)
     private static final String PREFS = "alfa_crash";
     private static boolean installed;
 
@@ -58,24 +58,28 @@ public class AlfaCrash {
                 return;
             }
             Utilities.globalQueue.postRunnable(() -> {
-                try {
-                    URL url = new URL(CRASH_URL);
-                    HttpURLConnection c = (HttpURLConnection) url.openConnection();
-                    c.setRequestMethod("POST");
-                    c.setConnectTimeout(10000);
-                    c.setReadTimeout(10000);
-                    c.setDoOutput(true);
-                    c.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
-                    byte[] body = trace.getBytes("UTF-8");
-                    OutputStream os = c.getOutputStream();
-                    os.write(body);
-                    os.close();
-                    int code = c.getResponseCode();
-                    c.disconnect();
-                    if (code == 200) {
-                        p.edit().remove("pending").apply();
+                // AlfaGram: avval admin.alfagram.uz, ishlamasa eski manzil
+                for (String host : AlfaConfig.PANEL_HOSTS) {
+                    try {
+                        URL url = new URL(host + "/api/crash");
+                        HttpURLConnection c = (HttpURLConnection) url.openConnection();
+                        c.setRequestMethod("POST");
+                        c.setConnectTimeout(10000);
+                        c.setReadTimeout(10000);
+                        c.setDoOutput(true);
+                        c.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
+                        byte[] body = trace.getBytes("UTF-8");
+                        OutputStream os = c.getOutputStream();
+                        os.write(body);
+                        os.close();
+                        int code = c.getResponseCode();
+                        c.disconnect();
+                        if (code == 200) {
+                            p.edit().remove("pending").apply();
+                            break;
+                        }
+                    } catch (Throwable ignore) {
                     }
-                } catch (Throwable ignore) {
                 }
             });
         } catch (Throwable ignore) {

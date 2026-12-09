@@ -14,14 +14,16 @@ import java.util.Iterator;
 
 /**
  * AlfaGram — serverdagi admin paneldan "remote config" oladi.
- * Endpoint: https://alfagram.anonimbot.uz/api/config
+ * Endpoint: https://admin.alfagram.uz/api/config (zaxira: alfagram.anonimbot.uz)
  * Beradi: yangilanish banneri, maxsus tugmalar, Yandex reklama sozlamalari,
  * funksiyalar kill-switch'i (faqat o'chirish — AlfaFeatures.applyRemote).
  * Config SharedPreferences'ga keshlanadi — internet bo'lmasa oxirgi holat ishlatiladi.
  */
 public class AlfaConfig {
 
-    public static final String CONFIG_URL = "https://alfagram.anonimbot.uz/api/config";
+    public static final String CONFIG_URL = "https://admin.alfagram.uz/api/config";
+    /** AlfaGram: panel manzillari — avval yangi (admin.alfagram.uz), ishlamasa eski (alfagram.anonimbot.uz). */
+    public static final String[] PANEL_HOSTS = {"https://admin.alfagram.uz", "https://alfagram.anonimbot.uz"};
     private static final String PREFS = "alfa_config";
 
     public static int latestVersionCode;
@@ -70,29 +72,38 @@ public class AlfaConfig {
         fetching = true;
         Utilities.globalQueue.postRunnable(() -> {
             String json = null;
-            try {
-                // Statistika uchun: versiya, anonim o'rnatish ID'si (akkauntga bog'liq emas), Android SDK
-                URL url = new URL(CONFIG_URL + "?v=" + currentVersionCode() + "&i=" + installId()
-                        + "&s=" + (AlfaFeatures.PLAY_BUILD ? "play" : "apk") + "&sdk=" + android.os.Build.VERSION.SDK_INT);
-                HttpURLConnection c = (HttpURLConnection) url.openConnection();
-                c.setConnectTimeout(10000);
-                c.setReadTimeout(10000);
-                c.setRequestProperty("User-Agent", "AlfaGram");
-                if (c.getResponseCode() == 200) {
-                    BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()));
-                    StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = r.readLine()) != null) {
-                        sb.append(line);
+            // AlfaGram: avval admin.alfagram.uz, javob bo'lmasa eski alfagram.anonimbot.uz
+            for (String host : PANEL_HOSTS) {
+                try {
+                    // Statistika uchun: versiya, anonim o'rnatish ID'si (akkauntga bog'liq emas), Android SDK
+                    URL url = new URL(host + "/api/config?v=" + currentVersionCode() + "&i=" + installId()
+                            + "&s=" + (AlfaFeatures.PLAY_BUILD ? "play" : "apk") + "&sdk=" + android.os.Build.VERSION.SDK_INT);
+                    HttpURLConnection c = (HttpURLConnection) url.openConnection();
+                    c.setConnectTimeout(10000);
+                    c.setReadTimeout(10000);
+                    c.setRequestProperty("User-Agent", "AlfaGram");
+                    if (c.getResponseCode() == 200) {
+                        BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()));
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = r.readLine()) != null) {
+                            sb.append(line);
+                        }
+                        r.close();
+                        String body = sb.toString();
+                        // faqat haqiqiy JSON qabul qilinadi (domen boshqa sahifaga yo'naltirilsa — keyingi manzil)
+                        new JSONObject(body);
+                        json = body;
+                        ApplicationLoader.applicationContext.getSharedPreferences(PREFS, 0)
+                                .edit().putString("json", json).apply();
                     }
-                    r.close();
-                    json = sb.toString();
-                    ApplicationLoader.applicationContext.getSharedPreferences(PREFS, 0)
-                            .edit().putString("json", json).apply();
+                    c.disconnect();
+                } catch (Exception e) {
+                    FileLog.e(e);
                 }
-                c.disconnect();
-            } catch (Exception e) {
-                FileLog.e(e);
+                if (json != null) {
+                    break;
+                }
             }
             final String result = json;
             AndroidUtilities.runOnUIThread(() -> {
