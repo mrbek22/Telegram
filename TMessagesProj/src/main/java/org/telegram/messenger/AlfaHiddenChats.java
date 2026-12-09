@@ -78,10 +78,47 @@ public class AlfaHiddenChats {
     }
 
     public static void setRevealed(boolean value) {
+        if (!value) {
+            openedOnce.clear();
+        }
         if (revealed != value) {
             revealed = value;
             notifyChanged();
         }
+    }
+
+    /** Kod bilan ochilgan yashirin chatlar (yashirin rejim yoqilmasdan) — ilova fonga o'tguncha. */
+    private static final Set<String> openedOnce = java.util.Collections.synchronizedSet(new HashSet<>());
+
+    /** Yashirin chat yashirin rejimdan tashqaridan (kontakt, havola, profil) ochilmoqda — kod so'ralsin. */
+    public static boolean needsCode(int account, long dialogId) {
+        return dialogId != 0 && isEnabled() && isHiddenNow(account, dialogId) && !openedOnce.contains(key(account, dialogId));
+    }
+
+    public static void markOpened(int account, long dialogId) {
+        openedOnce.add(key(account, dialogId));
+    }
+
+    /** «Ko'p yozishganlar» (top peers) — yashirin chatlarsiz. */
+    public static java.util.ArrayList<org.telegram.tgnet.TLRPC.TL_topPeer> visibleHints(int account) {
+        java.util.ArrayList<org.telegram.tgnet.TLRPC.TL_topPeer> all = MediaDataController.getInstance(account).hints;
+        if (revealed || list().isEmpty()) {
+            return all;
+        }
+        java.util.ArrayList<org.telegram.tgnet.TLRPC.TL_topPeer> out = new java.util.ArrayList<>(all.size());
+        for (org.telegram.tgnet.TLRPC.TL_topPeer p : all) {
+            if (p == null || p.peer == null || !isHidden(account, peerDialogId(p.peer))) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    public static long peerDialogId(org.telegram.tgnet.TLRPC.Peer peer) {
+        if (peer == null) return 0;
+        if (peer.user_id != 0) return peer.user_id;
+        if (peer.channel_id != 0) return -peer.channel_id;
+        return -peer.chat_id;
     }
 
     // ── ro'yxat ──

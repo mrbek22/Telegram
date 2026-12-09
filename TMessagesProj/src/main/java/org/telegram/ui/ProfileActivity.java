@@ -2126,6 +2126,45 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         openCommonChats = arguments.getBoolean("open_common", false);
         initialStoryAlbum = arguments.getInt("open_story_album_id", -1);
         hasMainTabs = arguments.getBoolean("hasMainTabs", false);
+        // AlfaGram: qulflangan / yashirin chat profili (media, fayllar) ham parolsiz ochilmaydi
+        if (!myProfile && !saved && (userId != 0 || chatId != 0)) {
+            final long alfaDid = userId != 0 ? (arguments.getLong("dialog_id", 0) != 0 ? arguments.getLong("dialog_id", 0) : userId) : -chatId;
+            final int alfaAccount = currentAccount;
+            final Bundle alfaArgs = arguments;
+            if (alfaDid != getUserConfig().getClientUserId()) {
+                if (org.telegram.messenger.AlfaChatLock.needsUnlock(alfaAccount, alfaDid)) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (LaunchActivity.instance == null) {
+                            return;
+                        }
+                        org.telegram.messenger.AlfaChatLock.authenticate(LaunchActivity.instance, org.telegram.messenger.AlfaCyrillic.ui("Qulflangan chatni ochish"), () -> {
+                            org.telegram.messenger.AlfaChatLock.markUnlocked(alfaAccount, alfaDid);
+                            BaseFragment last = LaunchActivity.getLastFragment();
+                            if (last != null) {
+                                last.presentFragment(new ProfileActivity(alfaArgs));
+                            }
+                        });
+                    });
+                    return false;
+                }
+                if (org.telegram.messenger.AlfaHiddenChats.needsCode(alfaAccount, alfaDid)) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        BaseFragment last = LaunchActivity.getLastFragment();
+                        if (last == null) {
+                            return;
+                        }
+                        AlfaHiddenChatsUi.askCode(last, org.telegram.messenger.AlfaCyrillic.ui("Yashirin chatni ochish"), () -> {
+                            org.telegram.messenger.AlfaHiddenChats.markOpened(alfaAccount, alfaDid);
+                            BaseFragment l2 = LaunchActivity.getLastFragment();
+                            if (l2 != null) {
+                                l2.presentFragment(new ProfileActivity(alfaArgs));
+                            }
+                        });
+                    });
+                    return false;
+                }
+            }
+        }
         if (!expandPhoto) {
             expandPhoto = arguments.getBoolean("expandPhoto", false);
             if (expandPhoto) {

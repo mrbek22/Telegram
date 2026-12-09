@@ -3001,6 +3001,27 @@ public class ChatActivity extends BaseFragment implements
             return false;
         }
 
+        // AlfaGram: yashirin chat (kontakt, havola, profil va h.k. orqali) — yashirin chatlar kodi so'raladi
+        if (chatMode == 0 && org.telegram.messenger.AlfaHiddenChats.needsCode(currentAccount, dialog_id)) {
+            final Bundle alfaArgs = arguments;
+            final long alfaDialogId = dialog_id;
+            final int alfaAccount = currentAccount;
+            AndroidUtilities.runOnUIThread(() -> {
+                BaseFragment alfaLast = LaunchActivity.getLastFragment();
+                if (alfaLast == null) {
+                    return;
+                }
+                org.telegram.ui.AlfaHiddenChatsUi.askCode(alfaLast, org.telegram.messenger.AlfaCyrillic.ui("Yashirin chatni ochish"), () -> {
+                    org.telegram.messenger.AlfaHiddenChats.markOpened(alfaAccount, alfaDialogId);
+                    BaseFragment last = LaunchActivity.getLastFragment();
+                    if (last != null) {
+                        last.presentFragment(new ChatActivity(alfaArgs));
+                    }
+                });
+            });
+            return false;
+        }
+
         dialog_id_Long = dialog_id;
 
         transitionAnimationGlobalIndex = NotificationCenter.getGlobalInstance().setAnimationInProgress(transitionAnimationGlobalIndex, new int[0]);

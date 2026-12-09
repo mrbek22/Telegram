@@ -704,6 +704,11 @@ public class FilteredSearchView extends FrameLayout implements Theme.Colorable, 
                     int n = res.messages.size();
                     for (int i = 0; i < n; i++) {
                         MessageObject messageObject = new MessageObject(currentAccount, res.messages.get(i), false, true);
+                        // AlfaGram: yashirin va (ochilmagan) qulflangan chatlar xabarlari qidiruvda chiqmaydi
+                        if (org.telegram.messenger.AlfaHiddenChats.isHiddenNow(currentAccount, messageObject.getDialogId())
+                                || org.telegram.messenger.AlfaChatLock.needsUnlock(currentAccount, messageObject.getDialogId())) {
+                            continue;
+                        }
                         messageObject.setQuery(finalQuery);
                         messageObjects.add(messageObject);
                     }
