@@ -3036,11 +3036,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean alfaShownHiddenTitle;
 
     private CharSequence alfaMainTitle() {
-        String text = org.telegram.messenger.AlfaHiddenChats.isRevealed()
-                ? "🔒 " + org.telegram.messenger.AlfaCyrillic.ui("Yashirin chatlar")
+        boolean revealed = org.telegram.messenger.AlfaHiddenChats.isRevealed();
+        String text = revealed
+                ? "L  " + org.telegram.messenger.AlfaCyrillic.ui("Yashirin chatlar")
                 : "AlfaGram";
         SpannableStringBuilder ssb = new SpannableStringBuilder(text);
         ssb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (revealed) {
+            // AlfaGram: emoji o'rniga sarlavha rangidagi chiziqli qulf ikonkasi
+            org.telegram.ui.Components.ColoredImageSpan lock = new org.telegram.ui.Components.ColoredImageSpan(R.drawable.msg_secret);
+            lock.setSize(dp(20));
+            ssb.setSpan(lock, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         return ssb;
     }
 

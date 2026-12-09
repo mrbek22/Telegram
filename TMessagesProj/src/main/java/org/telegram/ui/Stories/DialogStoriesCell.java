@@ -186,7 +186,40 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             return;
         }
         alfaHiddenMode = hidden;
-        telegramLogoView.setImageDrawable(alfaWordmark(getContext(), hidden ? "🔒 " + org.telegram.messenger.AlfaCyrillic.ui("Yashirin") : "AlfaGram"));
+        telegramLogoView.setImageDrawable(hidden
+                ? alfaWordmark(getContext(), org.telegram.messenger.AlfaCyrillic.ui("Yashirin"), R.drawable.msg_secret)
+                : alfaWordmark(getContext(), "AlfaGram"));
+    }
+
+    /** AlfaGram: oldida chiziqli ikonka bo'lgan yozuv (emoji emas — rang filtri bilan matn rangiga bo'yaladi). */
+    private static android.graphics.drawable.Drawable alfaWordmark(Context context, String text, int iconRes) {
+        try {
+            android.graphics.drawable.Drawable icon = androidx.core.content.ContextCompat.getDrawable(context, iconRes);
+            if (icon == null) {
+                return alfaWordmark(context, text);
+            }
+            icon = icon.mutate();
+            icon.setColorFilter(new android.graphics.PorterDuffColorFilter(0xFFFFFFFF, android.graphics.PorterDuff.Mode.SRC_IN));
+            android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(0xFFFFFFFF);
+            paint.setTextSize(AndroidUtilities.dp(20));
+            paint.setTypeface(AndroidUtilities.bold());
+            int iconSize = AndroidUtilities.dp(22);
+            int gap = AndroidUtilities.dp(6);
+            int textW = (int) Math.ceil(paint.measureText(text));
+            int h = AndroidUtilities.dp(24);
+            android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(iconSize + gap + Math.max(1, textW), h, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
+            int top = (h - iconSize) / 2;
+            icon.setBounds(0, top, iconSize, top + iconSize);
+            icon.draw(canvas);
+            android.graphics.Paint.FontMetrics fm = paint.getFontMetrics();
+            float y = (h - fm.bottom - fm.top) / 2f;
+            canvas.drawText(text, iconSize + gap, y, paint);
+            return new android.graphics.drawable.BitmapDrawable(context.getResources(), bitmap);
+        } catch (Throwable e) {
+            return alfaWordmark(context, text);
+        }
     }
 
     /** AlfaGram — sarlavha uchun oq "AlfaGram" yozuvi (rang filtri bilan bo'yaladi). */

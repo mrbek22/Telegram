@@ -1770,14 +1770,14 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         FrameLayout root = new FrameLayout(context);
         root.setBackgroundColor(bg);
 
-        TextView back = new TextView(context);
-        back.setText(org.telegram.messenger.AlfaCyrillic.ui("Orqaga"));
-        back.setTextColor(textColor);
-        back.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        back.setGravity(Gravity.CENTER);
-        back.setPadding(AndroidUtilities.dp(18), 0, AndroidUtilities.dp(18), 0);
-        back.setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(22), Theme.getColor(Theme.key_windowBackgroundGray), Theme.getColor(Theme.key_listSelector)));
-        root.addView(back, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 44, Gravity.LEFT | Gravity.TOP, 16, 12, 0, 0));
+        // AlfaGram: «Orqaga» yozuvi o'rniga oddiy orqaga strelkasi (boshqa Telegram ekranlaridagidek)
+        android.widget.ImageView back = new android.widget.ImageView(context);
+        back.setImageResource(R.drawable.ic_ab_back);
+        back.setColorFilter(new android.graphics.PorterDuffColorFilter(textColor, android.graphics.PorterDuff.Mode.SRC_IN));
+        back.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        back.setContentDescription(org.telegram.messenger.AlfaCyrillic.ui("Orqaga"));
+        back.setBackground(Theme.createSelectorDrawable(Theme.multAlpha(textColor, 0.12f), Theme.RIPPLE_MASK_CIRCLE_20DP));
+        root.addView(back, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.TOP, 8, 10, 0, 0));
 
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
@@ -1788,46 +1788,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         column.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(24), AndroidUtilities.dp(24), AndroidUtilities.dp(24));
         scroll.addView(column, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
 
-        // Telegram'ning o'z animatsiyali \uD83E\uDD16 (AnimatedEmojies to'plamidan, kirgan akkaunt orqali); u yuklanguncha \u2014
-        // tizim emojisi. Birinchi kirishda (akkaunt yo'q) tizim emojisi qoladi.
-        FrameLayout robotHolder = new FrameLayout(context);
-        TextView robot = new TextView(context);
-        robot.setText("\uD83E\uDD16");
-        robot.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 80);
-        robot.setGravity(Gravity.CENTER);
-        robotHolder.addView(robot, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
-        RLottieImageView robotAnimation = new RLottieImageView(context) {
-            @Override
-            protected void onLoaded() {
-                super.onLoaded();
-                robot.setVisibility(View.INVISIBLE);
-            }
-        };
+        // AlfaGram: Telegram'ning haqiqiy animatsiyali 🤖 emojisi ilova ichida (res/raw/alfa_robot.json, AnimatedEmojies to'plamidan) —
+        // akkauntga kirmasdan ham doim animatsiya bilan ko'rinadi.
+        RLottieImageView robotAnimation = new RLottieImageView(context);
         robotAnimation.setAutoRepeat(true);
-        robotHolder.addView(robotAnimation, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
-        column.addView(robotHolder, LayoutHelper.createLinear(120, 120, Gravity.CENTER_HORIZONTAL));
-        final int robotAccount = UserConfig.selectedAccount;
-        if (UserConfig.getInstance(robotAccount).isClientActivated()) {
-            final int[] robotTries = {0};
-            final Runnable[] loadRobot = new Runnable[1];
-            loadRobot[0] = () -> {
-                if (!dialog.isShowing()) {
-                    return;
-                }
-                MediaDataController mediaData = MediaDataController.getInstance(robotAccount);
-                TLRPC.Document robotDocument = mediaData.getEmojiAnimatedSticker("\uD83E\uDD16");
-                if (robotDocument != null) {
-                    robotAnimation.setAnimation(robotDocument, 120, 120);
-                    robotAnimation.playAnimation();
-                } else if (robotTries[0]++ < 15) {
-                    if (robotTries[0] == 1) {
-                        mediaData.checkStickers(MediaDataController.TYPE_EMOJI);
-                    }
-                    AndroidUtilities.runOnUIThread(loadRobot[0], 1000);
-                }
-            };
-            AndroidUtilities.runOnUIThread(loadRobot[0], 100);
-        }
+        robotAnimation.setAnimation(R.raw.alfa_robot, 130, 130);
+        robotAnimation.playAnimation();
+        column.addView(robotAnimation, LayoutHelper.createLinear(130, 130, Gravity.CENTER_HORIZONTAL));
 
         TextView title = new TextView(context);
         title.setText(org.telegram.messenger.AlfaCyrillic.ui("Bot token bilan kirish"));
