@@ -155,9 +155,9 @@ final class AlfaI18nDict {
         t("Profil sahifasida foydalanuvchi ID'si",
                 "ID пользователя на странице профиля",
                 "User ID on the profile page");
-        t("Chatlar ro'yxatida ✓✓ belgilari ko'rinmaydi",
-                "Галочки ✓✓ в списке чатов скрыты",
-                "No ✓✓ checkmarks in the chat list");
+        t("Chat ichida o'z xabarlaringiz ostidagi ✓ va ✓✓ ko'rinmaydi",
+                "Галочки ✓ и ✓✓ под вашими сообщениями в чате скрыты",
+                "No ✓ / ✓✓ checkmarks under your messages in chats");
         t("Ilova tezroq, animatsiyalarsiz ishlaydi",
                 "Приложение работает быстрее, без анимаций",
                 "The app runs faster without animations");

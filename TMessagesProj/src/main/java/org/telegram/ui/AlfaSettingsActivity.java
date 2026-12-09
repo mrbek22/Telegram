@@ -124,7 +124,7 @@ public class AlfaSettingsActivity extends BaseFragment {
             case "newLatinUi": return "O'zbek tili tanlanganda ilova yangi lotin alifbosida";
             case "sendNewLatin": return "sh, ch, o', g' → ş, ç, ö, ğ bo'lib ketadi";
             case "showIdInProfile": return "Profil sahifasida foydalanuvchi ID'si";
-            case "hideSeenTicks": return "Chatlar ro'yxatida ✓✓ belgilari ko'rinmaydi";
+            case "hideSeenTicks": return "Chat ichida o'z xabarlaringiz ostidagi ✓ va ✓✓ ko'rinmaydi";
             case "disableAnimations": return "Ilova tezroq, animatsiyalarsiz ishlaydi";
             case "onlineTracker": return "Kim qachon onlayn bo'lgani yozib boriladi";
             case "profileLog": return "Username, rasm, raqam yoki ism o'zgarishi";
