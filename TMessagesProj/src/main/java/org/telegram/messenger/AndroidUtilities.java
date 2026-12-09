@@ -4408,6 +4408,20 @@ public class AndroidUtilities {
         }
     }
 
+    /** AlfaGram: fayl ochish uchun so'nggi urinish — ochadigan ilova bo'lmasa yoki ruxsat yo'q bo'lsa (masalan .apk,
+     * Play build'da o'rnatish ruxsati yo'q) SecurityException ilovani yopmaydi, xabar chiqadi. */
+    private static void alfaStartForViewSafely(Activity activity, Intent intent) {
+        try {
+            activity.startActivityForResult(intent, 500);
+        } catch (Exception e) {
+            FileLog.e(e);
+            try {
+                android.widget.Toast.makeText(activity, AlfaCyrillic.ui("Bu faylni ochib bo'lmaydi"), android.widget.Toast.LENGTH_SHORT).show();
+            } catch (Exception ignore) {
+            }
+        }
+    }
+
     public static boolean openForView(File f, String fileName, String mimeType, final Activity activity, Theme.ResourcesProvider resourcesProvider, boolean restrict) {
         if (f != null && f.exists()) {
             String realMimeType = null;
@@ -4468,10 +4482,10 @@ public class AndroidUtilities {
                     } else {
                         intent.setDataAndType(Uri.fromFile(f), "text/plain");
                     }
-                    activity.startActivityForResult(intent, 500);
+                    alfaStartForViewSafely(activity, intent);
                 }
             } else {
-                activity.startActivityForResult(intent, 500);
+                alfaStartForViewSafely(activity, intent);
             }
             return true;
         }
@@ -4633,10 +4647,10 @@ public class AndroidUtilities {
                     } else {
                         intent.setDataAndType(Uri.fromFile(f), "text/plain");
                     }
-                    activity.startActivityForResult(intent, 500);
+                    alfaStartForViewSafely(activity, intent);
                 }
             } else {
-                activity.startActivityForResult(intent, 500);
+                alfaStartForViewSafely(activity, intent);
             }
             return true;
         } else {

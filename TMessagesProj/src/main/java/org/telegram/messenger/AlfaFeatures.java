@@ -94,6 +94,8 @@ public class AlfaFeatures {
     public static boolean autoSaveVoice = false;
     /** Barcha video-notelar avtomatik saqlash. */
     public static boolean autoSaveVideoNotes = false;
+    /** Pastki paneldagi «Yangiliklar» (News) tabi yashirin — o'rnida yana «Kontaktlar». */
+    public static boolean hideNewsTab = false;
 
     // ── Reklama ────────────────────────────────────
     public static boolean blockTelegramAds = true;
@@ -161,6 +163,7 @@ public class AlfaFeatures {
             "openLastChat", "debugLogs",
             "cyrillicUi", "sendCyrillic", "newLatinUi", "sendNewLatin", "onlineTracker", "profileLog", "autoFolders",
             "apkGuard", "linkGuard", "confirmCalls", "keepSelfDestructing", "roundVideoBack", "roundVideoAsk",
+            "hideNewsTab",
     };
 
     /** Foydalanuvchi tanlovi (server ta'sirisiz) — sozlamalar switch'i shuni ko'rsatadi. */
@@ -343,6 +346,14 @@ public class AlfaFeatures {
                 case "disableAnimations":
                     AndroidUtilities.runOnUIThread(() -> LiteMode.alfaOnAnimationsToggled(value));
                     break;
+                case "hideNewsTab":
+                    // pastki panel tablari qayta hisoblanadi (MainTabsActivity.checkOptionalTabs)
+                    AndroidUtilities.runOnUIThread(() -> {
+                        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                            NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.callTabsVisibleToggled);
+                        }
+                    });
+                    break;
                 case "cyrillicUi":
                 case "newLatinUi":
                     // bir vaqtda bitta yozuv: kirill yoki yangi lotin
@@ -410,6 +421,7 @@ public class AlfaFeatures {
 
             case "autoSaveVoice": return autoSaveVoice;
             case "autoSaveVideoNotes": return autoSaveVideoNotes;
+            case "hideNewsTab": return hideNewsTab;
 
             case "blockTelegramAds": return blockTelegramAds;
             case "hideSponsoredMessages": return hideSponsoredMessages;
@@ -470,6 +482,7 @@ public class AlfaFeatures {
 
             case "autoSaveVoice": autoSaveVoice = value; break;
             case "autoSaveVideoNotes": autoSaveVideoNotes = value; break;
+            case "hideNewsTab": hideNewsTab = value; break;
 
             case "blockTelegramAds": blockTelegramAds = value; break;
             case "hideSponsoredMessages": hideSponsoredMessages = value; break;

@@ -109,6 +109,7 @@ public class AlfaSettingsActivity extends BaseFragment {
             case "hideStories": return "Chatlar ro'yxati tepasidagi story qatori yashiriladi";
             case "hideMuted": return "Ovozi o'chirilgan chatlar ro'yxatda ko'rinmaydi";
             case "compactChats": return "Chatlar ro'yxati ixchamroq ko'rinadi";
+            case "hideNewsTab": return "Pastdagi «Yangiliklar» tabi o'rnida «Kontaktlar» chiqadi";
             case "openLastChat": return "Ilova ochilganda oxirgi chat ochiladi";
             case "unrestrictedSave": return "Saqlash yopilgan chatlardan ham saqlash";
             case "allowScreenshots": return "Yopiq chatlarda ham skrinshot olish";
@@ -306,6 +307,7 @@ public class AlfaSettingsActivity extends BaseFragment {
                 out.add(Row.toggle("hideStories", "Storylar qatorini yashirish"));
                 out.add(Row.toggle("hideMuted", "Ovozsiz chatlarni yashirish"));
                 out.add(Row.toggle("compactChats", "Ixcham (2 qatorli) chat ro'yxati"));
+                out.add(Row.toggle("hideNewsTab", "«Yangiliklar» tabini yashirish"));
                 out.add(Row.toggle("openLastChat", "Ochilganda so'nggi chatga o'tish"));
 
                 out.add(Row.header("Surish"));

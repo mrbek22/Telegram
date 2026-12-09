@@ -365,6 +365,21 @@ final class AlfaI18nDict {
         t("Ovozsiz chatlarni yashirish",
                 "Скрыть чаты без звука",
                 "Hide muted chats");
+        t("«Yangiliklar» tabini yashirish",
+                "Скрыть вкладку «Новости»",
+                "Hide the «News» tab");
+        t("Pastdagi «Yangiliklar» tabi o'rnida «Kontaktlar» chiqadi",
+                "Вместо вкладки «Новости» внизу будут «Контакты»",
+                "The bottom bar shows «Contacts» instead of «News»");
+        t("Yangiliklar tabini olib tashlash",
+                "Убрать вкладку «Новости»",
+                "Remove the News tab");
+        t("Yangiliklar tabi olib tashlandi. Qaytarish: Sozlamalar → AlfaGram → Chatlar",
+                "Вкладка «Новости» убрана. Вернуть: Настройки → AlfaGram → Чаты",
+                "News tab removed. To bring it back: Settings → AlfaGram → Chats");
+        t("Bu faylni ochib bo'lmaydi",
+                "Не удалось открыть этот файл",
+                "This file can't be opened");
         t("Ixcham (2 qatorli) chat ro'yxati",
                 "Компактный список чатов (2 строки)",
                 "Compact chat list (2 lines)");
