@@ -105,6 +105,8 @@ public class AlfaFeatures {
     // ── Ilova ──────────────────────────────────────
     /** Ilova ochilganda so'nggi chat avtomatik ochilsin. */
     public static boolean openLastChat = false;
+    /** Chatlar ro'yxatida oxirgi tanlangan jild eslab qolinadi; «Orqaga» jildni almashtirmay ilovadan chiqadi. */
+    public static boolean rememberFolder = true;
     /** Debug: Loglarni ko'rsatish. */
     public static boolean debugLogs = false;
 
@@ -163,7 +165,7 @@ public class AlfaFeatures {
             "openLastChat", "debugLogs",
             "cyrillicUi", "sendCyrillic", "newLatinUi", "sendNewLatin", "onlineTracker", "profileLog", "autoFolders",
             "apkGuard", "linkGuard", "confirmCalls", "keepSelfDestructing", "roundVideoBack", "roundVideoAsk",
-            "hideNewsTab",
+            "hideNewsTab", "rememberFolder",
     };
 
     /** AlfaGram: server kill-switch'i ta'sir qilmaydigan maxfiylik bayroqlari (faqat foydalanuvchi o'chiradi). */
@@ -432,6 +434,7 @@ public class AlfaFeatures {
             case "hideSponsoredMessages": return hideSponsoredMessages;
 
             case "openLastChat": return openLastChat;
+            case "rememberFolder": return rememberFolder;
             case "debugLogs": return debugLogs;
             case "cyrillicUi": return cyrillicUi;
             case "sendCyrillic": return sendCyrillic;
@@ -493,6 +496,7 @@ public class AlfaFeatures {
             case "hideSponsoredMessages": hideSponsoredMessages = value; break;
 
             case "openLastChat": openLastChat = value; break;
+            case "rememberFolder": rememberFolder = value; break;
             case "debugLogs": debugLogs = value; break;
             case "cyrillicUi": cyrillicUi = value; break;
             case "sendCyrillic": sendCyrillic = value; break;

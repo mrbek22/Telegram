@@ -111,6 +111,7 @@ public class AlfaSettingsActivity extends BaseFragment {
             case "compactChats": return "Mavzuda 3 qatorli ro'yxat tanlangan bo'lsa ham, 2 qatorli ko'rinadi";
             case "hideNewsTab": return "Pastdagi «Yangiliklar» tabi o'rnida «Kontaktlar» chiqadi";
             case "openLastChat": return "Ilova ochilganda oxirgi chat ochiladi";
+            case "rememberFolder": return "Ilova qayta ochilganda oxirgi jild ochiladi, «Orqaga» jildni almashtirmaydi";
             case "unrestrictedSave": return "Saqlash yopilgan chatlardan ham saqlash";
             case "allowScreenshots": return "Yopiq chatlarda ham skrinshot olish";
             case "unlimitedPins": return "Istalgancha chatni tepaga qadash";
@@ -313,6 +314,7 @@ public class AlfaSettingsActivity extends BaseFragment {
                 out.add(Row.toggle("compactChats", "Ixcham (2 qatorli) chat ro'yxati"));
                 out.add(Row.toggle("hideNewsTab", "«Yangiliklar» tabini yashirish"));
                 out.add(Row.toggle("openLastChat", "Ochilganda so'nggi chatga o'tish"));
+                out.add(Row.toggle("rememberFolder", "Oxirgi jildni eslab qolish"));
 
                 out.add(Row.header("Surish"));
                 out.add(Row.action(org.telegram.messenger.AlfaCyrillic.uiFormat("Chapga surish: %s", org.telegram.messenger.AlfaCyrillic.ui(org.telegram.messenger.AlfaSwipe.name(org.telegram.messenger.AlfaSwipe.leftAction()))), () -> showSwipePicker(false)));

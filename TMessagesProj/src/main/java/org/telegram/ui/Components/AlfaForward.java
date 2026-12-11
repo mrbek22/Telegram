@@ -166,6 +166,27 @@ public final class AlfaForward {
             if (onSent != null) {
                 onSent.run();
             }
+            // Ochiq turgan chatning o'ziga uzatilsa — chat pastga aylansin, aks holda yangi xabar
+            // yozish paneli ortida qolib, «yuborilmadi» deb o'ylanadi.
+            if (scheduleDate == 0 && fragment instanceof org.telegram.ui.ChatActivity) {
+                final org.telegram.ui.ChatActivity chat = (org.telegram.ui.ChatActivity) fragment;
+                boolean same = false;
+                for (MessagesStorage.TopicKey key : dids) {
+                    if (key.dialogId == chat.getDialogId()) {
+                        same = true;
+                        break;
+                    }
+                }
+                if (same) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        try {
+                            chat.scrollToLastMessage(true, false);
+                        } catch (Throwable e) {
+                            FileLog.e(e);
+                        }
+                    }, 350);
+                }
+            }
             try {
                 BulletinFactory.of(fragment).createSimpleBulletin(R.raw.forward, AlfaCyrillic.ui(dids.size() == 1 ? "Uzatildi" : "Tanlangan chatlarga uzatildi")).show();
             } catch (Throwable e) {

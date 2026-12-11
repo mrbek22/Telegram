@@ -3107,6 +3107,26 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    /** AlfaGram: oxirgi jild bir marta tiklanadi (ro'yxat birinchi qurilganda). */
+    private boolean alfaLastFolderRestored;
+
+    /** Faqat asosiy chatlar ro'yxatida (tanlash/arxiv/forward oynalarida emas). */
+    private boolean alfaRememberFolderHere() {
+        return org.telegram.messenger.AlfaFeatures.rememberFolder && !onlySelect && folderId == 0
+                && initialDialogsType == DIALOGS_TYPE_DEFAULT && !alfaArchiveTabsMode();
+    }
+
+    private void alfaSaveLastFolder() {
+        if (filterTabsView == null || !alfaRememberFolderHere() || filterTabsView.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        int stableId = filterTabsView.getCurrentTabStableId();
+        if (stableId < 0) {
+            return;
+        }
+        getMessagesController().getMainSettings().edit().putInt("alfaLastFolderId", stableId).apply();
+    }
+
     /** Chat(lar)ni qulflash / qulfdan chiqarish. Qulfdan chiqarish barmoq izi / PIN bilan tasdiqlanadi. */
     private void alfaSetChatsLocked(ArrayList<Long> ids, boolean lock) {
         if (ids == null || ids.isEmpty()) {
@@ -7267,6 +7287,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         viewPages[0].selectedType = id;
                     }
                 }
+                if (updateCurrentTab && !alfaLastFolderRestored && alfaRememberFolderHere()) {
+                    alfaLastFolderRestored = true;
+                    int saved = getMessagesController().getMainSettings().getInt("alfaLastFolderId", 0);
+                    if (saved != 0) {
+                        for (int a = 0, N = filters.size(); a < N; a++) {
+                            MessagesController.DialogFilter f = filters.get(a);
+                            if (!f.isDefault() && f.localId == saved && !f.locked) {
+                                if (filterTabsView.selectTabWithStableId(saved)) {
+                                    viewPages[0].selectedType = a;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
                 for (int a = 0; a < viewPages.length; a++) {
                     if (viewPages[a].selectedType >= filters.size()) {
                         viewPages[a].selectedType = filters.size() - 1;
@@ -7708,6 +7743,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public void onPause() {
         super.onPause();
         endListViews();
+        alfaSaveLastFolder();
         if (storiesBulletin != null) {
             storiesBulletin.hide();
             storiesBulletin = null;
@@ -7773,7 +7809,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 fragmentSearchField.editText.clearFocus();
             }
             return false;
-        } else if (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE && !tabsAnimationInProgress && !filterTabsView.isAnimatingIndicator() && !startedTracking && !filterTabsView.isFirstTabSelected()) {
+        } else if (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE && !tabsAnimationInProgress && !filterTabsView.isAnimatingIndicator() && !startedTracking && !filterTabsView.isFirstTabSelected() && !alfaRememberFolderHere()) {
             if (invoked) filterTabsView.selectFirstTab();
             return false;
         } else if (commentView != null && commentView.isPopupShowing()) {
