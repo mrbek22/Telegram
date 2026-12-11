@@ -3123,11 +3123,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (filterTabsView == null || !alfaRememberFolderHere() || filterTabsView.getVisibility() != View.VISIBLE) {
             return;
         }
-        int stableId = filterTabsView.getCurrentTabStableId();
-        if (stableId < 0) {
+        // localId har ishga tushishda qayta beriladi — shuning uchun doimiy filter.id saqlanadi
+        final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
+        int idx = filterTabsView.getCurrentTabId();
+        if (idx < 0 || idx >= filters.size()) {
             return;
         }
-        getMessagesController().getMainSettings().edit().putInt("alfaLastFolderId", stableId).apply();
+        MessagesController.DialogFilter f = filters.get(idx);
+        getMessagesController().getMainSettings().edit()
+                .putBoolean("alfaLastFolderSet", !f.isDefault())
+                .putInt("alfaLastFolderFid", f.id)
+                .apply();
     }
 
     /** Chat(lar)ni qulflash / qulfdan chiqarish. Qulfdan chiqarish barmoq izi / PIN bilan tasdiqlanadi. */
@@ -7292,12 +7298,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 if (updateCurrentTab && !alfaLastFolderRestored && alfaRememberFolderHere()) {
                     alfaLastFolderRestored = true;
-                    int saved = getMessagesController().getMainSettings().getInt("alfaLastFolderId", 0);
-                    if (saved != 0) {
+                    android.content.SharedPreferences alfaPrefs = getMessagesController().getMainSettings();
+                    if (alfaPrefs.getBoolean("alfaLastFolderSet", false)) {
+                        int saved = alfaPrefs.getInt("alfaLastFolderFid", 0);
                         for (int a = 0, N = filters.size(); a < N; a++) {
                             MessagesController.DialogFilter f = filters.get(a);
-                            if (!f.isDefault() && f.localId == saved && !f.locked) {
-                                if (filterTabsView.selectTabWithStableId(saved)) {
+                            if (!f.isDefault() && f.id == saved && !f.locked) {
+                                if (filterTabsView.selectTabWithStableId(f.localId)) {
                                     viewPages[0].selectedType = a;
                                 }
                                 break;
