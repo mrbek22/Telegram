@@ -23,6 +23,13 @@ public final class AlfaChatLock {
     // AlfaGram: bir nechta oqimdan (bildirishnoma, qidiruv) o'qiladi — sinxron to'plam
     private static final Set<String> unlocked = java.util.Collections.synchronizedSet(new HashSet<>());
 
+    /** Qulf ro'yxati har o'zgarganda oshadi — chatlar ro'yxati faqat shunda qatorlarni qayta chizadi. */
+    private static volatile int version;
+
+    public static int version() {
+        return version;
+    }
+
     private AlfaChatLock() {
     }
 
@@ -56,6 +63,7 @@ public final class AlfaChatLock {
         }
         prefs().edit().putStringSet(KEY, set).apply();
         unlocked.remove(value);
+        version++;
         // AlfaGram: qulflangan chat ilova yorlig'ida / Direct Share'da chiqmasin
         AlfaHiddenChats.refreshShortcuts(account, dialogId);
     }

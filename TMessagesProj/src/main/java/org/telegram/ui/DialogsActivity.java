@@ -3089,7 +3089,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      * AlfaGram: ko'rinib turgan chat qatorlarini to'liq qayta chizish. Ro'yxat adapteri faqat xabar/sana
      * o'zgarganda qatorni yangilaydi — qulf holati o'zgarganda «🔒 Qulflangan chat» matni eski qolardi.
      */
+    private int alfaSeenLockVersion = org.telegram.messenger.AlfaChatLock.version();
+
     private void alfaRefreshVisibleDialogCells() {
+        alfaSeenLockVersion = org.telegram.messenger.AlfaChatLock.version();
         if (viewPages == null) {
             return;
         }
@@ -7484,7 +7487,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         listViewTick();
         updateAlfaGhostItem();
         // AlfaGram: chat ichida qulf qo'yilgan / olib tashlangan bo'lsa, ro'yxatdagi matn darhol yangilansin
-        alfaRefreshVisibleDialogCells();
+        // (faqat qulf ro'yxati o'zgargan bo'lsa — aks holda har qaytishda keraksiz qayta chizilmasin)
+        if (alfaSeenLockVersion != org.telegram.messenger.AlfaChatLock.version()) {
+            alfaRefreshVisibleDialogCells();
+        }
         if (!onlySelect && folderId == 0 && communityId == 0) {
             org.telegram.messenger.AlfaUpdate.onMainScreen(this);
             org.telegram.messenger.AlfaReview.onMainScreen(this);
