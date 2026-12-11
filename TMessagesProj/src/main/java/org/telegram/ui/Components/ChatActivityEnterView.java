@@ -12246,6 +12246,10 @@ public class ChatActivityEnterView extends FrameLayout implements
             return;
         }
         ArrayList<TLRPC.MessageEntity> entities = MediaDataController.getInstance(currentAccount).getEntities(message, supportsSendingNewEntities());
+        // AlfaGram — tahrirlangan matn ham kirill / yangi lotinda (yuborishdagi kabi; iqtibos, formatlash va premium emoji saqlanadi)
+        if (editingMessageObject.type != MessageObject.TYPE_EMOJIS && !TextUtils.isEmpty(message[0])) {
+            message[0] = org.telegram.messenger.AlfaCyrillic.convertOutgoing(message[0].toString(), entities);
+        }
         if (!TextUtils.equals(message[0], editingMessageObject.messageText) || entities != null && !entities.isEmpty() || !editingMessageObject.messageOwner.entities.isEmpty() || editingMessageObject.messageOwner.media instanceof TLRPC.TL_messageMediaWebPage) {
             editingMessageObject.editingMessage = message[0];
             editingMessageObject.editingMessageEntities = entities;
