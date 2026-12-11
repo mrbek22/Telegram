@@ -3085,6 +3085,28 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return true;
     }
 
+    /**
+     * AlfaGram: ko'rinib turgan chat qatorlarini to'liq qayta chizish. Ro'yxat adapteri faqat xabar/sana
+     * o'zgarganda qatorni yangilaydi — qulf holati o'zgarganda «🔒 Qulflangan chat» matni eski qolardi.
+     */
+    private void alfaRefreshVisibleDialogCells() {
+        if (viewPages == null) {
+            return;
+        }
+        for (int c = 0; c < viewPages.length; c++) {
+            if (viewPages[c] == null || viewPages[c].listView == null) {
+                continue;
+            }
+            RecyclerListView list = viewPages[c].listView;
+            for (int a = 0, n = list.getChildCount(); a < n; a++) {
+                View child = list.getChildAt(a);
+                if (child instanceof DialogCell) {
+                    ((DialogCell) child).update(0, false);
+                }
+            }
+        }
+    }
+
     /** Chat(lar)ni qulflash / qulfdan chiqarish. Qulfdan chiqarish barmoq izi / PIN bilan tasdiqlanadi. */
     private void alfaSetChatsLocked(ArrayList<Long> ids, boolean lock) {
         if (ids == null || ids.isEmpty()) {
@@ -3099,6 +3121,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
             getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+            alfaRefreshVisibleDialogCells();
             BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(R.raw.passcode_lock_close, org.telegram.messenger.AlfaCyrillic.ui(lock
                     ? (ids.size() == 1 ? "Chat qulflandi: ochish uchun barmoq izi yoki PIN so'raladi" : "Chatlar qulflandi: ochish uchun barmoq izi yoki PIN so'raladi")
                     : (ids.size() == 1 ? "Chat qulfdan chiqarildi" : "Chatlar qulfdan chiqarildi"))).show();
@@ -7425,6 +7448,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         super.onResume();
         listViewTick();
         updateAlfaGhostItem();
+        // AlfaGram: chat ichida qulf qo'yilgan / olib tashlangan bo'lsa, ro'yxatdagi matn darhol yangilansin
+        alfaRefreshVisibleDialogCells();
         if (!onlySelect && folderId == 0 && communityId == 0) {
             org.telegram.messenger.AlfaUpdate.onMainScreen(this);
             org.telegram.messenger.AlfaReview.onMainScreen(this);
@@ -14928,6 +14953,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         checkUi_itemSpeedVisibility();
         checkUi_itemPasscodeVisibility();
         checkUi_itemSearchVisibility();
+        checkUi_itemGhostVisibility();
+    }
+
+    // AlfaGram: Ghost tugmasi papkalarni tahrirlashda («Tayyor» chiqqanda), qidiruvda va o'ngga surishda yashirinadi — ustma-ust tushmasin
+    private void checkUi_itemGhostVisibility() {
+        final float factor1 = 1f - animatorSearchVisible.getFloatValue();
+        final float factor2 = 1f - getRightSlidingProgress();
+        final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
+        FragmentFloatingButton.setAnimatedVisibility(ghostItem, factor1 * factor2 * factor3);
     }
 
     private void checkUi_itemBackButtonVisibility() {

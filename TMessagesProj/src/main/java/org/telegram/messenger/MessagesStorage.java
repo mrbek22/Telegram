@@ -16388,7 +16388,7 @@ public class MessagesStorage extends BaseController {
 
     /**
      * AlfaGram — antiDelete. Faqat storage oqimida chaqiriladi.
-     * Server o'chirgan xabarlardan kelayotganlarini (incoming) AlfaDeleted'ga arxivlaydi va `mids`dan
+     * Server o'chirgan xabarlarni (kelgan va o'zimiz yozgan) AlfaDeleted'ga arxivlaydi va `mids`dan
      * olib tashlaydi — ular lokal bazada va chatda qoladi. key: 0 (shaxsiy/oddiy guruh) yoki kanal dialog id'si.
      * keptOut'ga {dialogId, mid} juftlari yoziladi.
      */
@@ -16408,8 +16408,10 @@ public class MessagesStorage extends BaseController {
             while (cursor.next()) {
                 long did = cursor.longValue(0);
                 int mid = cursor.intValue(3);
-                // chiquvchi, Saved Messages va maxfiy chatlarga tegilmaydi
-                if (cursor.intValue(2) != 0 || did == currentUser || DialogObject.isEncryptedDialog(did)) {
+                // Saved Messages va maxfiy chatlarga tegilmaydi.
+                // O'zimiz yozganlar ham saqlanadi: sherik chatni ikki tomondan o'chirsa, suhbat to'liq qolsin.
+                // (Shu qurilmadan o'chirilganlar bu yerga yetmaydi — ular lokal bazadan avvalroq o'chadi va forget() qilinadi.)
+                if (did == currentUser || DialogObject.isEncryptedDialog(did)) {
                     continue;
                 }
                 NativeByteBuffer data = cursor.byteBufferValue(1);

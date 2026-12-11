@@ -1558,7 +1558,15 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (messageObject != null && messageObject.isRoundVideo()) {
             MediaController.getInstance().cleanupPlayer(true, true);
         }
-        passcodeDialog.show();
+        // AlfaGram: avto-qulf fonda ishga tushganda oyna tokeni yaroqsiz bo'lishi mumkin (BadTokenException crash).
+        // Bunda yiqilmaymiz: appLocked=true qoladi, ilova ochilganda onPasscodeResume parolni yangi oynada so'raydi.
+        try {
+            passcodeDialog.show();
+        } catch (Exception e) {
+            FileLog.e(e);
+            passcodeDialog = null;
+            return;
+        }
         passcodeDialog.passcodeView.onShow(overlayPasscodeViews.isEmpty() && fingerprint, animated, x, y, () -> {
             actionBarLayout.getView().setVisibility(View.INVISIBLE);
             if (AndroidUtilities.isTablet()) {

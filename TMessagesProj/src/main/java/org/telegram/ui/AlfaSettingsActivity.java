@@ -91,7 +91,7 @@ public class AlfaSettingsActivity extends BaseFragment {
             case "noReadReceipts": return "Xabarni o'qiganingiz yuboruvchiga bildirilmaydi";
             case "hidePhoneInSettings": return "Sozlamalar tepasida raqamingiz ko'rinmaydi";
             case "blurAppInRecents": return "Ilovalar ro'yxatida AlfaGram ekrani yopiq turadi";
-            case "antiDelete": return "O'chirilgan kiruvchi xabarlar sizda 🗑 bilan qoladi";
+            case "antiDelete": return "Suhbatdosh o'chirgan xabarlar (siznikilar ham) 🗑 bilan qoladi";
             case "editHistory": return "Tahrirlangan xabarning eski matnlari saqlanadi";
             case "typingLog": return "Sizga yozib, yubormaganlar";
             case "confirmSend": return "Yuborishdan oldin tasdiq so'raladi, tasodifan ketmaydi";

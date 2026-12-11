@@ -41,6 +41,7 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.widget.Toast;
 import android.text.style.CharacterStyle;
 import android.text.style.ClickableSpan;
 import android.text.style.ReplacementSpan;
@@ -3754,8 +3755,88 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
             MediaController.saveFile(f.toString(), getContext(), isVideo ? 1 : 0, null, null, uri -> {
                 BulletinFactory.createSaveToGalleryBulletin(storyContainer, isVideo, resourcesProvider).show();
             });
-        } else {
+        } else if (!(org.telegram.messenger.AlfaFeatures.unrestrictedSave && alfaLoadAndSave(isVideo))) {
             showDownloadAlert();
+        }
+    }
+
+    // AlfaGram — video stori hali to'liq yuklanmagan bo'lsa: o'zimiz yuklab olamiz va tayyor bo'lgach galereyaga saqlaymiz
+    private static final HashSet<String> alfaSavingStories = new HashSet<>();
+
+    private boolean alfaLoadAndSave(boolean isVideo) {
+        final TL_stories.StoryItem item = currentStory.storyItem;
+        if (item == null || item.media == null || item.media.getDocument() == null) {
+            return false;
+        }
+        TLRPC.Document doc = StoriesController.getStoryVideoDocument(currentAccount, item);
+        if (doc == null) {
+            doc = item.media.getDocument();
+        }
+        final TLRPC.Document document = doc;
+        final String fileName = FileLoader.getAttachFileName(document);
+        if (TextUtils.isEmpty(fileName)) {
+            return false;
+        }
+        final int account = currentAccount;
+        if (!alfaSavingStories.add(account + "_" + fileName)) {
+            // allaqachon yuklanmoqda — ikkinchi marta bosilgan
+            alfaShowStoryBulletin("Stori yuklanmoqda… Tayyor bo'lgach galereyaga saqlanadi");
+            return true;
+        }
+        final NotificationCenter nc = NotificationCenter.getInstance(account);
+        final NotificationCenter.NotificationCenterDelegate[] observer = new NotificationCenter.NotificationCenterDelegate[1];
+        final Runnable[] timeout = new Runnable[1];
+        final Runnable finish = () -> {
+            nc.removeObserver(observer[0], NotificationCenter.fileLoaded);
+            nc.removeObserver(observer[0], NotificationCenter.fileLoadFailed);
+            AndroidUtilities.cancelRunOnUIThread(timeout[0]);
+            alfaSavingStories.remove(account + "_" + fileName);
+        };
+        timeout[0] = finish;
+        observer[0] = (id, acc, args) -> {
+            if (args.length == 0 || !fileName.equals(args[0])) {
+                return;
+            }
+            finish.run();
+            if (id == NotificationCenter.fileLoaded) {
+                File file = args.length > 1 && args[1] instanceof File ? (File) args[1] : null;
+                if (file == null || !file.exists()) {
+                    file = FileLoader.getInstance(account).getPathToAttach(document, true);
+                }
+                if (file == null || !file.exists()) {
+                    file = FileLoader.getInstance(account).getPathToAttach(document);
+                }
+                if (file == null || !file.exists()) {
+                    alfaShowStoryBulletin("Storini saqlab bo'lmadi");
+                    return;
+                }
+                Context ctx = isAttachedToWindow() ? getContext() : ApplicationLoader.applicationContext;
+                MediaController.saveFile(file.toString(), ctx, isVideo ? 1 : 0, null, null, uri -> {
+                    if (isAttachedToWindow()) {
+                        BulletinFactory.createSaveToGalleryBulletin(storyContainer, isVideo, resourcesProvider).show();
+                    } else {
+                        Toast.makeText(ApplicationLoader.applicationContext, org.telegram.messenger.AlfaCyrillic.ui("Stori galereyaga saqlandi"), Toast.LENGTH_SHORT).show();
+                    }
+                }, false);
+            } else {
+                alfaShowStoryBulletin("Storini yuklab bo'lmadi, internetni tekshiring");
+            }
+        };
+        nc.addObserver(observer[0], NotificationCenter.fileLoaded);
+        nc.addObserver(observer[0], NotificationCenter.fileLoadFailed);
+        AndroidUtilities.runOnUIThread(timeout[0], 5 * 60 * 1000);
+        // yuqori ustuvorlik — past ustuvorlikda stori faqat boshi yuklanib to'xtaydi
+        FileLoader.getInstance(account).loadFile(document, item, FileLoader.PRIORITY_HIGH, 1);
+        alfaShowStoryBulletin("Stori yuklanmoqda… Tayyor bo'lgach galereyaga saqlanadi");
+        return true;
+    }
+
+    private void alfaShowStoryBulletin(String text) {
+        String t = org.telegram.messenger.AlfaCyrillic.ui(text);
+        if (isAttachedToWindow()) {
+            BulletinFactory.of(storyContainer, resourcesProvider).createSimpleBulletin(R.raw.ic_save_to_gallery, t).show();
+        } else {
+            Toast.makeText(ApplicationLoader.applicationContext, t, Toast.LENGTH_SHORT).show();
         }
     }
 
