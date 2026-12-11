@@ -214,7 +214,7 @@ class ChatMessagePoll {
 
                 explanationTitleLayout = new StaticLayout(
                         TextUtils.ellipsize(getString(R.string.QuizExplanationTitle), Theme.chat_replyNamePaint, maxWidth - dp(30), TextUtils.TruncateAt.END),
-                        Theme.chat_replyNamePaint, maxWidth - dp(30), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+                        Theme.chat_replyNamePaint, Math.max(dp(10), maxWidth - dp(30)), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
                 cell.explanationLayout = new MessageObject.TextLayoutBlocks(messageObject, currentExplanation, Theme.chat_quoteTextPaint, explanationWidth - dp(11));
                 explanationHeight = cell.explanationLayout.textHeight() + dp(26 + 8 + 3) + (explanationContentHeight > 0 ? explanationContentHeight + dp(8 + 6) : 0);
                 cell.animatedEmojiPollExplanation = AnimatedEmojiSpan.update(AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, cell, false, cell.animatedEmojiPollExplanation, cell.explanationLayout.textLayoutBlocks);
@@ -255,7 +255,7 @@ class ChatMessagePoll {
             questionText = MessageObject.replaceAnimatedEmoji(questionText, title.entities, Theme.chat_audioTitlePaint.getFontMetricsInt(), true);
             MessageObject.addEntitiesToText(questionText, title.entities, cell.currentMessageObject.isOutOwner(), false, false, false);
         }
-        cell.titleLayout = new StaticLayout(questionText, Theme.chat_audioTitlePaint, maxWidth + dp(2) - cell.getExtraTextX() * 2, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+        cell.titleLayout = new StaticLayout(questionText, Theme.chat_audioTitlePaint, Math.max(dp(10), maxWidth + dp(2) - cell.getExtraTextX() * 2), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
         cell.animatedEmojiPollQuestion = AnimatedEmojiSpan.update(AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, cell, false, cell.animatedEmojiPollQuestion, cell.titleLayout);
         boolean titleRtl = false;
         if (cell.titleLayout != null) {
@@ -266,7 +266,7 @@ class ChatMessagePoll {
                 }
             }
         }
-        cell.docTitleLayout = new StaticLayout(TextUtils.ellipsize(subtitle, Theme.chat_timePaint, maxWidth, TextUtils.TruncateAt.END), Theme.chat_timePaint, maxWidth + dp(2) - cell.getExtraTextX() * 2, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+        cell.docTitleLayout = new StaticLayout(TextUtils.ellipsize(subtitle, Theme.chat_timePaint, maxWidth, TextUtils.TruncateAt.END), Theme.chat_timePaint, Math.max(dp(10), maxWidth + dp(2) - cell.getExtraTextX() * 2), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
         if (cell.docTitleLayout != null && cell.docTitleLayout.getLineCount() > 0) {
             if (titleRtl && !LocaleController.isRTL) {
                 cell.docTitleOffsetX = (int) Math.ceil(maxWidth - cell.docTitleLayout.getLineWidth(0));
@@ -487,7 +487,8 @@ class ChatMessagePoll {
                 }
                 button.selectorDrawable.setCallback(cell);
                 button.answer = pollAnswer;
-                final int titleMaxWidth = maxWidth - dp(48 + (withMediaInAnswers ? 48 : 0));
+                // AlfaGram: tor ekranda (rasmli javoblar) kenglik manfiy bo'lib StaticLayout yiqilardi (74089, Samsung)
+                final int titleMaxWidth = Math.max(dp(10), maxWidth - dp(48 + (withMediaInAnswers ? 48 : 0)));
                 button.title = new StaticLayout(answerText, Theme.chat_audioPerformerPaint, titleMaxWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
                 button.moveTitleByCounter = false;
                 button.animatedEmoji = AnimatedEmojiSpan.update(AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, cell, false, button.animatedEmoji, button.title);
@@ -695,7 +696,7 @@ class ChatMessagePoll {
                     ((SpannableStringBuilder) answerText).setSpan(new StrikethroughSpan(), 0, answerText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
                 button.task = task;
-                button.title = new StaticLayout(answerText, Theme.chat_audioPerformerPaint, maxWidth - dp(48 - 2), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+                button.title = new StaticLayout(answerText, Theme.chat_audioPerformerPaint, Math.max(dp(10), maxWidth - dp(48 - 2)), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
                 button.animatedEmoji = AnimatedEmojiSpan.update(AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, cell, false, button.animatedEmoji, button.title);
                 button.y = height + dp(52);
                 button.height = button.title.getHeight();
