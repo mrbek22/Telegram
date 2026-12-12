@@ -1291,7 +1291,9 @@ public class StoryEntry {
                 info.volume = videoVolume;
                 info.muted = muted;
                 info.estimatedSize = (long) (params[0][AnimatedFileInfo.PARAM_NUM_AUDIO_FRAME_SIZE] + params[0][AnimatedFileInfo.PARAM_NUM_DURATION] / 1000.0f * encoderBitrate / 8);
-                info.estimatedSize = Math.max(file.length(), info.estimatedSize);
+                // AlfaGram: file null bo'lishi mumkin (74109 HONOR NPE) — videoPath'dan o'lchaymiz
+                final long alfaFileLen = file != null ? file.length() : new File(videoPath).length();
+                info.estimatedSize = Math.max(alfaFileLen, info.estimatedSize);
                 info.filterState = filterState;
                 info.blurPath = paintBlurFile == null ? null : paintBlurFile.getPath();
             } else {

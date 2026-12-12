@@ -131,7 +131,8 @@ public final class VoiceRimWaves {
 
     /** {@code buttonShift}: the record button's offset from its resting place (px, ≤ 0 on a slide to cancel) */
     public void draw(Canvas canvas, RectF island, float radius, float k, float level, long now, float buttonShift) {
-        if (shader == null || Build.VERSION.SDK_INT < 33 || k <= .003f || island.width() <= 0) return;
+        // AlfaGram: blur nusxasi (BluredView) dasturiy canvas'ga chizadi — RuntimeShader u yerda IllegalArgumentException (74109 Samsung A23)
+        if (shader == null || Build.VERSION.SDK_INT < 33 || k <= .003f || island.width() <= 0 || !canvas.isHardwareAccelerated()) return;
         final float dp = AndroidUtilities.density;
         final float t = ((now - t0) % 3_600_000L) / 1000f;
         final RuntimeShader s = (RuntimeShader) shader;
