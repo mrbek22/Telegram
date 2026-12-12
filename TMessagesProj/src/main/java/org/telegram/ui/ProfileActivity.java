@@ -16004,7 +16004,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return;
         }
 
-        if (!triedInLayout && listView.isInLayout()) {
+        // AlfaGram: isInLayout() aylantirish (scroll) paytini qamramaydi — 74109 HONOR crash
+        // (IllegalStateException: RecyclerView is computing a layout or scrolling). isComputingLayout() ikkalasini ham.
+        if (!triedInLayout && (listView.isInLayout() || listView.isComputingLayout())) {
             if (!listView.isAttachedToWindow()) return;
             listView.post(() -> updateListAnimated(updateOnlineCount, true));
             return;
@@ -16029,7 +16031,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             DiffUtil.calculateDiff(diffCallback).dispatchUpdatesTo(listAdapter);
         } catch (Exception e) {
             FileLog.e(e);
-            listAdapter.notifyDataSetChanged();
+            if (listView.isComputingLayout()) {
+                listView.post(() -> {
+                    if (listAdapter != null) {
+                        listAdapter.notifyDataSetChanged();
+                    }
+                });
+            } else {
+                listAdapter.notifyDataSetChanged();
+            }
         }
         if (savedScrollPosition >= 0) {
             layoutManager.scrollToPositionWithOffset(savedScrollPosition, savedScrollOffset - listView.getPaddingTop());
