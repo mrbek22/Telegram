@@ -32913,11 +32913,12 @@ public class ChatActivity extends BaseFragment implements
                             if (undoView == null) {
                                 return;
                             }
-                            undoView.showWithAction(dialog_id, action, currentUser, userInfo != null ? userInfo.ttl_period : chatInfo.ttl_period, null, null);
+                            undoView.showWithAction(dialog_id, action, currentUser, userInfo != null ? userInfo.ttl_period : (chatInfo != null ? chatInfo.ttl_period : time), null, null);
                         }
                     }
                 }, true, 0, getResourceProvider());
-                autoDeletePopupWrapper.updateItems(userInfo != null ? userInfo.ttl_period : chatInfo.ttl_period);
+                // AlfaGram: chat ma'lumoti hali yuklanmagan bo'lishi mumkin (74109 Samsung S22 NPE, avto-o'chirish xabarini bosish)
+                autoDeletePopupWrapper.updateItems(userInfo != null ? userInfo.ttl_period : (chatInfo != null ? chatInfo.ttl_period : 0));
                 optionsView = autoDeletePopupWrapper.windowLayout;
             } else if (type >= 0 || type == -1 && single && (message.isSending() || message.isEditing()) && currentEncryptedChat == null) {
                 selectedObject = message;
