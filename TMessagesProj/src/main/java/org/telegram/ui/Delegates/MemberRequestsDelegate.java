@@ -33,6 +33,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.content.DialogInterface;
+import android.graphics.Rect;
+import android.view.WindowInsets;
+import org.telegram.messenger.AlfaCyrillic;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -157,6 +164,8 @@ public class MemberRequestsDelegate implements MemberRequestCell.OnClickListener
             itemAnimator.setDelayAnimations(false);
             itemAnimator.setSupportsChangeAnimations(false);
             recyclerView.setItemAnimator(itemAnimator);
+
+            alfaAttachBulkBar(rootLayout);
         }
         return rootLayout;
     }
@@ -294,6 +303,7 @@ public class MemberRequestsDelegate implements MemberRequestCell.OnClickListener
         }
 
         this.query = query;
+        alfaUpdateBulkBar(true);
         if (isDataLoaded && allImporters.isEmpty()) {
             setViewVisible(loadingView, false, false);
             return;
@@ -395,6 +405,8 @@ public class MemberRequestsDelegate implements MemberRequestCell.OnClickListener
                 allImporters.clear();
             }
             allImporters.addAll(importers.importers);
+            alfaTotalCount = Math.max(importers.count, allImporters.size());
+            alfaUpdateBulkBar(true);
             if (showSearchMenu) {
                 fragment.getActionBar().createMenu().getItem(MemberRequestsActivity.searchMenuItem).setVisibility(allImporters.isEmpty() ? GONE : VISIBLE);
             }
@@ -498,6 +510,8 @@ public class MemberRequestsDelegate implements MemberRequestCell.OnClickListener
                         }
                     }
                     adapter.removeItem(importer);
+                    alfaTotalCount = Math.max(0, alfaTotalCount - 1);
+                    alfaUpdateBulkBar(true);
                     onImportersChanged(query, false, true);
                     if (isApproved) {
                         Bulletin.MultiLineLayout layout = new Bulletin.MultiLineLayout(fragment.getParentActivity(), fragment.getResourceProvider());
@@ -524,6 +538,216 @@ public class MemberRequestsDelegate implements MemberRequestCell.OnClickListener
                 } else {
                     AlertsCreator.processError(currentAccount, error, fragment, req);
                 }
+            });
+        });
+    }
+
+    // ===================== AlfaGram: hammasini bittada qabul qilish / rad etish =====================
+    // Telegram'ning rasmiy messages.hideAllChatJoinRequests usuli: serverga BITTA so'rov, har userga alohida emas.
+
+    private int alfaTotalCount;
+    private FrameLayout alfaBulkBar;
+    private ButtonWithCounterView alfaAcceptAllButton;
+    private ButtonWithCounterView alfaRejectAllButton;
+    private boolean alfaBulkShown;
+    private boolean alfaBulkBusy;
+    private RecyclerView alfaDecoratedList;
+
+    /** Pastki panelni berilgan konteynerga (to'liq ekran yoki chat ichidagi oyna) qo'shadi. */
+    public void alfaAttachBulkBar(ViewGroup parent) {
+        if (parent == null || alfaBulkBar != null || fragment.getParentActivity() == null) {
+            return;
+        }
+        if (!alfaCanManage()) {
+            return;
+        }
+        final Context context = fragment.getParentActivity();
+        final Theme.ResourcesProvider rp = fragment.getResourceProvider();
+
+        alfaBulkBar = new FrameLayout(context) {
+            private final android.graphics.Paint dividerPaint = new android.graphics.Paint();
+
+            @Override
+            protected void dispatchDraw(Canvas canvas) {
+                dividerPaint.setColor(Theme.getColor(Theme.key_divider, rp));
+                canvas.drawRect(0, 0, getWidth(), Math.max(1, AndroidUtilities.dp(0.66f)), dividerPaint);
+                super.dispatchDraw(canvas);
+            }
+
+            @Override
+            public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+                int bottom = Build.VERSION.SDK_INT >= 20 ? insets.getSystemWindowInsetBottom() : 0;
+                setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10) + bottom);
+                return insets;
+            }
+        };
+        alfaBulkBar.setWillNotDraw(false);
+        alfaBulkBar.setClickable(true);
+        ThemeBind.backgroundColor(alfaBulkBar, Theme.key_windowBackgroundWhite, rp);
+        alfaBulkBar.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        alfaBulkBar.addView(row, LayoutHelper.createFrame(MATCH_PARENT, 48));
+
+        alfaRejectAllButton = new ButtonWithCounterView(context, false, rp);
+        alfaRejectAllButton.setRoundRadius(12);
+        alfaRejectAllButton.setText(AlfaCyrillic.ui("Rad etish"), false);
+        alfaRejectAllButton.setTextColor(Theme.getColor(Theme.key_text_RedBold, rp));
+        alfaRejectAllButton.setOnClickListener(v -> alfaConfirmBulk(false));
+        row.addView(alfaRejectAllButton, LayoutHelper.createLinear(0, MATCH_PARENT, 1f, 0, 0, 10, 0));
+
+        alfaAcceptAllButton = new ButtonWithCounterView(context, true, rp);
+        alfaAcceptAllButton.setRoundRadius(12);
+        alfaAcceptAllButton.setText(AlfaCyrillic.ui("Hammasini qabul qilish"), false);
+        alfaAcceptAllButton.setOnClickListener(v -> alfaConfirmBulk(true));
+        row.addView(alfaAcceptAllButton, LayoutHelper.createLinear(0, MATCH_PARENT, 1.8f));
+
+        alfaBulkBar.setVisibility(GONE);
+        parent.addView(alfaBulkBar, LayoutHelper.createFrame(MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
+        alfaBulkBar.requestApplyInsets();
+
+        alfaDecoratedList = recyclerView;
+        if (recyclerView != null) {
+            recyclerView.addItemDecoration(new RecyclerView.ItemDecoration() {
+                @Override
+                public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+                    int pos = parent.getChildAdapterPosition(view);
+                    if (alfaBulkShown && pos != RecyclerView.NO_POSITION && pos == state.getItemCount() - 1) {
+                        outRect.bottom = alfaBulkBar != null && alfaBulkBar.getHeight() > 0 ? alfaBulkBar.getHeight() : AndroidUtilities.dp(68);
+                    }
+                }
+            });
+        }
+        alfaUpdateBulkBar(false);
+    }
+
+    private boolean alfaCanManage() {
+        TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(chatId);
+        return chat != null && (chat.creator || ChatObject.canAddUsers(chat) || ChatObject.canUserDoAdminAction(chat, ChatObject.ACTION_INVITE));
+    }
+
+    private void alfaUpdateBulkBar(boolean animated) {
+        if (alfaBulkBar == null) {
+            return;
+        }
+        boolean show = !alfaBulkBusy && TextUtils.isEmpty(query) && alfaTotalCount >= 2 && !allImporters.isEmpty();
+        if (alfaAcceptAllButton != null && alfaTotalCount > 0) {
+            alfaAcceptAllButton.setCount(alfaTotalCount, animated && alfaBulkShown);
+        }
+        if (show == alfaBulkShown && !alfaBulkBusy) {
+            return;
+        }
+        if (alfaBulkBusy) {
+            return;
+        }
+        alfaBulkShown = show;
+        alfaBulkBar.animate().cancel();
+        if (show) {
+            alfaBulkBar.setVisibility(VISIBLE);
+            if (animated) {
+                alfaBulkBar.setTranslationY(AndroidUtilities.dp(90));
+                alfaBulkBar.animate().translationY(0).setDuration(320).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
+            } else {
+                alfaBulkBar.setTranslationY(0);
+            }
+        } else {
+            if (animated && alfaBulkBar.getVisibility() == VISIBLE) {
+                alfaBulkBar.animate().translationY(alfaBulkBar.getHeight() + AndroidUtilities.dp(20)).setDuration(240)
+                        .setInterpolator(CubicBezierInterpolator.EASE_IN)
+                        .withEndAction(() -> { if (!alfaBulkShown && alfaBulkBar != null) alfaBulkBar.setVisibility(GONE); }).start();
+            } else {
+                alfaBulkBar.setVisibility(GONE);
+            }
+        }
+        if (alfaDecoratedList != null) {
+            alfaDecoratedList.invalidateItemDecorations();
+        }
+    }
+
+    private void alfaConfirmBulk(boolean approve) {
+        if (alfaBulkBusy || fragment.getParentActivity() == null) {
+            return;
+        }
+        final Theme.ResourcesProvider rp = fragment.getResourceProvider();
+        final String count = LocaleController.formatNumber(alfaTotalCount, ' ');
+        String title = approve ? AlfaCyrillic.ui("Hammasini qabul qilasizmi?") : AlfaCyrillic.ui("Hammasini rad etasizmi?");
+        String message;
+        if (approve) {
+            message = isChannel
+                    ? AlfaCyrillic.uiFormat("%s ta so'rov qabul qilinadi va ular kanalga obuna bo'ladi. So'rovlar orasida bot yoki soxta akkauntlar bo'lishi mumkin.", count)
+                    : AlfaCyrillic.uiFormat("%s ta so'rov qabul qilinadi va ular guruhga qo'shiladi. So'rovlar orasida bot yoki soxta akkauntlar bo'lishi mumkin.", count);
+        } else {
+            message = AlfaCyrillic.uiFormat("%s ta so'rov rad etiladi. Bu amalni ortga qaytarib bo'lmaydi.", count);
+        }
+        org.telegram.ui.ActionBar.AlertDialog.Builder builder = new org.telegram.ui.ActionBar.AlertDialog.Builder(fragment.getParentActivity(), rp);
+        builder.setTitle(title);
+        builder.setMessage(message);
+        builder.setPositiveButton(approve ? AlfaCyrillic.ui("Qabul qilish") : AlfaCyrillic.ui("Rad etish"), (d, w) -> alfaHideAll(approve));
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        org.telegram.ui.ActionBar.AlertDialog dialog = builder.create();
+        fragment.showDialog(dialog);
+        if (!approve) {
+            View b = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+            if (b instanceof TextView) {
+                ((TextView) b).setTextColor(Theme.getColor(Theme.key_text_RedBold, rp));
+            }
+        }
+    }
+
+    private void alfaHideAll(boolean approve) {
+        if (alfaBulkBusy) {
+            return;
+        }
+        final int count = alfaTotalCount;
+        alfaBulkBusy = true;
+        (approve ? alfaAcceptAllButton : alfaRejectAllButton).setLoading(true);
+        alfaAcceptAllButton.setEnabled(false);
+        alfaRejectAllButton.setEnabled(false);
+
+        TLRPC.TL_messages_hideAllChatJoinRequests req = new TLRPC.TL_messages_hideAllChatJoinRequests();
+        req.approved = approve;
+        req.peer = MessagesController.getInstance(currentAccount).getInputPeer(-chatId);
+        ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
+            if (error == null && response instanceof TLRPC.Updates) {
+                MessagesController.getInstance(currentAccount).processUpdates((TLRPC.Updates) response, false);
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                alfaBulkBusy = false;
+                if (alfaAcceptAllButton != null) {
+                    alfaAcceptAllButton.setLoading(false);
+                    alfaAcceptAllButton.setEnabled(true);
+                    alfaRejectAllButton.setLoading(false);
+                    alfaRejectAllButton.setEnabled(true);
+                }
+                if (fragment.getParentActivity() == null) {
+                    return;
+                }
+                if (error != null) {
+                    if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
+                        BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, AlfaCyrillic.ui("Telegram biroz kutishni so'radi. Bir necha daqiqadan keyin qayta urinib ko'ring.")).show();
+                    } else {
+                        AlertsCreator.processError(currentAccount, error, fragment, req);
+                    }
+                    alfaUpdateBulkBar(true);
+                    return;
+                }
+                controller.alfaClearCache(chatId);
+                MessagesController.getInstance(currentAccount).loadFullChat(chatId, 0, true);
+                allImporters.clear();
+                alfaTotalCount = 0;
+                hasMore = false;
+                adapter.setItems(Collections.emptyList());
+                alfaUpdateBulkBar(true);
+                onImportersChanged(query, false, false);
+                if (showSearchMenu) {
+                    fragment.getActionBar().createMenu().getItem(MemberRequestsActivity.searchMenuItem).setVisibility(GONE);
+                }
+                String countStr = LocaleController.formatNumber(count, ' ');
+                String text = approve
+                        ? (isChannel ? AlfaCyrillic.uiFormat("%s ta obunachi qabul qilindi", countStr) : AlfaCyrillic.uiFormat("%s ta a'zo qabul qilindi", countStr))
+                        : AlfaCyrillic.uiFormat("%s ta so'rov rad etildi", countStr);
+                BulletinFactory.of(fragment).createSimpleBulletin(approve ? R.raw.contact_check : R.raw.ic_delete, text).show();
             });
         });
     }

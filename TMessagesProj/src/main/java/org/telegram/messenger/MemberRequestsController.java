@@ -33,6 +33,11 @@ public class MemberRequestsController extends BaseController {
         super(accountNum);
     }
 
+    /** AlfaGram: hammasi qabul/rad etilgandan keyin eski ro'yxat keshdan qaytmasin. */
+    public void alfaClearCache(long chatId) {
+        firstImportersCache.put(chatId, null);
+    }
+
     @Nullable
     public TLRPC.TL_messages_chatInviteImporters getCachedImporters(long chatId) {
         return firstImportersCache.get(chatId);

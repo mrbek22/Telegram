@@ -2178,5 +2178,41 @@ final class AlfaI18nDict {
             t("«%s» akkauntidan chiqasizmi? Qayta kirish uchun telefon raqami va kod kerak bo'ladi.",
                 "Выйти из аккаунта «%s»? Для входа снова понадобятся номер и код.",
                 "Log out of «%s»? You'll need the phone number and code to sign in again.");
+            t("Hammasini qabul qilish",
+                "Принять все",
+                "Accept all");
+            t("Hammasini qabul qilasizmi?",
+                "Принять все заявки?",
+                "Accept all requests?");
+            t("Hammasini rad etasizmi?",
+                "Отклонить все заявки?",
+                "Decline all requests?");
+            t("%s ta so'rov qabul qilinadi va ular kanalga obuna bo'ladi. So'rovlar orasida bot yoki soxta akkauntlar bo'lishi mumkin.",
+                "Будет принято заявок: %s — они подпишутся на канал. Среди заявок могут быть боты или фейковые аккаунты.",
+                "%s requests will be accepted and they will join the channel. Some of them may be bots or fake accounts.");
+            t("%s ta so'rov qabul qilinadi va ular guruhga qo'shiladi. So'rovlar orasida bot yoki soxta akkauntlar bo'lishi mumkin.",
+                "Будет принято заявок: %s — они вступят в группу. Среди заявок могут быть боты или фейковые аккаунты.",
+                "%s requests will be accepted and they will join the group. Some of them may be bots or fake accounts.");
+            t("%s ta so'rov rad etiladi. Bu amalni ortga qaytarib bo'lmaydi.",
+                "Будет отклонено заявок: %s. Это действие нельзя отменить.",
+                "%s requests will be declined. This can't be undone.");
+            t("Telegram biroz kutishni so'radi. Bir necha daqiqadan keyin qayta urinib ko'ring.",
+                "Telegram просит подождать. Попробуйте снова через несколько минут.",
+                "Telegram asked to wait. Try again in a few minutes.");
+            t("%s ta obunachi qabul qilindi",
+                "Принято подписчиков: %s",
+                "%s subscribers accepted");
+            t("%s ta a'zo qabul qilindi",
+                "Принято участников: %s",
+                "%s members accepted");
+            t("%s ta so'rov rad etildi",
+                "Отклонено заявок: %s",
+                "%s requests declined");
+            t("Rad etish",
+                "Отклонить",
+                "Decline");
+            t("Qabul qilish",
+                "Принять",
+                "Accept");
     }
 }

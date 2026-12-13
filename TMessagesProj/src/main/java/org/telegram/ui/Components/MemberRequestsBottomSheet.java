@@ -75,6 +75,9 @@ public class MemberRequestsBottomSheet extends UsersAlertBase {
         membersSearchEmptyView = delegate.getSearchEmptyView();
         containerView.addView(membersSearchEmptyView, position, LayoutHelper.createFrame(MATCH_PARENT, MATCH_PARENT));
 
+        // AlfaGram: «Hammasini qabul qilish» / «Rad etish» paneli — oynaning pastida
+        delegate.alfaAttachBulkBar(containerView);
+
         delegate.loadMembers();
     }
 
