@@ -729,6 +729,10 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
      * @param animate   If change should be animated
      */
     private void setCustomKeyboardVisible(boolean visible, boolean animate) {
+        // AlfaGram: onConfigurationChanged view yaratilmasdan/yo'q qilingandan keyin kelishi mumkin — 74109 SM-A530F NPE
+        if (fragmentView == null || keyboardView == null) {
+            return;
+        }
         if (visible) {
             AndroidUtilities.hideKeyboard(fragmentView);
             AndroidUtilities.requestAltFocusable(getParentActivity(), classGuid);

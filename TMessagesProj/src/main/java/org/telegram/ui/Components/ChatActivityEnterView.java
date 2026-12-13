@@ -14391,7 +14391,10 @@ public class ChatActivityEnterView extends FrameLayout implements
             slideText.setCancelToProgress(0f);
         }
 
-        delegate.onAudioVideoInterfaceUpdated();
+        // AlfaGram: ovozli qoralama konstruktor ichida tiklanganda delegate hali yo'q — 74109 Xiaomi NPE
+        if (delegate != null) {
+            delegate.onAudioVideoInterfaceUpdated();
+        }
         updateSendAsButton();
     }
 

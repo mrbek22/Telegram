@@ -433,7 +433,8 @@ public class DictationGlow {
         // wave speed (Day constructor) scales the shader clock; Dark keeps 1×
         final float time = ((SystemClock.uptimeMillis() - t0) % 3_600_000L) / 1000f * (dark ? 1f : DictationGlowConfig.get(DictationGlowConfig.SPEED));
         final float halo = dp(26) + (dark ? dp(4) : dp(10)) * Math.max(0f, Math.min(1f, level)); // louder voice → the glow reaches further (Day: more, [DICT-DAY-VOICE])
-        if (shader != null && Build.VERSION.SDK_INT >= 33) {
+        // AlfaGram: RuntimeShader dasturiy canvas'da (BlurBehindDrawable bitmap) ishlamaydi — 74109 SM-A165F crash
+        if (shader != null && Build.VERSION.SDK_INT >= 33 && canvas.isHardwareAccelerated()) {
             final RuntimeShader s = (RuntimeShader) shader;
             s.setFloatUniform("uSize", bubble.width(), bubble.height());
             s.setFloatUniform("uOrigin", bubble.left, bubble.top);

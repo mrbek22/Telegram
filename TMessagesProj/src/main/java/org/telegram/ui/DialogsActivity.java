@@ -2677,7 +2677,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                     }
                                 }
                                 ArrayList<TLRPC.Dialog> dialogs = getDialogsArray(currentAccount, parentPage.dialogsType, folderId, false);
-                                frozenDialogsList.add(0, dialogs.get(0));
+                                // AlfaGram: ro'yxat bo'sh bo'lishi mumkin — 74109 SM-A235F IndexOutOfBounds
+                                if (frozenDialogsList != null && dialogs != null && !dialogs.isEmpty()) {
+                                    frozenDialogsList.add(0, dialogs.get(0));
+                                }
                                 parentPage.updateList(true);
                                 AndroidUtilities.runOnUIThread(() -> setDialogsListFrozen(false), 300);
                             } else if (added == 1) {
