@@ -14363,7 +14363,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                 recordTimerView.stop();
             }
         }
-        delegate.onAudioVideoInterfaceUpdated();
+        if (delegate != null) { // AlfaGram: delegate'siz holat (konstruktor ichidagi ovozli qoralama)
+            delegate.onAudioVideoInterfaceUpdated();
+        }
         updateSendAsButton();
         lastRecordState = recordState;
         dictUpdateControlsShift(); // [DICT-VOICE] the recording's start / end
@@ -15244,8 +15246,24 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
     }
 
+    private boolean alfaVoiceDraftDeferred;
+
     public void setVoiceDraft(MediaDataController.DraftVoice draft) {
         if (draft == null) return;
+        // AlfaGram: chat ochilayotganda (konstruktor ichida) delegate hali o'rnatilmagan — 74109 Xiaomi NPE.
+        // Qoralamani keyingi kadrga qoldiramiz, shunda butun yozuv interfeysi to'liq holatda tiklanadi.
+        if (delegate == null) {
+            if (!alfaVoiceDraftDeferred) {
+                alfaVoiceDraftDeferred = true;
+                AndroidUtilities.runOnUIThread(() -> {
+                    alfaVoiceDraftDeferred = false;
+                    if (delegate != null && (parentFragment == null || parentFragment.getParentActivity() != null)) {
+                        setVoiceDraft(draft);
+                    }
+                });
+            }
+            return;
+        }
         voiceOnce = draft.once;
         if (controlsView != null) {
             controlsView.periodDrawable.setValue(1, voiceOnce, true);

@@ -661,7 +661,13 @@ public class MemberRequestsDelegate implements MemberRequestCell.OnClickListener
             }
         }
         if (alfaDecoratedList != null) {
-            alfaDecoratedList.invalidateItemDecorations();
+            // layout/scroll paytida invalidateItemDecorations() IllegalStateException beradi
+            final RecyclerView list = alfaDecoratedList;
+            if (list.isComputingLayout()) {
+                list.post(() -> { if (!list.isComputingLayout()) list.invalidateItemDecorations(); });
+            } else {
+                list.invalidateItemDecorations();
+            }
         }
     }
 
@@ -686,7 +692,12 @@ public class MemberRequestsDelegate implements MemberRequestCell.OnClickListener
         builder.setPositiveButton(approve ? AlfaCyrillic.ui("Qabul qilish") : AlfaCyrillic.ui("Rad etish"), (d, w) -> alfaHideAll(approve));
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         org.telegram.ui.ActionBar.AlertDialog dialog = builder.create();
-        fragment.showDialog(dialog);
+        // fragment.showDialog() EMAS: chat ichidagi so'rovlar oynasi ham fragmentning dialogi — u yopilib qolardi
+        try {
+            dialog.show();
+        } catch (Exception e) {
+            return;
+        }
         if (!approve) {
             View b = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
             if (b instanceof TextView) {
