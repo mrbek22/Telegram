@@ -654,6 +654,14 @@ public class ChatRightsEditActivity extends BaseFragment implements Notification
         listView.setSectionsDrawBackground(true);
 
         listView.setOnItemClickListener((view, position) -> {
+            // AlfaGram: ro'yxat chizilayotgan/aylanayotgan paytda notify* qulatadi — bosishni keyingi kadrga suramiz (2026-12-14)
+            if (listView.isComputingLayout()) {
+                RecyclerListView.OnItemClickListener self = listView.getOnItemClickListener();
+                if (self != null) {
+                    listView.post(() -> self.onItemClick(view, position));
+                }
+                return;
+            }
             if (!canEdit && (!currentChat.creator || currentType != TYPE_ADMIN || position != anonymousRow)) {
                 return;
             }

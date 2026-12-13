@@ -9,6 +9,8 @@ import android.text.TextUtils;
 import org.telegram.tgnet.TLRPC;
 
 import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 
 /**
  * AlfaGram — profil o'zgarishlari tarixi: kontaktlar va shaxsiy chati bor odamlar username'ini, rasmini,
@@ -82,7 +84,11 @@ public class AlfaProfileLog extends SQLiteOpenHelper {
     }
 
     private static final DispatchQueue QUEUE = new DispatchQueue("alfaProfileLog");
-    private static final ArrayList<Snapshot> PENDING = new ArrayList<>();
+    // AlfaGram: bitta odamning navbatdagi eski nusxasi yangisi bilan almashadi — navbat kontaktlar sonidan oshmaydi
+    // (avval har bir putUser yangi yozuv qo'shardi; ko'p kanal/dialogda xotira to'lib, ilova qulagan — 2026-12-14)
+    private static final int MAX_PENDING = 5000;
+    private static final Object LOCK = new Object();
+    private static LinkedHashMap<String, Snapshot> PENDING = new LinkedHashMap<>();
     private static boolean flushScheduled;
 
     /** MessagesController.putUser'dan (serverdan kelgan, min bo'lmagan foydalanuvchi). */
@@ -115,8 +121,10 @@ public class AlfaProfileLog extends SQLiteOpenHelper {
         }
         s.phone = user.phone;
         s.time = System.currentTimeMillis();
-        synchronized (PENDING) {
-            PENDING.add(s);
+        synchronized (LOCK) {
+            String key = account + ":" + user.id;
+            if (PENDING.size() >= MAX_PENDING && !PENDING.containsKey(key)) return;
+            PENDING.put(key, s);
             if (!flushScheduled) {
                 flushScheduled = true;
                 QUEUE.postRunnable(AlfaProfileLog::flush, 500);
@@ -126,9 +134,9 @@ public class AlfaProfileLog extends SQLiteOpenHelper {
 
     private static void flush() {
         ArrayList<Snapshot> batch;
-        synchronized (PENDING) {
-            batch = new ArrayList<>(PENDING);
-            PENDING.clear();
+        synchronized (LOCK) {
+            batch = new ArrayList<>(PENDING.values());
+            PENDING = new LinkedHashMap<>();
             flushScheduled = false;
         }
         if (batch.isEmpty()) return;
@@ -293,10 +301,10 @@ public class AlfaProfileLog extends SQLiteOpenHelper {
 
     /** AlfaGram: akkauntdan chiqilganda shu slotning jurnali va suratlari o'chadi. */
     public static void deleteAccount(int account) {
-        synchronized (PENDING) {
-            for (int i = PENDING.size() - 1; i >= 0; i--) {
-                if (PENDING.get(i).account == account) {
-                    PENDING.remove(i);
+        synchronized (LOCK) {
+            for (Iterator<Snapshot> it = PENDING.values().iterator(); it.hasNext(); ) {
+                if (it.next().account == account) {
+                    it.remove();
                 }
             }
         }

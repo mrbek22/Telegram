@@ -128,7 +128,9 @@ public class AlfaOnlineLog extends SQLiteOpenHelper {
         final long offlineAt = status instanceof TLRPC.TL_userStatusOffline && status.expires > 0 ? status.expires * 1000L : 0;
         final long now = System.currentTimeMillis();
         // yozuvlar o'z navbatida va bitta tranzaksiyada (umumiy globalQueue band qilinmasin — ro'yxat qotmasin)
-        synchronized (PENDING) {
+        synchronized (LOCK) {
+            // AlfaGram: navbat cheksiz o'smasin (yozish ortda qolsa xotira to'lib, ilova qulagan — 2026-12-14)
+            if (PENDING.size() >= MAX_PENDING) return;
             PENDING.add(new long[]{account, userId, online ? 1 : 0, offlineAt > 0 ? Math.min(offlineAt, now) : 0, now});
             if (!flushScheduled) {
                 flushScheduled = true;
@@ -138,14 +140,17 @@ public class AlfaOnlineLog extends SQLiteOpenHelper {
     }
 
     private static final DispatchQueue QUEUE = new DispatchQueue("alfaOnlineLog");
-    private static final ArrayList<long[]> PENDING = new ArrayList<>();
+    private static final int MAX_PENDING = 3000;
+    private static final Object LOCK = new Object();
+    private static ArrayList<long[]> PENDING = new ArrayList<>();
     private static boolean flushScheduled;
 
     private static void flush() {
         ArrayList<long[]> batch;
-        synchronized (PENDING) {
-            batch = new ArrayList<>(PENDING);
-            PENDING.clear();
+        synchronized (LOCK) {
+            // nusxa emas, almashtirish — xotira ikki baravar band bo'lmasin
+            batch = PENDING;
+            PENDING = new ArrayList<>();
             flushScheduled = false;
         }
         if (batch.isEmpty()) return;
@@ -257,7 +262,7 @@ public class AlfaOnlineLog extends SQLiteOpenHelper {
     /** AlfaGram: akkauntdan chiqilganda shu slotning onlayn tarixini o'chiradi. */
     public static void deleteAccount(int account) {
         // navbatdagi (hali yozilmagan) yozuvlar ham tashlanadi
-        synchronized (PENDING) {
+        synchronized (LOCK) {
             for (int i = PENDING.size() - 1; i >= 0; i--) {
                 if (PENDING.get(i)[0] == account) {
                     PENDING.remove(i);

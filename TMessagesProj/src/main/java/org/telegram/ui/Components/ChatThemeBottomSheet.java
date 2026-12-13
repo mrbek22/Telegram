@@ -1535,6 +1535,10 @@ public class ChatThemeBottomSheet extends BottomSheet implements NotificationCen
 
 
     private void openGalleryForBackground() {
+        // AlfaGram: chat yopilib ulgurgan bo'lsa Activity yo'q — oyna ochib bo'lmaydi (qulash 2026-12-14)
+        if (chatActivity == null || chatActivity.getParentActivity() == null) {
+            return;
+        }
         chatAttachAlert = new ChatAttachAlert(chatActivity.getParentActivity(), chatActivity, false, false, false, chatActivity.getResourceProvider());
         chatAttachAlert.setupPhotoPicker(LocaleController.getString(R.string.ChooseBackground));
         chatAttachAlert.setDelegate(new ChatAttachAlert.ChatAttachViewDelegate() {

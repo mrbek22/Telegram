@@ -8925,6 +8925,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (getParentActivity() == null || view instanceof DialogsHintCell) {
             return false;
         }
+        // AlfaGram: uzoq bosish paytida ro'yxat yangilanib qisqargan bo'lishi mumkin (qulash 2026-12-14)
+        if (adapter == null || position < 0 || position >= adapter.getItemCount()) {
+            return false;
+        }
         if (adapter.getItemViewType(position) == DialogsAdapter.VIEW_TYPE_FORWARD_TO_STORIES_CELL) {
             return false;
         }
