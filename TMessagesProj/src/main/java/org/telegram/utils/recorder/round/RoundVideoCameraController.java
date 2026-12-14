@@ -1655,6 +1655,10 @@ final class RoundVideoCameraController {
             } else {
                 reportError(e);
             }
+        } catch (SecurityException e) {
+            // AlfaGram: kamerani boshqa jarayon egallab olgan (74109 Samsung S21: «Attempt to use camera from a different
+            // process than original client») — ilova qulamaydi, yozilgan qism saqlanadi
+            reportCameraLoss(e);
         }
     }
 
