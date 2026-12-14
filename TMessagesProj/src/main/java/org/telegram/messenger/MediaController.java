@@ -6035,7 +6035,15 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                     dialog.setOnCancelListener(d -> cancelled[0] = true);
                     AndroidUtilities.runOnUIThread(() -> {
                         if (!finished[0]) {
-                            dialog.show();
+                            // AlfaGram: 250 ms ichida oyna yopilgan bo'lishi mumkin (BadTokenException, 74109 Xiaomi)
+                            if (context instanceof Activity && (((Activity) context).isFinishing() || ((Activity) context).isDestroyed())) {
+                                return;
+                            }
+                            try {
+                                dialog.show();
+                            } catch (Exception e) {
+                                FileLog.e(e);
+                            }
                         }
                     }, 250);
                     progressDialog = dialog;

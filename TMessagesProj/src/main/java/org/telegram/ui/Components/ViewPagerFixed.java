@@ -446,6 +446,10 @@ public class ViewPagerFixed extends FrameLayout {
     }
 
     protected void setTranslationX(View view, float tx) {
+        // AlfaGram: sahifa hali yaratilmagan bo'lishi mumkin (shikoyat oynasi, 74109 Redmi 6)
+        if (view == null) {
+            return;
+        }
         final int translationX = Math.round(tx);
         final int previousTranslationX = Math.round(view.getTranslationX());
         view.setTranslationX(translationX);

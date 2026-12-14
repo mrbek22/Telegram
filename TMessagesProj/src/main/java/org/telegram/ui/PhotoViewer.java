@@ -12960,6 +12960,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 state = editState.cropState;
             }
             paintKeyboardNotifier = new KeyboardNotifier(windowView, height -> {
+                // AlfaGram: LPhotoPaintView konstruktori ichida onSizeChanged chaqiriladi, photoPaintView hali null (74109 Samsung A21s)
+                if (photoPaintView == null) {
+                    return;
+                }
                 photoPaintView.keyboardVisible = paintKeyboardNotifier.keyboardVisible();
                 containerView.invalidate();
                 height = Math.max(height, photoPaintView.getEmojiPadding(false));
