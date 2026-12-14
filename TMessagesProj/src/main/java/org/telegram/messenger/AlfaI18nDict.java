@@ -2208,6 +2208,18 @@ final class AlfaI18nDict {
             t("%s ta so'rov rad etildi",
                 "Отклонено заявок: %s",
                 "%s requests declined");
+            // Matnni ajratish (AlfaTextScan)
+            t("Matnni ajratish", "Распознать текст", "Extract text");
+            t("Rasmdagi matn", "Текст на фото", "Text in photo");
+            t("Hammasini nusxalash", "Копировать всё", "Copy all");
+            t("Tarjima", "Перевести", "Translate");
+            t("Yopish", "Закрыть", "Close");
+            t("Matnni tanib bo'lmadi. Birinchi ishlatishda telefon kerakli modulni yuklab oladi — internet bilan bir daqiqadan keyin qayta urinib ko'ring.",
+                "Не удалось распознать текст. При первом использовании телефон скачивает нужный модуль — попробуйте снова через минуту с интернетом.",
+                "Couldn't recognize the text. On first use the phone downloads the required module — try again in a minute with internet on.");
+            t("Bu rasmda matn topilmadi. Faqat lotin yozuvi taniladi (o'zbek lotin, ingliz va h.k.).",
+                "Текст на фото не найден. Распознаётся только латиница (узбекская латиница, английский и т. д.).",
+                "No text found in this photo. Only Latin script is recognized (Uzbek Latin, English, etc.).");
             t("Rad etish",
                 "Отклонить",
                 "Decline");

@@ -2070,6 +2070,21 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                             createQualityItem(popupLayout);
                         }
 
+                        // AlfaGram — «Matnni ajratish»: rasmli story'dagi matnni telefonda tanish
+                        if (!unsupported && !currentStory.isLive && !currentStory.isVideo() && currentStory.storyItem != null
+                                && (allowShare || org.telegram.messenger.AlfaFeatures.unrestrictedSave)
+                                && org.telegram.ui.Components.AlfaTextScan.isAvailable() && imageReceiver.getBitmap() != null) {
+                            ActionBarMenuItem.addItem(popupLayout, R.drawable.msg_copy, org.telegram.messenger.AlfaCyrillic.ui("Matnni ajratish"), false, resourcesProvider).setOnClickListener(v -> {
+                                if (popupMenu != null) {
+                                    popupMenu.dismiss();
+                                }
+                                final File f = currentStory.getPath();
+                                org.telegram.ui.Components.AlfaTextScan.scan(AndroidUtilities.findActivity(getContext()), resourcesProvider, currentAccount,
+                                        f != null && f.exists() ? f.getAbsolutePath() : null, imageReceiver.getBitmap(),
+                                        () -> { if (delegate != null) delegate.setIsWaiting(true); }, () -> { if (delegate != null) delegate.setIsWaiting(false); });
+                            });
+                        }
+
                         // AlfaGram — cheklovsiz saqlash: Premium'siz, yopiq (faqat do'stlar) va himoyalangan story'ni ham saqlash
                         final boolean alfaSave = org.telegram.messenger.AlfaFeatures.unrestrictedSave && !unsupported && !currentStory.isLive
                                 && currentStory.storyItem != null && !(currentStory.storyItem instanceof TL_stories.TL_storyItemDeleted)

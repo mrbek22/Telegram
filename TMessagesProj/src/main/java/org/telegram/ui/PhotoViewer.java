@@ -2152,6 +2152,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private final static int gallery_menu_chromecast = 24;
     private final static int gallery_menu_create_sticker = 25;
     private final static int gallery_menu_live_captions = 126;
+    private final static int gallery_menu_alfa_ocr = 127; // AlfaGram: «Matnni ajratish»
 
     // Live captions of the video being watched (VideoPlayerCaptions): their item in the player's menu, as in calls
     private org.telegram.ui.Components.VideoPlayerCaptions playerCaptions;
@@ -5821,6 +5822,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         menuItem.hideSubItem(gallery_menu_hide_translation);
                     }, 32);
                     updateCaptionTranslated();
+                } else if (id == gallery_menu_alfa_ocr) {
+                    alfaScanText();
                 } else if (id == gallery_menu_live_captions) {
                     if (playerCaptions != null) {
                         playerCaptions.toggle();
@@ -6033,6 +6036,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         menuItem.addSubItem(gallery_menu_savegif, R.drawable.msg_gif, getString(R.string.SaveToGIFs)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_showinchat, R.drawable.msg_message, getString(R.string.ShowInChat)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_create_sticker, R.drawable.msg_sticker, getString(R.string.CreateSticker)).setColors(0xfffafafa, 0xfffafafa);
+        menuItem.addSubItem(gallery_menu_alfa_ocr, R.drawable.msg_copy, org.telegram.messenger.AlfaCyrillic.ui("Matnni ajratish")).setColors(0xfffafafa, 0xfffafafa);
+        menuItem.hideSubItem(gallery_menu_alfa_ocr);
         menuItem.addSubItem(gallery_menu_reply, R.drawable.menu_reply, getString(R.string.Reply)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_report, R.drawable.msg_report, getString(R.string.ReportProfilePhoto)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_share, R.drawable.msg_shareout, getString(R.string.ShareFile)).setColors(0xfffafafa, 0xfffafafa);
@@ -6055,6 +6060,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (videoPlayerControlVisible && isPlaying) {
                     AndroidUtilities.cancelRunOnUIThread(hideActionBarRunnable);
                 }
+                menuItem.setSubItemShown(gallery_menu_alfa_ocr, alfaCanScanText());
             }
 
             @Override
@@ -8513,6 +8519,43 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             captionView != null &&
             (captionView.keyboardNotifier.keyboardVisible() || captionView.editText.isPopupShowing())
         );
+    }
+
+    // AlfaGram: «Matnni ajratish» — ekrandagi rasm (video emas), Play xizmatlari bor, nusxa olish taqiqlanmagan bo'lsa
+    private boolean alfaCanScanText() {
+        if (isCurrentVideo || parentActivity == null || !org.telegram.ui.Components.AlfaTextScan.isAvailable()) {
+            return false;
+        }
+        if (centerImage.getBitmap() == null) {
+            return false;
+        }
+        final MessageObject mo = currentMessageObject;
+        if (mo != null) {
+            if (mo.isVideo() || mo.isGif() || mo.isSecretMedia()) return false;
+            if (MessagesController.getInstance(currentAccount).isPeerNoForwards(mo.getDialogId()) || (mo.messageOwner != null && MessageObject.isNoforwards(mo.messageOwner)) || mo.hasRevealedExtendedMedia()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void alfaScanText() {
+        if (!alfaCanScanText()) {
+            return;
+        }
+        String path = null;
+        final MessageObject mo = currentMessageObject;
+        if (mo != null && mo.messageOwner != null) {
+            if (!TextUtils.isEmpty(mo.messageOwner.attachPath) && new File(mo.messageOwner.attachPath).exists()) {
+                path = mo.messageOwner.attachPath;
+            } else {
+                final File f = FileLoader.getInstance(currentAccount).getPathToMessage(mo.messageOwner, true);
+                if (f != null && f.exists()) {
+                    path = f.getAbsolutePath();
+                }
+            }
+        }
+        org.telegram.ui.Components.AlfaTextScan.scan(parentActivity, resourcesProvider, currentAccount, path, centerImage.getBitmap(), null, null);
     }
 
     private void showShareAlert(ArrayList<MessageObject> messages) {
