@@ -109,7 +109,7 @@ public class AlfaSettingsActivity extends BaseFragment {
             case "hideStories": return "Chatlar ro'yxati tepasidagi story qatori yashiriladi";
             case "hideMuted": return "Ovozi o'chirilgan chatlar ro'yxatda ko'rinmaydi";
             case "compactChats": return "Mavzuda 3 qatorli ro'yxat tanlangan bo'lsa ham, 2 qatorli ko'rinadi";
-            case "hideNewsTab": return "Pastdagi «Yangiliklar» tabi o'rnida «Kontaktlar» chiqadi";
+            case "hideNewsTab": return "Sukut bo'yicha yoqiq: pastda «Kontaktlar» turadi. O'chirsangiz, «Yangiliklar» tabi qaytadi";
             case "openLastChat": return "Ilova ochilganda oxirgi chat ochiladi";
             case "rememberFolder": return "Ilova qayta ochilganda oxirgi jild ochiladi, «Orqaga» jildni almashtirmaydi";
             case "unrestrictedSave": return "Saqlash yopilgan chatlardan ham saqlash";

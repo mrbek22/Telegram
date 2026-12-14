@@ -95,7 +95,8 @@ public class AlfaFeatures {
     /** Barcha video-notelar avtomatik saqlash. */
     public static boolean autoSaveVideoNotes = false;
     /** Pastki paneldagi «Yangiliklar» (News) tabi yashirin — o'rnida yana «Kontaktlar». */
-    public static boolean hideNewsTab = false;
+    /** AlfaGram: «Yangiliklar» tabi sukut bo'yicha yashirin (ko'pchilikka yoqmadi, 2026-12-14); Sozlamalar → AlfaGram'dan yoqiladi. */
+    public static boolean hideNewsTab = true;
 
     // ── Reklama ────────────────────────────────────
     public static boolean blockTelegramAds = true;
@@ -231,6 +232,10 @@ public class AlfaFeatures {
                 // AlfaGram: anonim story sukut yoqiq — avval o'chiq bo'lgan userlarga bir marta yoqiladi (iOS 44-band)
                 if (!p.getBoolean("alfaStealthDefaultV1", false)) {
                     p.edit().putBoolean("alfaStealthDefaultV1", true).putBoolean("stealthStories", true).apply();
+                }
+                // AlfaGram: «Yangiliklar» tabi hammada bir marta yashiriladi (eski userlarda ham); keyin user o'zi qaytara oladi
+                if (!p.getBoolean("alfaNewsHiddenDefaultV1", false)) {
+                    p.edit().putBoolean("alfaNewsHiddenDefaultV1", true).putBoolean("hideNewsTab", true).apply();
                 }
                 for (String k : KEYS) {
                     try {
