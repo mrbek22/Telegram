@@ -1292,7 +1292,7 @@ public class StoryEntry {
                 info.muted = muted;
                 info.estimatedSize = (long) (params[0][AnimatedFileInfo.PARAM_NUM_AUDIO_FRAME_SIZE] + params[0][AnimatedFileInfo.PARAM_NUM_DURATION] / 1000.0f * encoderBitrate / 8);
                 // AlfaGram: file null bo'lishi mumkin (74109 HONOR NPE) — videoPath'dan o'lchaymiz
-                final long alfaFileLen = file != null ? file.length() : new File(videoPath).length();
+                final long alfaFileLen = file != null ? file.length() : (videoPath != null ? new File(videoPath).length() : 0);
                 info.estimatedSize = Math.max(alfaFileLen, info.estimatedSize);
                 info.filterState = filterState;
                 info.blurPath = paintBlurFile == null ? null : paintBlurFile.getPath();

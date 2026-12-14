@@ -359,9 +359,17 @@ public class AlfaFeatures {
                     AndroidUtilities.runOnUIThread(() -> LiteMode.alfaOnAnimationsToggled(value));
                     break;
                 case "hideNewsTab":
-                    // pastki panel tablari qayta hisoblanadi (MainTabsActivity.checkOptionalTabs)
+                    // pastki panel tablari qayta hisoblanadi (MainTabsActivity.checkOptionalTabs);
+                    // «Yangiliklar»dagi kanallar chatlar ro'yxatiga qaytadi / ketadi — ro'yxat qayta saralanadi
                     AndroidUtilities.runOnUIThread(() -> {
                         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                            if (!UserConfig.getInstance(a).isClientActivated()) continue;
+                            try {
+                                MessagesController.getInstance(a).sortDialogs(null);
+                                NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.dialogsNeedReload, true);
+                            } catch (Throwable t) {
+                                FileLog.e(t);
+                            }
                             NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.callTabsVisibleToggled);
                         }
                     });
