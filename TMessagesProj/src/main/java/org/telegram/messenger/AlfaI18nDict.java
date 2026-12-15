@@ -2305,9 +2305,9 @@ final class AlfaI18nDict {
         t("Sozlamani ochish",
                 "Открыть настройки",
                 "Open settings");
-        t("«Doim onlayn» faqat telefon AlfaGram'ni fonda to'xtatmasa ishlaydi. Avval ruxsat bering, qaytganingizda funksiya o'zi yoqiladi.\n\nOchilgan oynada: «Batareya tejash» (Battery saver) → «Cheklovlarsiz» (No restrictions). «Avtomatik ishga tushirish»ni ham yoqing.",
-                "«Всегда в сети» работает, только если телефон не останавливает AlfaGram в фоне. Дайте разрешение — когда вернётесь, функция включится сама.\n\nВ открывшемся окне: «Контроль активности» (Battery saver) → «Нет ограничений». Также включите «Автозапуск».",
-                "Always online only works if the phone doesn't stop AlfaGram in the background. Allow it, and the feature turns on by itself when you come back.\n\nIn the window that opens: Battery saver → No restrictions. Also turn on Autostart.");
+        t("«Doim onlayn» faqat telefon AlfaGram'ni fonda to'xtatmasa ishlaydi. Avval ruxsat bering, qaytganingizda funksiya o'zi yoqiladi.\n\nOchilgan oynada: «Batareya» → «Cheksiz» (No restrictions) ni tanlang, keyin ortga qayting.",
+                "«Всегда в сети» работает, только если телефон не останавливает AlfaGram в фоне. Дайте разрешение — когда вернётесь, функция включится сама.\n\nВ открывшемся окне: «Батарея» → «Нет ограничений», затем вернитесь назад.",
+                "Always online only works if the phone doesn't stop AlfaGram in the background. Allow it, and the feature turns on by itself when you come back.\n\nIn the window that opens: Battery → No restrictions, then come back.");
         t("«Doim onlayn» faqat telefon AlfaGram'ni fonda to'xtatmasa ishlaydi. Avval ruxsat bering, qaytganingizda funksiya o'zi yoqiladi.\n\nOchilgan oynada: Batareya → «Cheklovlarsiz» (yoki «Optimallashtirmaslik»).",
                 "«Всегда в сети» работает, только если телефон не останавливает AlfaGram в фоне. Дайте разрешение — когда вернётесь, функция включится сама.\n\nВ открывшемся окне: Батарея → «Без ограничений» (или «Не оптимизировать»).",
                 "Always online only works if the phone doesn't stop AlfaGram in the background. Allow it, and the feature turns on by itself when you come back.\n\nIn the window that opens: Battery → Unrestricted (or Don't optimize).");

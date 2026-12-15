@@ -581,7 +581,7 @@ public class AlfaSettingsActivity extends BaseFragment {
         final boolean xiaomi = "xiaomi".equalsIgnoreCase(android.os.Build.MANUFACTURER) || "redmi".equalsIgnoreCase(android.os.Build.BRAND) || "poco".equalsIgnoreCase(android.os.Build.BRAND);
         String msg = "«Doim onlayn» faqat telefon AlfaGram'ni fonda to'xtatmasa ishlaydi. Avval ruxsat bering, qaytganingizda funksiya o'zi yoqiladi.\n\n"
                 + (xiaomi
-                ? "Ochilgan oynada: «Batareya tejash» (Battery saver) → «Cheklovlarsiz» (No restrictions). «Avtomatik ishga tushirish»ni ham yoqing."
+                ? "Ochilgan oynada: «Batareya» → «Cheksiz» (No restrictions) ni tanlang, keyin ortga qayting."
                 : "Ochilgan oynada: Batareya → «Cheklovlarsiz» (yoki «Optimallashtirmaslik»).");
         org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
         b.setTitle(org.telegram.messenger.AlfaCyrillic.ui("Avval ruxsat bering"));
