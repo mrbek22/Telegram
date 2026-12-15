@@ -722,7 +722,7 @@ public class UndoView extends FrameLayout implements Theme.Colorable {
                     name = UserObject.getFirstName(user);
                 } else {
                     TLRPC.Chat chat = (TLRPC.Chat) infoObject;
-                    name = chat.title;
+                    name = chat != null ? chat.title : ""; // AlfaGram crash (74109 Samsung A15): chat hali yuklanmagan
                 }
                 infoText = AndroidUtilities.replaceTags(LocaleController.formatString("VoipGroupUserCantNowSpeak", R.string.VoipGroupUserCantNowSpeak, name));
                 subInfoText = null;

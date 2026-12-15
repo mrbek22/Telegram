@@ -1258,7 +1258,7 @@ public class EmojiView extends FrameLayout implements
                         downY = ev.getRawY();
                         dragListener.onDragStart();
                         if (startedScroll) {
-                            pager.endFakeDrag();
+                            if (pager.isFakeDragging()) pager.endFakeDrag(); // AlfaGram crash (74109 S21): fake drag boshlanmagan
                             startedScroll = false;
                         }
                         return true;
@@ -1296,7 +1296,7 @@ public class EmojiView extends FrameLayout implements
                         downY = ev.getRawY();
                         dragListener.onDragStart();
                         if (startedScroll) {
-                            pager.endFakeDrag();
+                            if (pager.isFakeDragging()) pager.endFakeDrag(); // AlfaGram crash (74109 S21): fake drag boshlanmagan
                             startedScroll = false;
                         }
                     }
@@ -1337,7 +1337,7 @@ public class EmojiView extends FrameLayout implements
                     }
                 } else if (startedScroll && lastX - ev.getX() > 0) {
                     if (pager.isFakeDragging()) {
-                        pager.endFakeDrag();
+                        if (pager.isFakeDragging()) pager.endFakeDrag(); // AlfaGram crash (74109 S21): fake drag boshlanmagan
                         startedScroll = false;
                     }
                 }
@@ -1349,7 +1349,7 @@ public class EmojiView extends FrameLayout implements
                     lastTranslateX = newTranslationX;
                 } catch (Exception e) {
                     try {
-                        pager.endFakeDrag();
+                        if (pager.isFakeDragging()) pager.endFakeDrag(); // AlfaGram crash (74109 S21): fake drag boshlanmagan
                     } catch (Exception ignore) {
 
                     }
@@ -1362,7 +1362,7 @@ public class EmojiView extends FrameLayout implements
                 first = true;
                 draggingVertically = draggingHorizontally = false;
                 if (startedScroll) {
-                    pager.endFakeDrag();
+                    if (pager.isFakeDragging()) pager.endFakeDrag(); // AlfaGram crash (74109 S21): fake drag boshlanmagan
                     startedScroll = false;
                 }
             }

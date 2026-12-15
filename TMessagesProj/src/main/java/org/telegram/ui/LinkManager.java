@@ -1390,6 +1390,11 @@ public class LinkManager {
         init();
         final TLRPC.User[] manager = new TLRPC.User[] { null /* MessagesController.getInstance(currentAccount).getUser(managerUsername) */ };
         final Runnable open = () -> {
+            // AlfaGram crash (74109 Xiaomi): nom aniqlanguncha ekran yopilgan bo'lishi mumkin — context null
+            if (fragment.getContext() == null || fragment.getParentActivity() == null) {
+                done();
+                return;
+            }
             CreateBotAlert.show(fragment.getContext(), currentAccount, manager[0], peer_type, true, newBot -> {
                 done();
                 if (newBot == null) {

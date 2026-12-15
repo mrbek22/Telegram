@@ -3929,6 +3929,10 @@ public class AndroidUtilities {
         }
         wholeString = wholeString.trim();
         String lower = " " + wholeString.toLowerCase();
+        if (lower.length() != wholeString.length() + 1) {
+            // AlfaGram crash (74109 Samsung A32): kichik harfga o'tkazganda uzunlik o'zgaradi (masalan «İ») — indekslar mos kelmaydi
+            return wholeString;
+        }
 
         int index;
         int lastIndex = 0;

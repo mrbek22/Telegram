@@ -7025,13 +7025,21 @@ public class ChatActivity extends BaseFragment implements
                         if (child.getTop() - dy > padding) {
                             dyLocal = (int) (child.getTop() - padding);
                         }
-                        scrolled = super.scrollVerticallyBy(dyLocal, recycler, state);
+                        try {
+                            scrolled = super.scrollVerticallyBy(dyLocal, recycler, state);
+                        } catch (NullPointerException e) {
+                            FileLog.e(e); // AlfaGram crash (74109 TECNO): RecyclerView ichki holati buzilgan — bu kadrda aylantirmaymiz
+                        }
                         foundTopView = true;
                         break;
                     }
                 }
                 if (!foundTopView) {
-                    scrolled = super.scrollVerticallyBy(dy, recycler, state);
+                    try {
+                        scrolled = super.scrollVerticallyBy(dy, recycler, state);
+                    } catch (NullPointerException e) {
+                        FileLog.e(e);
+                    }
                 }
                 final boolean allowPullingDownScroll = !isInPollAddOptionMode() && !hasSelectedMessages();
                 if (allowPullingDownScroll && dy > 0 && scrolled == 0 && (ChatObject.isChannel(currentChat) && !currentChat.megagroup || isTopic && !UserObject.isBotForum(currentUser)) && chatMode != MODE_SAVED && chatMode != MODE_WELCOME_MESSAGES && chatMode != MODE_SCHEDULED && chatListView.getScrollState() == RecyclerView.SCROLL_STATE_DRAGGING && !chatListView.isFastScrollAnimationRunning() && !chatListView.isMultiselect() && !isReport()) {

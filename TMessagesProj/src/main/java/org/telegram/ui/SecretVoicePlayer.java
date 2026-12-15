@@ -780,6 +780,15 @@ public class SecretVoicePlayer extends Dialog {
         super.onBackPressed();
     }
 
+    // AlfaGram crash (74109 Samsung A15): animatsiya tugaganda oyna allaqachon olib tashlangan bo'lishi mumkin
+    private void alfaSuperDismiss() {
+        try {
+            super.dismiss();
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+        }
+    }
+
     @Override
     public void dismiss() {
         if (dismissing) return;
@@ -803,7 +812,7 @@ public class SecretVoicePlayer extends Dialog {
         setupTranslation();
         animateOpenTo(open = false, () -> {
             if (thanosEffect == null) {
-                AndroidUtilities.runOnUIThread(super::dismiss);
+                AndroidUtilities.runOnUIThread(this::alfaSuperDismiss);
                 if (cell != null) {
                     cell.setVisibility(View.VISIBLE);
                     cell.invalidate();
@@ -830,7 +839,7 @@ public class SecretVoicePlayer extends Dialog {
 //            myCell.setOverrideInvalidate(() -> {});
             thanosEffect = new ThanosEffect(context, null);
             windowView.addView(thanosEffect, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
-            thanosEffect.animate(myCell, 1.5f, super::dismiss);
+            thanosEffect.animate(myCell, 1.5f, this::alfaSuperDismiss);
 
             WindowManager.LayoutParams params = getWindow().getAttributes();
             params.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
