@@ -39,14 +39,22 @@ public class AlfaCardStatsSheet extends BottomSheet {
     private final BaseFragment fragment;
 
     public static void show(BaseFragment fragment, String channel) {
-        if (fragment == null || fragment.getParentActivity() == null) return;
-        new AlfaCardStatsSheet(fragment, channel).show();
+        show(fragment, channel, -1);
     }
 
-    private AlfaCardStatsSheet(BaseFragment fragment, String channel) {
+    /** accent — sahifa rangi (-1: kartochkadan yoki standart). */
+    public static void show(BaseFragment fragment, String channel, int accent) {
+        if (fragment == null || fragment.getParentActivity() == null) return;
+        new AlfaCardStatsSheet(fragment, channel, accent).show();
+    }
+
+    private final int accentHint;
+
+    private AlfaCardStatsSheet(BaseFragment fragment, String channel, int accentHint) {
         super(fragment.getParentActivity(), false, fragment.getResourceProvider());
         this.fragment = fragment;
         this.channel = channel;
+        this.accentHint = accentHint;
         this.rp = fragment.getResourceProvider();
         fixNavigationBar(Theme.getColor(Theme.key_dialogBackground, rp));
         Context a = fragment.getParentActivity();
@@ -81,7 +89,8 @@ public class AlfaCardStatsSheet extends BottomSheet {
     private void bind(Context a, AlfaCard.Stats s) {
         int accent = AlfaCardStyle.themeColor(0);
         AlfaCard.Card own = channel == null ? AlfaCard.ownCard(fragment.getCurrentAccount()) : AlfaCard.cachedChannel(channel);
-        if (own != null) accent = AlfaCardStyle.themeColor(own.theme);
+        if (accentHint != -1) accent = accentHint;
+        else if (own != null) accent = AlfaCardStyle.themeColor(own.theme);
 
         LinearLayout tiles = new LinearLayout(a);
         tiles.setOrientation(LinearLayout.HORIZONTAL);
@@ -97,20 +106,26 @@ public class AlfaCardStatsSheet extends BottomSheet {
         box.addView(text(a, AlfaCyrillic.ui("Kunlik ko'rishlar (oxirgi 14 kun); quyuqroq qismi — havola bosishlar"), 12, false),
                 LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 2, 6, 0, 0));
 
-        AlfaCard.Card card = own;
-        if (card != null && !card.links.isEmpty()) {
+        if (!s.linkClicks.isEmpty()) {
             box.addView(text(a, AlfaCyrillic.ui("Havolalar (30 kun)"), 15, true), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 20, 0, 6));
-            for (AlfaCard.Link l : card.links) {
-                Integer n = s.linkClicks.get(l.url);
+            for (java.util.Map.Entry<String, Integer> e : s.linkClicks.entrySet()) {
+                String url = e.getKey();
+                String title = null;
+                if (own != null) {
+                    for (AlfaCard.Link l : own.links) {
+                        if (url.equals(l.url) && !TextUtils.isEmpty(l.title)) title = l.title;
+                    }
+                }
                 LinearLayout r = new LinearLayout(a);
                 r.setOrientation(LinearLayout.HORIZONTAL);
                 r.setGravity(Gravity.CENTER_VERTICAL);
-                TextView name = text(a, !TextUtils.isEmpty(l.title) ? l.title : AlfaCard.kindName(AlfaCardStyle.kindOf(l.url)) + " · " + l.url.replaceFirst("^https?://(www\\.)?", ""), 14, false);
+                String shortUrl = url.replaceFirst("^https?://(www\\.)?", "");
+                TextView name = text(a, title != null ? title + " · " + shortUrl : AlfaCard.kindName(AlfaCardStyle.kindOf(url)) + " · " + shortUrl, 14, false);
                 name.setSingleLine(true);
                 name.setEllipsize(TextUtils.TruncateAt.END);
                 name.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, rp));
                 r.addView(name, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
-                TextView count = text(a, String.valueOf(n == null ? 0 : n), 14, true);
+                TextView count = text(a, String.valueOf(e.getValue() == null ? 0 : e.getValue()), 14, true);
                 count.setTextColor(accent);
                 r.addView(count, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 12, 0, 0, 0));
                 box.addView(r, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36));

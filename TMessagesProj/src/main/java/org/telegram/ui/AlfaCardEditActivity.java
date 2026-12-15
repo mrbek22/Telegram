@@ -83,6 +83,7 @@ public class AlfaCardEditActivity extends BaseFragment {
     private String initialState = "";
     private boolean loaded;
     private boolean saving;
+    private boolean verifying;
     private final Runnable previewUpdater = this::updatePreview;
 
     public AlfaCardEditActivity() {
@@ -164,8 +165,11 @@ public class AlfaCardEditActivity extends BaseFragment {
         b.setRoundRadius(12);
         b.setText(AlfaCyrillic.ui("Tasdiqlash"), false);
         b.setOnClickListener(v -> {
+            if (verifying) return;
+            verifying = true;
             b.setLoading(true);
             AlfaCard.verifyChannel(currentAccount, chat, (card, error) -> {
+                verifying = false;
                 if (isFinishing() || getParentActivity() == null) return;
                 b.setLoading(false);
                 if (card == null) {
@@ -283,7 +287,7 @@ public class AlfaCardEditActivity extends BaseFragment {
         statsLine.setPadding(dp(21), dp(8), dp(21), dp(12));
         statsLine.setBackground(Theme.getSelectorDrawable(false));
         statsLine.setVisibility(View.GONE);
-        statsLine.setOnClickListener(v -> AlfaCardStatsSheet.show(this, channel));
+        statsLine.setOnClickListener(v -> AlfaCardStatsSheet.show(this, channel, AlfaCardStyle.themeColor(theme)));
         pv.addView(statsLine, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         AlfaCard.stats(currentAccount, channel, (s, error) -> {
             if (s == null || isFinishing()) return;
@@ -403,10 +407,6 @@ public class AlfaCardEditActivity extends BaseFragment {
         t.setText(label);
         c.addView(t, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 6, 0, 0, 0));
         c.setOnClickListener(v -> {
-            if (rows.size() >= AlfaCard.MAX_LINKS) {
-                BulletinFactory.of(this).createErrorBulletin(AlfaCyrillic.ui("Ko'pi bilan 8 ta havola")).show();
-                return;
-            }
             // bo'sh qator bo'lsa — o'shani to'ldiramiz
             LinkRow target = null;
             for (LinkRow r : rows) {
@@ -414,6 +414,10 @@ public class AlfaCardEditActivity extends BaseFragment {
                     target = r;
                     break;
                 }
+            }
+            if (target == null && rows.size() >= AlfaCard.MAX_LINKS) {
+                BulletinFactory.of(this).createErrorBulletin(AlfaCyrillic.ui("Ko'pi bilan 8 ta havola")).show();
+                return;
             }
             if (target == null) target = addLinkRow(context, "", "", false);
             if (target == null) return;
@@ -500,14 +504,22 @@ public class AlfaCardEditActivity extends BaseFragment {
         return r;
     }
 
-    /** ≡ dan ushlab yuqori/pastga surish: qo'shni qator yarmidan o'tganda joy almashadi. */
+    /**
+     * ≡ dan ushlab yuqori/pastga surish. Surish paytida qatorlar faqat siljitib ko'rsatiladi (removeView touch'ni
+     * bekor qilib yuboradi), haqiqiy tartib barmoq qo'yib yuborilganda o'zgaradi.
+     */
     @SuppressLint("ClickableViewAccessibility")
     private void attachDrag(View handle, LinkRow r) {
         final float[] last = new float[1];
+        final int[] target = new int[1];
         handle.setOnTouchListener((v, e) -> {
+            int from = rows.indexOf(r);
+            if (from < 0) return false;
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     last[0] = e.getRawY();
+                    target[0] = from;
+                    r.view.animate().cancel();
                     r.view.setTranslationY(0);
                     r.view.setElevation(dp(6));
                     ThemeBind.backgroundColor(r.view, Theme.key_windowBackgroundWhite);
@@ -516,40 +528,56 @@ public class AlfaCardEditActivity extends BaseFragment {
                 case MotionEvent.ACTION_MOVE: {
                     float ty = r.view.getTranslationY() + (e.getRawY() - last[0]);
                     last[0] = e.getRawY();
-                    int idx = rows.indexOf(r);
-                    if (ty > 0 && idx < rows.size() - 1) {
-                        View next = rows.get(idx + 1).view;
-                        if (ty > next.getHeight() / 2f) {
-                            move(r, idx + 1);
-                            ty -= next.getHeight();
-                        }
-                    } else if (ty < 0 && idx > 0) {
-                        View prev = rows.get(idx - 1).view;
-                        if (-ty > prev.getHeight() / 2f) {
-                            move(r, idx - 1);
-                            ty += prev.getHeight();
+                    View first = rows.get(0).view, lastRow = rows.get(rows.size() - 1).view;
+                    ty = Math.max(first.getTop() - r.view.getTop(), Math.min(lastRow.getTop() - r.view.getTop(), ty));
+                    r.view.setTranslationY(ty);
+                    float center = r.view.getTop() + ty + r.view.getHeight() / 2f;
+                    int to = from;
+                    for (int i = 0; i < rows.size(); i++) {
+                        View o = rows.get(i).view;
+                        if (center >= o.getTop() && center < o.getBottom() + dp(8)) {
+                            to = i;
+                            break;
                         }
                     }
-                    r.view.setTranslationY(ty);
+                    target[0] = to;
+                    float shift = r.view.getHeight() + dp(8);
+                    for (int i = 0; i < rows.size(); i++) {
+                        if (i == from) continue;
+                        float want = 0;
+                        if (from < to && i > from && i <= to) want = -shift;
+                        else if (to < from && i >= to && i < from) want = shift;
+                        View o = rows.get(i).view;
+                        if (o.getTranslationY() != want) o.animate().translationY(want).setDuration(120).start();
+                    }
                     return true;
                 }
                 case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    r.view.animate().translationY(0).setDuration(150).start();
-                    r.view.setElevation(0);
+                case MotionEvent.ACTION_CANCEL: {
                     if (scroll != null) scroll.requestDisallowInterceptTouchEvent(false);
-                    schedulePreview();
+                    final int to = target[0];
+                    // tartibni touch tugagandan keyin o'zgartiramiz
+                    AndroidUtilities.runOnUIThread(() -> {
+                        for (LinkRow o : rows) {
+                            o.view.animate().cancel();
+                            o.view.setTranslationY(0);
+                        }
+                        r.view.setElevation(0);
+                        r.view.setBackground(null);
+                        int cur = rows.indexOf(r);
+                        if (cur >= 0 && to != cur && to >= 0 && to < rows.size()) {
+                            rows.remove(r);
+                            rows.add(to, r);
+                            linksBox.removeView(r.view);
+                            linksBox.addView(r.view, to);
+                        }
+                        schedulePreview();
+                    });
                     return true;
+                }
             }
             return false;
         });
-    }
-
-    private void move(LinkRow r, int to) {
-        rows.remove(r);
-        rows.add(to, r);
-        linksBox.removeView(r.view);
-        linksBox.addView(r.view, to);
     }
 
     private TextWatcher watcher(LinkRow r) {

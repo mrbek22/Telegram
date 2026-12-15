@@ -253,6 +253,10 @@ public class AlfaCard {
      * Egasi nomidan so'rov: token yo'q yoki eskirgan (401) bo'lsa jimgina qayta tasdiqlab, bir marta takrorlaydi.
      * cb UI oqimida; r == null bo'lsa error — foydalanuvchiga ko'rsatiladigan matn.
      */
+    public static boolean hasToken(int account) {
+        return !TextUtils.isEmpty(prefs(account).getString(tokenKey(account), null));
+    }
+
     private static void authed(int account, String method, String url, JSONObject body, Authed cb, boolean retry) {
         final String token = prefs(account).getString(tokenKey(account), null);
         if (TextUtils.isEmpty(token)) {
@@ -409,9 +413,13 @@ public class AlfaCard {
         }, true);
     }
 
+    private static final HashSet<Long> verifying = new HashSet<>();
+    private static final String PENDING = "chanpend_";
+
     /**
      * Kanal egaligini tasdiqlash: server bergan kodni kanal tavsifiga vaqtincha qo'shadi, server t.me sahifasidan
-     * tekshiradi, keyin tavsif darhol asl holiga qaytariladi. Faqat «Kanal ma'lumotlarini o'zgartirish» huquqi borlarga.
+     * tekshiradi, keyin kod tavsifdan olib tashlanadi. Kod qo'shilgani prefs'da saqlanadi — ilova o'chib qolsa ham
+     * keyingi ochilishda tozalanadi. Faqat «Kanal ma'lumotlarini o'zgartirish» huquqi borlarga.
      */
     public static void verifyChannel(int account, TLRPC.Chat chat, Result<Card> cb) {
         final String u = ChatObject.getPublicUsername(chat);
@@ -419,69 +427,65 @@ public class AlfaCard {
             cb.done(null, AlfaCyrillic.ui("Buning uchun kanalni tahrirlash huquqi kerak"));
             return;
         }
+        if (!verifying.add(chat.id)) {
+            cb.done(null, AlfaCyrillic.ui("Tasdiqlash davom etmoqda, biroz kuting"));
+            return;
+        }
+        final Result<Card> done = (c, e) -> {
+            verifying.remove(chat.id);
+            cb.done(c, e);
+        };
         final String k = u.toLowerCase(Locale.US);
         JSONObject body;
         try {
             body = new JSONObject().put("u", k);
         } catch (Throwable t) {
-            cb.done(null, AlfaCyrillic.ui("Tasdiqlab bo'lmadi"));
+            done.done(null, AlfaCyrillic.ui("Tasdiqlab bo'lmadi"));
             return;
         }
-        authed(account, "POST", API + "/channel/challenge", body, (r, error) -> {
+        // avvalgi urinishdan qolgan kod bo'lsa, avval tozalaymiz
+        cleanupPending(account, chat, () -> authed(account, "POST", API + "/channel/challenge", body, (r, error) -> {
             if (r == null) {
-                cb.done(null, error);
+                done.done(null, error);
                 return;
             }
             final String code = r.code == 200 && r.json != null ? r.json.optString("code", "") : "";
             if (TextUtils.isEmpty(code)) {
-                cb.done(null, errorText(r));
+                done.done(null, errorText(r));
                 return;
             }
-            final MessagesController mc = MessagesController.getInstance(account);
-            TLRPC.ChatFull full = mc.getChatFull(chat.id);
-            if (full != null) {
-                withAbout(account, chat, full.about, code, body, cb);
-            } else {
-                TLRPC.TL_channels_getFullChannel req = new TLRPC.TL_channels_getFullChannel();
-                req.channel = mc.getInputChannel(chat.id);
-                ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
-                    if (res instanceof TLRPC.TL_messages_chatFull && ((TLRPC.TL_messages_chatFull) res).full_chat != null) {
-                        withAbout(account, chat, ((TLRPC.TL_messages_chatFull) res).full_chat.about, code, body, cb);
-                    } else {
-                        cb.done(null, AlfaCyrillic.ui("Kanal ma'lumotini olib bo'lmadi"));
+            // har doim yangi (serverdan) tavsif — keshdagi eski matn ustidan yozmaslik uchun
+            fetchAbout(account, chat, about -> {
+                if (about == null) {
+                    done.done(null, AlfaCyrillic.ui("Kanal ma'lumotini olib bo'lmadi"));
+                    return;
+                }
+                String temp = about.isEmpty() ? code : about + "\n" + code;
+                if (temp.length() > 255) temp = code;   // tavsif chegarasi
+                prefs(account).edit().putString(PENDING + chat.id, code + "\u0001" + about).apply();
+                editAbout(account, chat, temp, ok -> {
+                    if (!ok) {
+                        prefs(account).edit().remove(PENDING + chat.id).apply();
+                        done.done(null, AlfaCyrillic.ui("Kanal tavsifini o'zgartirib bo'lmadi"));
+                        return;
                     }
-                }));
-            }
-        }, true);
+                    // t.me sahifasi yangilanishiga vaqt kerak bo'lishi mumkin — bir necha marta tekshiramiz
+                    tryVerify(account, chat, body, done, 0);
+                });
+            });
+        }, true));
     }
 
-    private static void withAbout(int account, TLRPC.Chat chat, String about, String code, JSONObject body, Result<Card> cb) {
-        final String original = about == null ? "" : about;
-        String temp = original.isEmpty() ? code : original + "\n" + code;
-        if (temp.length() > 255) temp = code;   // tavsif chegarasi
-        editAbout(account, chat, temp, ok -> {
-            if (!ok) {
-                cb.done(null, AlfaCyrillic.ui("Kanal tavsifini o'zgartirib bo'lmadi"));
-                return;
-            }
-            // t.me sahifasi yangilanishiga vaqt kerak bo'lishi mumkin — bir necha marta tekshiramiz
-            tryVerify(account, chat, original, body, cb, 0);
-        });
-    }
-
-    private static void tryVerify(int account, TLRPC.Chat chat, String original, JSONObject body, Result<Card> cb, int attempt) {
+    private static void tryVerify(int account, TLRPC.Chat chat, JSONObject body, Result<Card> cb, int attempt) {
         AndroidUtilities.runOnUIThread(() -> authed(account, "POST", API + "/channel/verify", body, (r, error) -> {
             boolean ok = r != null && r.code == 200 && r.json != null && r.json.optBoolean("ok");
             String code = r != null && r.json != null ? r.json.optString("error", "") : "";
             if (!ok && attempt < 4 && ("code_not_found".equals(code) || "fetch_failed".equals(code))) {
-                tryVerify(account, chat, original, body, cb, attempt + 1);
+                tryVerify(account, chat, body, cb, attempt + 1);
                 return;
             }
-            // natijadan qat'i nazar tavsif asl holiga qaytadi
-            editAbout(account, chat, original, ok2 -> {
-                TLRPC.ChatFull full = MessagesController.getInstance(account).getChatFull(chat.id);
-                if (ok2 && full != null) full.about = original;
-            });
+            // natijadan qat'i nazar kod tavsifdan olib tashlanadi
+            cleanupPending(account, chat, null);
             if (r == null) {
                 cb.done(null, error);
             } else if (ok) {
@@ -491,6 +495,84 @@ public class AlfaCard {
                 cb.done(null, errorText(r));
             }
         }, true), attempt == 0 ? 2000 : 3500);
+    }
+
+    /** Ilova ochilganda: o'chib qolgan urinishlardan qolgan kodlarni kanal tavsiflaridan tozalaydi. */
+    private static void cleanupAllPending(int account) {
+        MessagesController mc = MessagesController.getInstance(account);
+        for (String key : new ArrayList<>(prefs(account).getAll().keySet())) {
+            if (!key.startsWith(PENDING)) continue;
+            try {
+                TLRPC.Chat c = mc.getChat(Long.parseLong(key.substring(PENDING.length())));
+                if (c != null) cleanupPending(account, c, null);
+            } catch (Throwable ignore) {
+            }
+        }
+    }
+
+    /** Saqlangan kod bo'lsa, uni hozirgi tavsifdan olib tashlaydi (3 marta urinadi). then — har holda chaqiriladi. */
+    private static void cleanupPending(int account, TLRPC.Chat chat, Runnable then) {
+        String v = prefs(account).getString(PENDING + chat.id, null);
+        if (v == null) {
+            if (then != null) then.run();
+            return;
+        }
+        int sep = v.indexOf('\u0001');
+        final String code = sep < 0 ? v : v.substring(0, sep);
+        final String original = sep < 0 ? "" : v.substring(sep + 1);
+        restoreAbout(account, chat, code, original, 0, then);
+    }
+
+    private static void restoreAbout(int account, TLRPC.Chat chat, String code, String original, int attempt, Runnable then) {
+        fetchAbout(account, chat, current -> {
+            if (current == null) {
+                retryRestore(account, chat, code, original, attempt, then);
+                return;
+            }
+            String clean;
+            if (current.equals(code)) {
+                clean = original;    // tavsif uzun bo'lgani uchun butunlay kod bilan almashtirilgan edi
+            } else {
+                clean = current.replace("\n" + code, "").replace(code, "");
+            }
+            if (clean.equals(current)) {
+                prefs(account).edit().remove(PENDING + chat.id).apply();
+                if (then != null) then.run();
+                return;
+            }
+            editAbout(account, chat, clean, ok -> {
+                if (ok) {
+                    prefs(account).edit().remove(PENDING + chat.id).apply();
+                    TLRPC.ChatFull full = MessagesController.getInstance(account).getChatFull(chat.id);
+                    if (full != null) full.about = clean;
+                    if (then != null) then.run();
+                } else {
+                    retryRestore(account, chat, code, original, attempt, then);
+                }
+            });
+        });
+    }
+
+    private static void retryRestore(int account, TLRPC.Chat chat, String code, String original, int attempt, Runnable then) {
+        if (attempt < 2) {
+            AndroidUtilities.runOnUIThread(() -> restoreAbout(account, chat, code, original, attempt + 1, then), 3000);
+        } else if (then != null) {
+            then.run();   // keyingi ochilishda yana urinamiz (kod prefs'da qoladi)
+        }
+    }
+
+    private static void fetchAbout(int account, TLRPC.Chat chat, Utilities.Callback<String> cb) {
+        MessagesController mc = MessagesController.getInstance(account);
+        TLRPC.TL_channels_getFullChannel req = new TLRPC.TL_channels_getFullChannel();
+        req.channel = mc.getInputChannel(chat.id);
+        ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+            if (res instanceof TLRPC.TL_messages_chatFull && ((TLRPC.TL_messages_chatFull) res).full_chat != null) {
+                String a = ((TLRPC.TL_messages_chatFull) res).full_chat.about;
+                cb.run(a == null ? "" : a);
+            } else {
+                cb.run(null);
+            }
+        }));
     }
 
     private static void editAbout(int account, TLRPC.Chat chat, String about, Utilities.Callback<Boolean> done) {
@@ -507,7 +589,7 @@ public class AlfaCard {
         public int weekViews, weekClicks, totalViews, totalClicks;
         public final ArrayList<int[]> days = new ArrayList<>();      // {views, clicks}, eskidan yangiga (30 kun)
         public final ArrayList<String> dayNames = new ArrayList<>();
-        public final HashMap<String, Integer> linkClicks = new HashMap<>();
+        public final java.util.LinkedHashMap<String, Integer> linkClicks = new java.util.LinkedHashMap<>();   // kartochkadagi tartibda
     }
 
     /** Egasi uchun ko'rishlar statistikasi (channel != null — kanal sahifasi). */
@@ -592,6 +674,7 @@ public class AlfaCard {
      */
     public static void maybeRefresh(int account) {
         if (!UserConfig.getInstance(account).isClientActivated() || !refreshed.add(account)) return;
+        AndroidUtilities.runOnUIThread(() -> cleanupAllPending(account), 8000);
         SharedPreferences p = prefs(account);
         String key = tokenKey(account);
         if (TextUtils.isEmpty(p.getString(key, null))) return;

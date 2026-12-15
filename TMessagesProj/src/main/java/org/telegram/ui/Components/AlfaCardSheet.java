@@ -69,6 +69,7 @@ public class AlfaCardSheet extends BottomSheet {
     private boolean dismissedOnce;
     private boolean viewCounted;
     private AlfaCard.Card shown;
+    private AlfaCard.Card ownChannel;
 
     /**
      * alfagram.uz/&lt;username&gt; havolasidan: odam yoki sahifasi bor kanal bo'lsa — shu oyna; bot, sahifasiz
@@ -214,7 +215,7 @@ public class AlfaCardSheet extends BottomSheet {
         statsChip.setPadding(dp(12), dp(6), dp(12), dp(6));
         statsChip.setVisibility(View.GONE);
         statsChip.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, rp), Theme.RIPPLE_MASK_ROUNDRECT_6DP));
-        statsChip.setOnClickListener(v -> AlfaCardStatsSheet.show(fragment, channel));
+        statsChip.setOnClickListener(v -> AlfaCardStatsSheet.show(fragment, channel, accent));
         root.addView(statsChip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 4, 0, 0));
 
         // ── AlfaGram sahifasi mazmuni (yuklanadi) ──
@@ -338,6 +339,8 @@ public class AlfaCardSheet extends BottomSheet {
     }
 
     private void loadStats() {
+        // tasdiqlanmagan bo'lsa jim kirish qilmaymiz — statistika faqat token bor bo'lganda
+        if (!AlfaCard.hasToken(account)) return;
         AlfaCard.stats(account, channel, (s, error) -> {
             if (dismissedOnce || s == null) return;
             statsChip.setText(AlfaCyrillic.uiFormat("Bu hafta: %d ko'rish · %d bosish ›", s.weekViews, s.weekClicks));
@@ -360,8 +363,22 @@ public class AlfaCardSheet extends BottomSheet {
             }
             after.run();
         };
-        if (user != null) AlfaCard.fetch(user.id, cb);
-        else AlfaCard.fetchChannel(channel, cb);
+        if (user != null) {
+            AlfaCard.fetch(user.id, cb);
+        } else if (mine && AlfaCard.hasToken(account)) {
+            // kanal egasi: yashirin bo'lsa ham o'z sahifasini ko'radi; egaligi tasdiqlanmagan bo'lsa — ochiq ko'rinish
+            AlfaCard.channelMine(account, channel, (card, error) -> {
+                if (dismissedOnce) return;
+                if (card != null) {
+                    ownChannel = card;
+                    cb.done(card, null);
+                } else {
+                    AlfaCard.fetchChannel(channel, cb);
+                }
+            });
+        } else {
+            AlfaCard.fetchChannel(channel, cb);
+        }
     }
 
     private void showLoading() {
@@ -398,7 +415,15 @@ public class AlfaCardSheet extends BottomSheet {
         }
 
         boolean hiddenMine = false;
-        if (mine && user != null) {
+        if (mine && chat != null && ownChannel != null) {
+            card = ownChannel;
+            hiddenMine = card.hidden;
+            if (hiddenMine) {
+                TextView h = infoText(a, AlfaCyrillic.ui("🙈 Kanal sahifasi yashirilgan — uni hech kim ko'rmaydi. Ochish uchun «Tahrirlash» → «Sahifani yashirish»ni o'chiring."));
+                h.setGravity(Gravity.CENTER);
+                content.addView(h, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 8, 0, 8, 12));
+            }
+        } else if (mine && user != null) {
             // ochiq API yashirin sahifani bermaydi — egasiga o'z (haqiqiy) holatini ko'rsatamiz
             AlfaCard.Card o = AlfaCard.ownCard(account);
             if (o != null) card = o;
@@ -441,9 +466,12 @@ public class AlfaCardSheet extends BottomSheet {
 
         for (AlfaCard.Link l : card.links) {
             View r = linkRow(a, l, rp, accent, () -> {
+                // faqat http(s) — boshqalar saqlagan havola tg://, intent:// bo'lib qolmasin
+                String safe = AlfaCard.normalizeUrl(l.url);
+                if (safe == null || !(safe.startsWith("https://") || safe.startsWith("http://"))) return;
                 if (!mine) AlfaCard.countClick(user != null ? user.id : 0, channel, l.url);
                 dismiss();
-                Browser.openUrl(a, l.url);
+                Browser.openUrl(a, safe);
             });
             r.setOnLongClickListener(v -> {
                 AndroidUtilities.addToClipboard(l.url);
