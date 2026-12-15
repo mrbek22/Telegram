@@ -284,6 +284,7 @@ public class AlfaCardEditActivity extends BaseFragment {
         statsLine = new TextView(context);
         statsLine.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         statsLine.setTypeface(AndroidUtilities.bold());
+        ThemeBind.textColor(statsLine, Theme.key_windowBackgroundWhiteBlueText4);
         statsLine.setPadding(dp(21), dp(8), dp(21), dp(12));
         statsLine.setBackground(Theme.getSelectorDrawable(false));
         statsLine.setVisibility(View.GONE);
