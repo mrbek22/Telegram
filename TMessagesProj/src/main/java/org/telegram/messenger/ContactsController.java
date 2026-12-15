@@ -2562,9 +2562,13 @@ public class ContactsController extends BaseController {
                 TLRPC.User user = entry.getKey();
                 TLRPC.TL_contact contact = entry.getValue();
                 // AlfaGram: kontakt ro'yxati hali yuklanmagan bo'lsa contact null — ConcurrentHashMap null qabul qilmaydi (74109 Samsung A03 NPE)
-                if (user == null || contact == null) continue;
-
+                if (user == null) continue;
                 user.contact = true;
+                if (contact == null) {
+                    // ro'yxat hali yuklanmagan edi: serverda u kontakt bo'lib qoladi — mahalliy yozuvni tiklaymiz
+                    contact = new TLRPC.TL_contact();
+                    contact.user_id = user.id;
+                }
                 contacts.add(contact);
                 contactsDict.put(user.id, contact);
             }

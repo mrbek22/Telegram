@@ -798,34 +798,44 @@ public class AlfaCard {
         }
     }
 
-    /** Ulashishda qo'shiladigan kuzatuv parametrlarini olib tashlaydi (igsh, utm_*, si, fbclid…). */
+    /** Ulashishda qo'shiladigan kuzatuv parametrlarini olib tashlaydi (igsh, utm_*, si, fbclid…). Qolgan qism o'zgarmaydi. */
     private static String stripTracking(Uri u, String s) {
         try {
-            java.util.Set<String> names = u.getQueryParameterNames();
-            if (names == null || names.isEmpty()) return s;
-            boolean drop = false;
-            for (String n : names) {
-                if (isTracking(n)) {
-                    drop = true;
-                    break;
+            String q = u.getEncodedQuery();
+            if (q == null || q.isEmpty()) return s;
+            String host = u.getHost() == null ? "" : u.getHost().toLowerCase(Locale.US);
+            StringBuilder keep = new StringBuilder();
+            boolean dropped = false;
+            for (String pair : q.split("&")) {
+                if (pair.isEmpty()) continue;
+                int eq = pair.indexOf('=');
+                String name = Uri.decode(eq < 0 ? pair : pair.substring(0, eq));
+                if (isTracking(name, host)) {
+                    dropped = true;
+                    continue;
                 }
+                if (keep.length() > 0) keep.append('&');
+                keep.append(pair);
             }
-            if (!drop) return s;
-            Uri.Builder b = u.buildUpon().clearQuery();
-            for (String n : names) {
-                if (isTracking(n)) continue;
-                for (String v : u.getQueryParameters(n)) b.appendQueryParameter(n, v);
-            }
-            return b.build().toString();
+            if (!dropped) return s;
+            int qi = s.indexOf('?');
+            if (qi < 0) return s;
+            int hi = s.indexOf('#', qi);
+            String frag = hi < 0 ? "" : s.substring(hi);
+            return s.substring(0, qi) + (keep.length() > 0 ? "?" + keep : "") + frag;
         } catch (Throwable t) {
             return s;
         }
     }
 
-    private static boolean isTracking(String n) {
+    private static boolean isTracking(String n, String host) {
         String k = n.toLowerCase(Locale.US);
-        return k.startsWith("utm_") || k.equals("igsh") || k.equals("igshid") || k.equals("si") || k.equals("fbclid")
-                || k.equals("gclid") || k.equals("feature") || k.equals("_t") || k.equals("_r") || k.equals("is_from_webapp") || k.equals("sender_device");
+        if (k.startsWith("utm_") || k.equals("fbclid") || k.equals("gclid") || k.equals("yclid")) return true;
+        if (host.endsWith("instagram.com")) return k.equals("igsh") || k.equals("igshid");
+        if (host.endsWith("youtube.com") || host.equals("youtu.be")) return k.equals("si") || k.equals("feature") || k.equals("pp");
+        if (host.endsWith("spotify.com")) return k.equals("si");
+        if (host.endsWith("tiktok.com")) return k.equals("_t") || k.equals("_r") || k.equals("is_from_webapp") || k.equals("sender_device");
+        return false;
     }
 
     private static class Response {

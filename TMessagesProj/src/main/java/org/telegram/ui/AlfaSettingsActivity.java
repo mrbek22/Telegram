@@ -573,7 +573,20 @@ public class AlfaSettingsActivity extends BaseFragment {
         }
     }
 
-    private boolean alfaWaitingBattery;
+    // ruxsat sozlamasiga yuborilgan vaqt (prefs'da — MIUI ilovani sozlamada turganda yopib yuborsa ham qaytganda yoqiladi)
+    private static final String AO_WAIT_KEY = "alfaAoWaitAt";
+
+    private static boolean alfaWaitingBattery() {
+        long at = org.telegram.messenger.MessagesController.getGlobalMainSettings().getLong(AO_WAIT_KEY, 0);
+        return at != 0 && System.currentTimeMillis() - at < 15 * 60 * 1000L;
+    }
+
+    private static void alfaSetWaitingBattery(boolean on) {
+        android.content.SharedPreferences.Editor e = org.telegram.messenger.MessagesController.getGlobalMainSettings().edit();
+        if (on) e.putLong(AO_WAIT_KEY, System.currentTimeMillis());
+        else e.remove(AO_WAIT_KEY);
+        e.apply();
+    }
 
     /** «Doim onlayn» yoqilmoqchi, lekin ruxsat yo'q: tushuntirib, sozlamaga yuboradi. */
     private void alfaAskBatteryFirst() {
@@ -587,8 +600,8 @@ public class AlfaSettingsActivity extends BaseFragment {
         b.setTitle(org.telegram.messenger.AlfaCyrillic.ui("Avval ruxsat bering"));
         b.setMessage(org.telegram.messenger.AlfaCyrillic.ui(msg));
         b.setPositiveButton(org.telegram.messenger.AlfaCyrillic.ui("Sozlamani ochish"), (d, w) -> {
-            alfaWaitingBattery = true;
-            alfaOpenBatterySettings();
+            alfaSetWaitingBattery(true);
+            if (!alfaOpenBatterySettings()) alfaSetWaitingBattery(false);
         });
         b.setNegativeButton(org.telegram.messenger.AlfaCyrillic.ui("Bekor qilish"), null);
         showDialog(b.create());
@@ -597,18 +610,22 @@ public class AlfaSettingsActivity extends BaseFragment {
     /** Sozlamadan qaytganda: ruxsat berilgan bo'lsa yoqamiz; ruxsat olib qo'yilgan bo'lsa — o'chiramiz. */
     private void alfaCheckAlwaysOnline() {
         boolean ok = alfaIgnoringBattery();
-        if (alfaWaitingBattery) {
-            alfaWaitingBattery = false;
+        if (alfaWaitingBattery()) {
+            alfaSetWaitingBattery(false);
             if (ok) {
                 final boolean ghostBefore = AlfaFeatures.ghostMode;
                 AlfaFeatures.setFlag("alwaysOnline", true);
+                if (!AlfaFeatures.alwaysOnline) {
+                    showRemoteDisabled();   // server vaqtincha o'chirgan
+                    return;
+                }
                 alfaBulletin(ghostBefore && !AlfaFeatures.ghostMode
                         ? "«Doim onlayn» yoqildi ✓ Ghost rejim o'chirildi"
                         : "«Doim onlayn» yoqildi ✓");
             } else {
                 alfaBulletin("Ruxsat berilmadi — «Doim onlayn» yoqilmadi");
             }
-        } else if (AlfaFeatures.alwaysOnline && !ok) {
+        } else if (AlfaFeatures.getUserPref("alwaysOnline") && !ok) {
             AlfaFeatures.setFlag("alwaysOnline", false);
             alfaBulletin("Fonda ishlash ruxsati olib qo'yilgan — «Doim onlayn» o'chirildi");
         }
@@ -641,25 +658,28 @@ public class AlfaSettingsActivity extends BaseFragment {
         org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
         b.setTitle(org.telegram.messenger.AlfaCyrillic.ui("Fonda ishlashga ruxsat"));
         b.setMessage(org.telegram.messenger.AlfaCyrillic.ui("«Doim onlayn» to'liq ishlashi uchun telefon AlfaGram'ni fonda to'xtatmasligi kerak.\n\nOchilgan oynada: Batareya → «Cheklovlarsiz» (yoki «Optimallashtirmaslik»).") + org.telegram.messenger.AlfaCyrillic.ui(xiaomiHint));
-        b.setPositiveButton(org.telegram.messenger.AlfaCyrillic.ui("Ruxsat berish"), (d, w) -> alfaOpenBatterySettings());
+        b.setPositiveButton(org.telegram.messenger.AlfaCyrillic.ui("Ruxsat berish"), (d, w) -> { alfaOpenBatterySettings(); });
         b.setNegativeButton(org.telegram.messenger.AlfaCyrillic.ui("Keyinroq"), null);
         showDialog(b.create());
     }
 
-    private void alfaOpenBatterySettings() {
+    private boolean alfaOpenBatterySettings() {
         final android.app.Activity a = getParentActivity();
         if (a == null) {
-            return;
+            return false;
         }
         // Ilova ma'lumotlari sahifasi: Android 12+ da «Batareya → Cheklovlarsiz», Xiaomi'da «Avtomatik ishga tushirish» ham shu yerda
         try {
             android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     android.net.Uri.fromParts("package", a.getPackageName(), null));
             a.startActivity(i);
+            return true;
         } catch (Throwable t) {
             try {
                 a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                return true;
             } catch (Throwable ignore) {
+                return false;
             }
         }
     }

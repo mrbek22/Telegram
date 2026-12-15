@@ -150,7 +150,9 @@ public class VideoEncodingService extends Service implements NotificationCenter.
             builder.setContentTitle(LocaleController.getString(R.string.AppName));
         }
         setCurrentMessage(videoConvertMessage);
-        if (Build.VERSION.SDK_INT >= 35 && alfaTimedOutAt != 0 && android.os.SystemClock.elapsedRealtime() - alfaTimedOutAt < 24L * 60 * 60 * 1000) {
+        // ilova oldinda bo'lsa Android limitni qayta tiklaydi — faqat fonda bo'lganda o'tkazib yuboramiz
+        if (Build.VERSION.SDK_INT >= 35 && alfaTimedOutAt != 0 && ApplicationLoader.mainInterfacePaused
+                && android.os.SystemClock.elapsedRealtime() - alfaTimedOutAt < 24L * 60 * 60 * 1000) {
             // AlfaGram: bugungi dataSync limiti tugagan — oldingi planga chiqmaymiz (Android baribir to'xtatadi va
             // vaqtida to'xtamasa ForegroundServiceDidNotStopInTimeException bilan ilovani yiqitadi, 74109 HONOR)
             AndroidUtilities.runOnUIThread(this::updateNotification);

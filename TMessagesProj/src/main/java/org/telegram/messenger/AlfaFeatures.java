@@ -274,7 +274,7 @@ public class AlfaFeatures {
                 prefs().edit().putBoolean(key, value).apply();
             } catch (Throwable ignore) {
             }
-            effective = value && !remoteDisabled.contains(key);
+            effective = effectiveOf(key, value);
             if (getField(key) != effective) {
                 setField(key, effective);
                 changed = true;
@@ -332,9 +332,46 @@ public class AlfaFeatures {
     }
 
     /** Samarali qiymatlarni qayta hisoblash; o'zgarganlar changed'ga yoziladi. */
+    /**
+     * «Doim onlayn» faqat telefon AlfaGram'ni fonda to'xtatmasa (batareya optimallashtirishdan ozod) ishlaydi.
+     * Ruxsat olib qo'yilsa yoki hech berilmagan bo'lsa — user tanlovi saqlanadi, lekin samarali qiymat o'chiq.
+     */
+    public static boolean batteryExempt() {
+        if (android.os.Build.VERSION.SDK_INT < 23) return true;
+        try {
+            android.content.Context c = ApplicationLoader.applicationContext;
+            if (c == null) return true;
+            android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(android.content.Context.POWER_SERVICE);
+            return pm == null || pm.isIgnoringBatteryOptimizations(c.getPackageName());
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private static boolean effectiveOf(String k, boolean user) {
+        boolean e = user && !remoteDisabled.contains(k);
+        if (e && "alwaysOnline".equals(k) && !batteryExempt()) e = false;
+        return e;
+    }
+
+    /** Ilova oldinga chiqqanda (LaunchActivity.onResume): ruxsat holati o'zgargan bo'lsa «Doim onlayn»ni qayta hisoblaydi. */
+    public static void recheckAlwaysOnline() {
+        boolean changed = false;
+        boolean effective;
+        synchronized (AlfaFeatures.class) {
+            if (!loaded) return;
+            effective = effectiveOf("alwaysOnline", getUserPref("alwaysOnline"));
+            if (getField("alwaysOnline") != effective) {
+                setField("alwaysOnline", effective);
+                changed = true;
+            }
+        }
+        if (changed) onFlagChanged("alwaysOnline", effective);
+    }
+
     private static void recomputeAll(Collection<String> changed) {
         for (String k : KEYS) {
-            boolean effective = getUserPref(k) && !remoteDisabled.contains(k);
+            boolean effective = effectiveOf(k, getUserPref(k));
             if (getField(k) != effective) {
                 setField(k, effective);
                 if (changed != null) changed.add(k);

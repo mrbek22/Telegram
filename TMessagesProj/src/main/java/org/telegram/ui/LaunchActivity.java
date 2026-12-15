@@ -7402,6 +7402,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             org.telegram.messenger.AlfaCard.maybeRefresh(currentAccount);
         } catch (Throwable ignore) {
         }
+        try {
+            org.telegram.messenger.AlfaFeatures.recheckAlwaysOnline(); // fonda ishlash ruxsati olib qo'yilgan bo'lishi mumkin
+        } catch (Throwable ignore) {
+        }
         // AlfaGram: shaffof tashqi oyna (onStop bo'lmagan) yopildi — keyingi fonga o'tish yana qulflasin
         alfaExternalActivity = false;
         WidgetMedia.onAppPaused(false);

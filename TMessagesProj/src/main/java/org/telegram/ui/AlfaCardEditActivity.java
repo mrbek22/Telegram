@@ -477,7 +477,7 @@ public class AlfaCardEditActivity extends BaseFragment {
     }
 
     private static final java.util.regex.Pattern LINK_IN_TEXT = java.util.regex.Pattern.compile(
-            "(?i)(https?://[^\\s]+|(?:www\\.)?[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:com|uz|ru|me|io|org|net|tv|app|dev|site|shop|store|link|bio|ly)(?:/[^\\s]*)?|@[a-z][a-z0-9_]{3,31})");
+            "(?i)(https?://[^\\s]+|(?<![\\w.@/])(?:www\\.)?[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:com|uz|ru|me|io|org|net|tv|app|dev|site|shop|store|link|bio|ly)(?![a-z0-9-])(?:/[^\\s]*)?|(?<![\\w.@])@[a-z][a-z0-9_]{3,31}(?![a-z0-9_]))");
 
     private static String firstLink(String text) {
         java.util.regex.Matcher m = LINK_IN_TEXT.matcher(text);
@@ -528,15 +528,18 @@ public class AlfaCardEditActivity extends BaseFragment {
             else if (!fullRequested) {
                 fullRequested = true;
                 getMessagesController().loadFullChat(chat.id, classGuid, true);
+                // to'liq ma'lumot kelishi bilan (chatInfoDidLoad) yoki 2/5 soniyadan keyin qayta urinamiz
                 AndroidUtilities.runOnUIThread(this::updateSuggestions, 2000);
+                AndroidUtilities.runOnUIThread(this::updateSuggestions, 5000);
             }
         } else {
             long me = getUserConfig().getClientUserId();
             TLRPC.UserFull uf = getMessagesController().getUserFull(me);
             if (uf == null && !fullRequested) {
                 fullRequested = true;
+                // callback fullUsers'ga yozilishidan oldin keladi — biroz kutib qayta o'qiymiz
                 getMessagesController().loadFullUser(getUserConfig().getCurrentUser(), classGuid, true,
-                        f -> AndroidUtilities.runOnUIThread(this::updateSuggestions));
+                        f -> AndroidUtilities.runOnUIThread(this::updateSuggestions, 300));
             }
             if (uf != null) {
                 about = uf.about;
