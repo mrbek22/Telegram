@@ -715,7 +715,8 @@ public class DownloadController extends BaseController implements NotificationCe
         TLRPC.Message msg = message.messageOwner;
         int type;
         boolean isVideo;
-        if ((isVideo = MessageObject.isVideoMessage(msg)) || MessageObject.isGifMessage(msg) || MessageObject.isRoundVideoMessage(msg) || MessageObject.isGameMessage(msg)) {
+        boolean alfaRound = false; // AlfaGram: dumaloq video ovozli xabar kabi doim avto-yuklanadi (video o'chiq bo'lsa ham)
+        if ((isVideo = MessageObject.isVideoMessage(msg)) || MessageObject.isGifMessage(msg) || (alfaRound = MessageObject.isRoundVideoMessage(msg)) || MessageObject.isGameMessage(msg)) {
             type = AUTODOWNLOAD_TYPE_VIDEO;
         } else if (MessageObject.isVoiceMessage(msg)) {
             type = AUTODOWNLOAD_TYPE_AUDIO;
@@ -793,7 +794,7 @@ public class DownloadController extends BaseController implements NotificationCe
         if (isVideo && preset.preloadVideo && size > maxSize && maxSize > 2 * 1024 * 1024) {
             return (mask & type) != 0 ? 2 : 0;
         } else {
-            return (type == AUTODOWNLOAD_TYPE_PHOTO || size != 0 && size <= maxSize) && (type == AUTODOWNLOAD_TYPE_AUDIO || (mask & type) != 0) ? 1 : 0;
+            return (type == AUTODOWNLOAD_TYPE_PHOTO || size != 0 && size <= maxSize) && (type == AUTODOWNLOAD_TYPE_AUDIO || alfaRound || (mask & type) != 0) ? 1 : 0;
         }
     }
 
@@ -806,7 +807,8 @@ public class DownloadController extends BaseController implements NotificationCe
         TLRPC.Message msg = message.messageOwner;
         int type;
         boolean isVideo;
-        if ((isVideo = MessageObject.isVideoMessage(msg)) || MessageObject.isGifMessage(msg) || MessageObject.isRoundVideoMessage(msg) || MessageObject.isGameMessage(msg)) {
+        boolean alfaRound = false; // AlfaGram: dumaloq video ovozli xabar kabi doim avto-yuklanadi (video o'chiq bo'lsa ham)
+        if ((isVideo = MessageObject.isVideoMessage(msg)) || MessageObject.isGifMessage(msg) || (alfaRound = MessageObject.isRoundVideoMessage(msg)) || MessageObject.isGameMessage(msg)) {
             type = AUTODOWNLOAD_TYPE_VIDEO;
         } else if (MessageObject.isVoiceMessage(msg)) {
             type = AUTODOWNLOAD_TYPE_AUDIO;
@@ -877,7 +879,7 @@ public class DownloadController extends BaseController implements NotificationCe
         if (isVideo && preset.preloadVideo && size > maxSize && maxSize > 2 * 1024 * 1024) {
             return (mask & type) != 0 ? 2 : 0;
         } else {
-            return (type == AUTODOWNLOAD_TYPE_PHOTO || size != 0 && size <= maxSize) && (type == AUTODOWNLOAD_TYPE_AUDIO || (mask & type) != 0) ? 1 : 0;
+            return (type == AUTODOWNLOAD_TYPE_PHOTO || size != 0 && size <= maxSize) && (type == AUTODOWNLOAD_TYPE_AUDIO || alfaRound || (mask & type) != 0) ? 1 : 0;
         }
     }
 
@@ -888,7 +890,8 @@ public class DownloadController extends BaseController implements NotificationCe
         if (AlfaApkGuard.noAutoDownload(MessageObject.getDocument(message))) return 0; // AlfaGram
         int type;
         boolean isVideo;
-        if ((isVideo = MessageObject.isVideoMessage(message)) || MessageObject.isGifMessage(message) || MessageObject.isRoundVideoMessage(message) || MessageObject.isGameMessage(message)) {
+        boolean alfaRound = false; // AlfaGram: dumaloq video ovozli xabar kabi doim avto-yuklanadi (video o'chiq bo'lsa ham)
+        if ((isVideo = MessageObject.isVideoMessage(message)) || MessageObject.isGifMessage(message) || (alfaRound = MessageObject.isRoundVideoMessage(message)) || MessageObject.isGameMessage(message)) {
             type = AUTODOWNLOAD_TYPE_VIDEO;
         } else if (MessageObject.isVoiceMessage(message)) {
             type = AUTODOWNLOAD_TYPE_AUDIO;
@@ -959,7 +962,7 @@ public class DownloadController extends BaseController implements NotificationCe
         if (isVideo && preset.preloadVideo && size > maxSize && maxSize > 2 * 1024 * 1024) {
             return (mask & type) != 0 ? 2 : 0;
         } else {
-            return (type == AUTODOWNLOAD_TYPE_PHOTO || size != 0 && size <= maxSize) && (type == AUTODOWNLOAD_TYPE_AUDIO || (mask & type) != 0) ? 1 : 0;
+            return (type == AUTODOWNLOAD_TYPE_PHOTO || size != 0 && size <= maxSize) && (type == AUTODOWNLOAD_TYPE_AUDIO || alfaRound || (mask & type) != 0) ? 1 : 0;
         }
     }
 
