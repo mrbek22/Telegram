@@ -295,12 +295,9 @@ public class AlfaSettingsActivity extends BaseFragment {
 
                 out.add(Row.header("Onlayn holat"));
                 out.add(Row.toggle("alwaysOnline", "Doim onlayn"));
-                if (AlfaFeatures.alwaysOnline && !alfaIgnoringBattery()) {
-                    out.add(Row.action("⚠️ Fonda ishlashga ruxsat bering", this::alfaOpenBatterySettings));
-                }
-                out.add(Row.info(AlfaFeatures.alwaysOnline && alfaIgnoringBattery()
+                out.add(Row.info(AlfaFeatures.alwaysOnline
                         ? "Fonda ishlashga ruxsat berilgan ✓. Ghost rejim bilan birga ishlamaydi: bittasi yoqilsa ikkinchisi o'chadi. Batareya biroz ko'proq sarflanadi."
-                        : "Ghost rejim bilan birga ishlamaydi: bittasi yoqilsa ikkinchisi o'chadi. To'liq ishlashi uchun telefon AlfaGram'ni fonda to'xtatmasligi kerak — yoqqaningizda ruxsat so'raladi. Batareya biroz ko'proq sarflanadi."));
+                        : "Yoqish uchun avval telefon AlfaGram'ni fonda to'xtatmasligiga ruxsat berasiz (Batareya → «Cheklovlarsiz»). Ghost rejim bilan birga ishlamaydi. Batareya biroz ko'proq sarflanadi."));
 
                 out.add(Row.header("Chat ichida"));
                 out.add(Row.action(org.telegram.messenger.AlfaCyrillic.uiFormat("Ikki marta bosish: %s", org.telegram.messenger.AlfaCyrillic.ui(AlfaFeatures.DOUBLE_TAP_NAMES[AlfaFeatures.getDoubleTapAction()])), this::showDoubleTapPicker));
@@ -502,6 +499,11 @@ public class AlfaSettingsActivity extends BaseFragment {
                 });
                 return;
             }
+            if ("alwaysOnline".equals(row.key) && !currentValue("alwaysOnline") && !alfaIgnoringBattery()) {
+                // ruxsatsiz yoqilmaydi: avval «Cheklovlarsiz», qaytganda (onResume) o'zi yoqiladi
+                alfaAskBatteryFirst();
+                return;
+            }
             final boolean alfaGhostBefore = AlfaFeatures.ghostMode;
             AlfaFeatures.setFlag(row.key, !currentValue(row.key));
             if (view instanceof TextCheckCell) {
@@ -545,6 +547,7 @@ public class AlfaSettingsActivity extends BaseFragment {
     @Override
     public void onResume() {
         super.onResume();
+        alfaCheckAlwaysOnline();
         // Boshqa joyda (masalan Ghost tugmasi) yoki server o'zgartirgan holat ko'rinsin; bo'lim hisoblagichlari ham
         if (listAdapter != null) {
             buildRows();
@@ -568,6 +571,57 @@ public class AlfaSettingsActivity extends BaseFragment {
         } catch (Throwable t) {
             return true;
         }
+    }
+
+    private boolean alfaWaitingBattery;
+
+    /** «Doim onlayn» yoqilmoqchi, lekin ruxsat yo'q: tushuntirib, sozlamaga yuboradi. */
+    private void alfaAskBatteryFirst() {
+        if (getParentActivity() == null) return;
+        final boolean xiaomi = "xiaomi".equalsIgnoreCase(android.os.Build.MANUFACTURER) || "redmi".equalsIgnoreCase(android.os.Build.BRAND) || "poco".equalsIgnoreCase(android.os.Build.BRAND);
+        String msg = "«Doim onlayn» faqat telefon AlfaGram'ni fonda to'xtatmasa ishlaydi. Avval ruxsat bering, qaytganingizda funksiya o'zi yoqiladi.\n\n"
+                + (xiaomi
+                ? "Ochilgan oynada: «Batareya tejash» (Battery saver) → «Cheklovlarsiz» (No restrictions). «Avtomatik ishga tushirish»ni ham yoqing."
+                : "Ochilgan oynada: Batareya → «Cheklovlarsiz» (yoki «Optimallashtirmaslik»).");
+        org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
+        b.setTitle(org.telegram.messenger.AlfaCyrillic.ui("Avval ruxsat bering"));
+        b.setMessage(org.telegram.messenger.AlfaCyrillic.ui(msg));
+        b.setPositiveButton(org.telegram.messenger.AlfaCyrillic.ui("Sozlamani ochish"), (d, w) -> {
+            alfaWaitingBattery = true;
+            alfaOpenBatterySettings();
+        });
+        b.setNegativeButton(org.telegram.messenger.AlfaCyrillic.ui("Bekor qilish"), null);
+        showDialog(b.create());
+    }
+
+    /** Sozlamadan qaytganda: ruxsat berilgan bo'lsa yoqamiz; ruxsat olib qo'yilgan bo'lsa — o'chiramiz. */
+    private void alfaCheckAlwaysOnline() {
+        boolean ok = alfaIgnoringBattery();
+        if (alfaWaitingBattery) {
+            alfaWaitingBattery = false;
+            if (ok) {
+                final boolean ghostBefore = AlfaFeatures.ghostMode;
+                AlfaFeatures.setFlag("alwaysOnline", true);
+                alfaBulletin(ghostBefore && !AlfaFeatures.ghostMode
+                        ? "«Doim onlayn» yoqildi ✓ Ghost rejim o'chirildi"
+                        : "«Doim onlayn» yoqildi ✓");
+            } else {
+                alfaBulletin("Ruxsat berilmadi — «Doim onlayn» yoqilmadi");
+            }
+        } else if (AlfaFeatures.alwaysOnline && !ok) {
+            AlfaFeatures.setFlag("alwaysOnline", false);
+            alfaBulletin("Fonda ishlash ruxsati olib qo'yilgan — «Doim onlayn» o'chirildi");
+        }
+    }
+
+    private void alfaBulletin(String text) {
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                org.telegram.ui.Components.BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip,
+                        org.telegram.messenger.AlfaCyrillic.ui(text)).show();
+            } catch (Throwable ignore) {
+            }
+        }, 300);
     }
 
     private void alfaAfterAlwaysOnlineOn(boolean ghostTurnedOff) {

@@ -2299,6 +2299,33 @@ final class AlfaI18nDict {
     }
 
     private static void part4() {
+        t("Avval ruxsat bering",
+                "Сначала дайте разрешение",
+                "Allow it first");
+        t("Sozlamani ochish",
+                "Открыть настройки",
+                "Open settings");
+        t("«Doim onlayn» faqat telefon AlfaGram'ni fonda to'xtatmasa ishlaydi. Avval ruxsat bering, qaytganingizda funksiya o'zi yoqiladi.\n\nOchilgan oynada: «Batareya tejash» (Battery saver) → «Cheklovlarsiz» (No restrictions). «Avtomatik ishga tushirish»ni ham yoqing.",
+                "«Всегда в сети» работает, только если телефон не останавливает AlfaGram в фоне. Дайте разрешение — когда вернётесь, функция включится сама.\n\nВ открывшемся окне: «Контроль активности» (Battery saver) → «Нет ограничений». Также включите «Автозапуск».",
+                "Always online only works if the phone doesn't stop AlfaGram in the background. Allow it, and the feature turns on by itself when you come back.\n\nIn the window that opens: Battery saver → No restrictions. Also turn on Autostart.");
+        t("«Doim onlayn» faqat telefon AlfaGram'ni fonda to'xtatmasa ishlaydi. Avval ruxsat bering, qaytganingizda funksiya o'zi yoqiladi.\n\nOchilgan oynada: Batareya → «Cheklovlarsiz» (yoki «Optimallashtirmaslik»).",
+                "«Всегда в сети» работает, только если телефон не останавливает AlfaGram в фоне. Дайте разрешение — когда вернётесь, функция включится сама.\n\nВ открывшемся окне: Батарея → «Без ограничений» (или «Не оптимизировать»).",
+                "Always online only works if the phone doesn't stop AlfaGram in the background. Allow it, and the feature turns on by itself when you come back.\n\nIn the window that opens: Battery → Unrestricted (or Don't optimize).");
+        t("«Doim onlayn» yoqildi ✓ Ghost rejim o'chirildi",
+                "«Всегда в сети» включено ✓ Режим призрака выключен",
+                "Always online is on ✓ Ghost mode turned off");
+        t("«Doim onlayn» yoqildi ✓",
+                "«Всегда в сети» включено ✓",
+                "Always online is on ✓");
+        t("Ruxsat berilmadi — «Doim onlayn» yoqilmadi",
+                "Разрешение не дано — «Всегда в сети» не включено",
+                "Permission not given — Always online stayed off");
+        t("Fonda ishlash ruxsati olib qo'yilgan — «Doim onlayn» o'chirildi",
+                "Разрешение на работу в фоне отозвано — «Всегда в сети» выключено",
+                "Background permission was removed — Always online turned off");
+        t("Yoqish uchun avval telefon AlfaGram'ni fonda to'xtatmasligiga ruxsat berasiz (Batareya → «Cheklovlarsiz»). Ghost rejim bilan birga ishlamaydi. Batareya biroz ko'proq sarflanadi.",
+                "Чтобы включить, сначала разрешите телефону не останавливать AlfaGram в фоне (Батарея → «Без ограничений»). Не работает вместе с режимом призрака. Батарея расходуется немного больше.",
+                "To turn it on, first let the phone keep AlfaGram running in the background (Battery → Unrestricted). Doesn't work together with Ghost mode. Uses a bit more battery.");
         t("Kanal sahifasini faqat kanal egasi tasdiqlay oladi",
                 "Подтвердить страницу канала может только его владелец",
                 "Only the channel owner can verify the channel page");
