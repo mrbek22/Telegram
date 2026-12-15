@@ -12190,6 +12190,15 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     if (thumb == null) {
                         thumb = createVideoThumbnail(videoPath, MediaStore.Video.Thumbnails.MINI_KIND);
                     }
+                    if (isRound && thumb != null && thumb.getWidth() != thumb.getHeight()) {
+                        // AlfaGram: galereyadan dumaloq video — oldindan ko'rish rasmi ham o'rtadan kvadrat (aks holda cho'ziladi)
+                        try {
+                            int sq = Math.min(thumb.getWidth(), thumb.getHeight());
+                            thumb = Bitmap.createBitmap(thumb, (thumb.getWidth() - sq) / 2, (thumb.getHeight() - sq) / 2, sq, sq);
+                        } catch (Throwable e) {
+                            FileLog.e(e);
+                        }
+                    }
                     int side = isEncrypted || ttl != 0 ? 90 : 320;
                     TLRPC.PhotoSize size = ImageLoader.scaleAndSaveImage(thumb, side, side, side > 90 ? 80 : 55, isEncrypted);
                     if (thumb != null && size != null) {
@@ -12277,6 +12286,15 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     }
                     if (thumb == null) {
                         thumb = createVideoThumbnail(videoPath, MediaStore.Video.Thumbnails.MINI_KIND);
+                    }
+                    if (isRound && thumb != null && thumb.getWidth() != thumb.getHeight()) {
+                        // AlfaGram: galereyadan dumaloq video — oldindan ko'rish rasmi ham o'rtadan kvadrat (aks holda cho'ziladi)
+                        try {
+                            int sq = Math.min(thumb.getWidth(), thumb.getHeight());
+                            thumb = Bitmap.createBitmap(thumb, (thumb.getWidth() - sq) / 2, (thumb.getHeight() - sq) / 2, sq, sq);
+                        } catch (Throwable e) {
+                            FileLog.e(e);
+                        }
                     }
                     int side = isEncrypted || ttl != 0 ? 90 : 320;
                     TLRPC.PhotoSize size = ImageLoader.scaleAndSaveImage(thumb, side, side, side > 90 ? 80 : 55, isEncrypted);

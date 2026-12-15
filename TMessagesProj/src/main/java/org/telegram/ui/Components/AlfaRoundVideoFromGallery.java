@@ -122,15 +122,21 @@ public class AlfaRoundVideoFromGallery {
         info.originalDuration = (long) (durationMs * 1000);
         info.estimatedSize = Math.max(1, (long) (duration / 1000f * (BITRATE + 64_000) / 8f));
 
-        // o'rtadan kvadrat: qisqa tomon to'liq, uzun tomon o'rtasidan shu uzunlikda
-        final int side = Math.min(width, height);
+        // o'rtadan kvadrat: qisqa tomon to'liq, uzun tomon o'rtasidan shu uzunlikda.
+        // Dekoder kadrni aylantirish belgisiga ko'ra burib beradi, shuning uchun nisbatlar KO'RINADIGAN o'lchamda
+        // hisoblanadi (tik videoda xom 1920x1080 + 90° = ko'rinishda 1080x1920). Avval xom o'lcham olingani uchun
+        // tik videolar eniga cho'zilib ketardi.
+        final boolean rotated = info.rotationValue == 90 || info.rotationValue == 270;
+        final int dispW = rotated ? height : width;
+        final int dispH = rotated ? width : height;
+        final int side = Math.min(dispW, dispH);
         MediaController.CropState crop = new MediaController.CropState();
         crop.cropPx = 0;
         crop.cropPy = 0;
         crop.cropScale = 1f;
         crop.cropRotate = 0;
-        crop.cropPw = side / (float) width;
-        crop.cropPh = side / (float) height;
+        crop.cropPw = side / (float) dispW;
+        crop.cropPh = side / (float) dispH;
         crop.transformWidth = SIDE;
         crop.transformHeight = SIDE;
         crop.transformRotation = 0;
