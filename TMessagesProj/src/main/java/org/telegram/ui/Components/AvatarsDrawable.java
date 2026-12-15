@@ -593,7 +593,8 @@ public class AvatarsDrawable {
                         } else {
                             states[a].wavesDrawable.setShowWaves(false, parent);
                         }
-                        if (currentStyle == 5 && (SystemClock.uptimeMillis() - states[a].participant.lastSpeakTime) > 500) {
+                        // AlfaGram crash (74109, Redmi Note 7): delegate hali berilmagan / participant yo'q
+                        if (currentStyle == 5 && updateDelegate != null && states[a].participant != null && (SystemClock.uptimeMillis() - states[a].participant.lastSpeakTime) > 500) {
                             updateDelegate.run();
                         }
                         states[a].wavesDrawable.update();
