@@ -10,6 +10,7 @@ package org.telegram.messenger;
 
 import android.app.Service;
 import android.content.Intent;
+import android.os.Build;
 import android.os.IBinder;
 
 import androidx.core.app.NotificationCompat;
@@ -136,6 +137,7 @@ public class VideoEncodingService extends Service implements NotificationCenter.
         }
         MediaController.VideoConvertMessage videoConvertMessage = MediaController.getInstance().getCurrentForegroundConverMessage();
         if (videoConvertMessage == null) {
+            stopSelf(startId);   // AlfaGram: ishsiz xizmat osilib qolmasin (dataSync vaqt limitini yeydi)
             return Service.START_NOT_STICKY;
         }
         instance = this;
@@ -148,6 +150,12 @@ public class VideoEncodingService extends Service implements NotificationCenter.
             builder.setContentTitle(LocaleController.getString(R.string.AppName));
         }
         setCurrentMessage(videoConvertMessage);
+        if (Build.VERSION.SDK_INT >= 35 && alfaTimedOutAt != 0 && android.os.SystemClock.elapsedRealtime() - alfaTimedOutAt < 24L * 60 * 60 * 1000) {
+            // AlfaGram: bugungi dataSync limiti tugagan — oldingi planga chiqmaymiz (Android baribir to'xtatadi va
+            // vaqtida to'xtamasa ForegroundServiceDidNotStopInTimeException bilan ilovani yiqitadi, 74109 HONOR)
+            AndroidUtilities.runOnUIThread(this::updateNotification);
+            return Service.START_NOT_STICKY;
+        }
         try {
             startForeground(4, builder.build());
         } catch (Throwable e) {
@@ -202,12 +210,19 @@ public class VideoEncodingService extends Service implements NotificationCenter.
         return instance != null;
     }
 
+    private static long alfaTimedOutAt;
+
     @Override
     public void onTimeout(int startId, int fgsType) {
         // dataSync time limit is exhausted (6 hours a day in background since Android 15), the service must stop now
         FileLog.d("VideoEncodingService timeout, type = " + fgsType);
+        alfaTimedOutAt = android.os.SystemClock.elapsedRealtime();
         try {
-            stopForeground(true);
+            if (Build.VERSION.SDK_INT >= 24) {
+                stopForeground(Service.STOP_FOREGROUND_REMOVE);
+            } else {
+                stopForeground(true);
+            }
         } catch (Throwable ignore) {}
         stopSelf();
     }

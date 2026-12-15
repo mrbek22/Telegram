@@ -173,15 +173,39 @@ public class AlfaCard {
             req.url = WEBAPP_URL;
             req.flags |= 8;
             ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
-                String initData = null;
-                if (res instanceof TLRPC.TL_webViewResultUrl) {
-                    initData = initDataFromUrl(((TLRPC.TL_webViewResultUrl) res).url);
-                }
-                if (initData == null) {
-                    if (err != null) FileLog.e("AlfaCard webview: " + err.text);
-                    AndroidUtilities.runOnUIThread(() -> cb.done(null, AlfaCyrillic.ui("Tasdiqlab bo'lmadi. Birozdan keyin qayta urinib ko'ring")));
+                String initData = res instanceof TLRPC.TL_webViewResultUrl ? initDataFromUrl(((TLRPC.TL_webViewResultUrl) res).url) : null;
+                if (initData != null) {
+                    postAuth(account, initData, cb);
                     return;
                 }
+                final String err1 = err != null ? err.text : (res == null ? "null" : res.getClass().getSimpleName());
+                FileLog.e("AlfaCard simpleWebView: " + err1);
+                // zaxira: bot bilan chat ichidagi Mini App tugmasi yo'li (messages.requestWebView, peer = bot)
+                AndroidUtilities.runOnUIThread(() -> {
+                    TLRPC.TL_messages_requestWebView req2 = new TLRPC.TL_messages_requestWebView();
+                    req2.peer = mc.getInputPeer(botId);
+                    req2.bot = mc.getInputUser(botId);
+                    req2.platform = "android";
+                    req2.url = WEBAPP_URL;
+                    req2.flags |= 2;
+                    ConnectionsManager.getInstance(account).sendRequest(req2, (res2, err2) -> {
+                        String data2 = res2 instanceof TLRPC.TL_webViewResultUrl ? initDataFromUrl(((TLRPC.TL_webViewResultUrl) res2).url) : null;
+                        if (data2 != null) {
+                            postAuth(account, data2, cb);
+                            return;
+                        }
+                        final String e2 = err2 != null ? err2.text : (res2 == null ? "null" : res2.getClass().getSimpleName());
+                        FileLog.e("AlfaCard requestWebView: " + e2);
+                        AndroidUtilities.runOnUIThread(() -> cb.done(null,
+                                AlfaCyrillic.ui("Tasdiqlab bo'lmadi. Birozdan keyin qayta urinib ko'ring") + " (" + err1 + " / " + e2 + ")"));
+                    });
+                });
+            });
+        });
+    }
+
+    /** Imzolangan initData'ni serverga beradi va token oladi (fon oqimida). */
+    private static void postAuth(int account, String initData, Result<Card> cb) {
                 final String data = initData;
                 Utilities.externalNetworkQueue.postRunnable(() -> {
                     Card card = null;
@@ -217,8 +241,6 @@ public class AlfaCard {
                         cb.done(fc, fe);
                     });
                 });
-            });
-        });
     }
 
     /** Sahifani saqlaydi (token eskirgan bo'lsa bir marta qayta tasdiqlaydi). */

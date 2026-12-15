@@ -2561,6 +2561,8 @@ public class ContactsController extends BaseController {
             for (HashMap.Entry<TLRPC.User, TLRPC.TL_contact> entry : deletedContacts.entrySet()) {
                 TLRPC.User user = entry.getKey();
                 TLRPC.TL_contact contact = entry.getValue();
+                // AlfaGram: kontakt ro'yxati hali yuklanmagan bo'lsa contact null — ConcurrentHashMap null qabul qilmaydi (74109 Samsung A03 NPE)
+                if (user == null || contact == null) continue;
 
                 user.contact = true;
                 contacts.add(contact);
