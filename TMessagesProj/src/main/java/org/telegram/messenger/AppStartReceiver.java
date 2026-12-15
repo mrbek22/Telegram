@@ -15,6 +15,13 @@ import android.content.Intent;
 public class AppStartReceiver extends BroadcastReceiver {
 
     public void onReceive(Context context, Intent intent) {
+        // AlfaGram: "org.telegram.start" (NotificationsService.onDestroy) ham xizmatni qayta yoqadi — «Doim onlayn» uchun
+        if (intent != null && "org.telegram.start".equals(intent.getAction())) {
+            if (AlfaFeatures.alwaysOnline && !AlfaFeatures.ghostMode) {
+                AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);
+            }
+            return;
+        }
         if (intent != null && Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
             AndroidUtilities.runOnUIThread(() -> {
                 SharedConfig.loadConfig();

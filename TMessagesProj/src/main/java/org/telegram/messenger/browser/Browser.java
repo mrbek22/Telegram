@@ -368,6 +368,22 @@ public class Browser {
             return;
         }
         {
+            // AlfaGram: alfagram.uz/<username> — brauzer emas, ilovaning o'zida AlfaGram sahifasi oynasi
+            final String alfaCardUser = org.telegram.messenger.AlfaCard.usernameFromUri(uri);
+            final org.telegram.ui.ActionBar.BaseFragment alfaFragment = alfaCardUser != null ? org.telegram.ui.LaunchActivity.getSafeLastFragment() : null;
+            // «Brauzerda ochish» (allowInAppBrowser=false) — saytning o'zi ochilsin
+            if (allowInAppBrowser && alfaFragment != null && alfaFragment.getParentActivity() != null) {
+                if (inCaseLoading != null) {
+                    inCaseLoading.end();
+                }
+                final Context alfaCtx = context;
+                final boolean alfaCustom = _allowCustom;
+                org.telegram.ui.Components.AlfaCardSheet.openFromLink(alfaFragment, alfaCardUser,
+                        () -> openUrl(alfaCtx, Uri.parse("https://t.me/" + alfaCardUser), alfaCustom, false));
+                return;
+            }
+        }
+        {
             // AlfaGram: shubhali havoladan ogohlantirish
             final Uri aUri = uri;
             final boolean aCustom = _allowCustom, aTelegraph = tryTelegraph, aForceNotInternal = forceNotInternalForApps, aIntent = allowIntent, aInApp = allowInAppBrowser, aForce = forceRequest;

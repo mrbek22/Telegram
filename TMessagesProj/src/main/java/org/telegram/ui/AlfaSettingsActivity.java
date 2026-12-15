@@ -96,6 +96,8 @@ public class AlfaSettingsActivity extends BaseFragment {
             case "typingLog": return "Sizga yozib, yubormaganlar";
             case "confirmSend": return "Yuborishdan oldin tasdiq so'raladi, tasodifan ketmaydi";
             case "confirmCalls": return "Tasodifan bosib, qo'ng'iroq qilib yubormaysiz";
+            case "alwaysOnline": return "Ilova yopiq bo'lsa ham hammaga «onlayn» ko'rinasiz";
+            case "hideAllChatsTab": return "Papkalar bor bo'lsa tepadagi «Barcha chatlar» ko'rinmaydi. Jildni bosib turib ham yashirsa bo'ladi";
             case "roundVideoBack": return "Dumaloq video old emas, orqa kamerada boshlanadi";
             case "roundVideoAsk": return "Kamera rejimiga o'tganda old yoki orqa kamerani tanlaysiz";
             case "keepSelfDestructing": return "Bir martalik rasm, video va ovoz chatda qoladi";
@@ -291,6 +293,15 @@ public class AlfaSettingsActivity extends BaseFragment {
                 out.add(Row.toggle("silentByDefault", "Ovozsiz yuborish"));
                 out.add(Row.info("Yuborishni tezlashtiring yoki tasodifiy yuborishning oldini oling."));
 
+                out.add(Row.header("Onlayn holat"));
+                out.add(Row.toggle("alwaysOnline", "Doim onlayn"));
+                if (AlfaFeatures.alwaysOnline && !alfaIgnoringBattery()) {
+                    out.add(Row.action("⚠️ Fonda ishlashga ruxsat bering", this::alfaOpenBatterySettings));
+                }
+                out.add(Row.info(AlfaFeatures.alwaysOnline && alfaIgnoringBattery()
+                        ? "Fonda ishlashga ruxsat berilgan ✓. Ghost rejim bilan birga ishlamaydi: bittasi yoqilsa ikkinchisi o'chadi. Batareya biroz ko'proq sarflanadi."
+                        : "Ghost rejim bilan birga ishlamaydi: bittasi yoqilsa ikkinchisi o'chadi. To'liq ishlashi uchun telefon AlfaGram'ni fonda to'xtatmasligi kerak — yoqqaningizda ruxsat so'raladi. Batareya biroz ko'proq sarflanadi."));
+
                 out.add(Row.header("Chat ichida"));
                 out.add(Row.action(org.telegram.messenger.AlfaCyrillic.uiFormat("Ikki marta bosish: %s", org.telegram.messenger.AlfaCyrillic.ui(AlfaFeatures.DOUBLE_TAP_NAMES[AlfaFeatures.getDoubleTapAction()])), this::showDoubleTapPicker));
                 out.add(Row.toggle("showMessageIds", "Xabar menyusida ID nusxalash"));
@@ -313,6 +324,7 @@ public class AlfaSettingsActivity extends BaseFragment {
                 out.add(Row.toggle("hideMuted", "Ovozsiz chatlarni yashirish"));
                 out.add(Row.toggle("compactChats", "Ixcham (2 qatorli) chat ro'yxati"));
                 out.add(Row.toggle("hideNewsTab", "«Yangiliklar» tabini yashirish"));
+                out.add(Row.toggle("hideAllChatsTab", "«Barcha chatlar» jildini yashirish"));
                 out.add(Row.toggle("openLastChat", "Ochilganda so'nggi chatga o'tish"));
                 out.add(Row.toggle("rememberFolder", "Oxirgi jildni eslab qolish"));
 
@@ -490,9 +502,20 @@ public class AlfaSettingsActivity extends BaseFragment {
                 });
                 return;
             }
+            final boolean alfaGhostBefore = AlfaFeatures.ghostMode;
             AlfaFeatures.setFlag(row.key, !currentValue(row.key));
             if (view instanceof TextCheckCell) {
                 ((TextCheckCell) view).setChecked(currentValue(row.key));
+            }
+            if ("alwaysOnline".equals(row.key)) {
+                if (currentValue("alwaysOnline")) {
+                    alfaAfterAlwaysOnlineOn(alfaGhostBefore && !AlfaFeatures.ghostMode);
+                }
+                // ruxsat qatori va izoh yangilansin
+                AndroidUtilities.runOnUIThread(() -> {
+                    buildRows();
+                    if (listAdapter != null) listAdapter.notifyDataSetChanged();
+                }, 250);
             }
             if ("autoFolders".equals(row.key)) {
                 // «Papkalarni tanlash» qatori ko'rinsin / yo'qolsin
@@ -532,6 +555,59 @@ public class AlfaSettingsActivity extends BaseFragment {
     /** Server bu funksiyani o'chirib qo'ymaganmi. */
     private static boolean isAllowed(String key) {
         return AlfaFeatures.isRemoteAllowed(key);
+    }
+
+    // ── AlfaGram: «Doim onlayn» — fonda ishlash (batareya optimallashtirish) ruxsati ──
+    private static boolean alfaIgnoringBattery() {
+        if (android.os.Build.VERSION.SDK_INT < 23) {
+            return true;
+        }
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) ApplicationLoader.applicationContext.getSystemService(Context.POWER_SERVICE);
+            return pm == null || pm.isIgnoringBatteryOptimizations(ApplicationLoader.applicationContext.getPackageName());
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private void alfaAfterAlwaysOnlineOn(boolean ghostTurnedOff) {
+        if (ghostTurnedOff) {
+            try {
+                org.telegram.ui.Components.BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip,
+                    org.telegram.messenger.AlfaCyrillic.ui("Ghost rejim o'chirildi — «Doim onlayn» bilan birga ishlamaydi")).show();
+            } catch (Throwable ignore) {
+            }
+        }
+        if (alfaIgnoringBattery() || getParentActivity() == null) {
+            return;
+        }
+        final String xiaomiHint = "xiaomi".equalsIgnoreCase(android.os.Build.MANUFACTURER) || "redmi".equalsIgnoreCase(android.os.Build.BRAND) || "poco".equalsIgnoreCase(android.os.Build.BRAND)
+                ? "\n\nXiaomi / Redmi / POCO: shu oynada «Avtomatik ishga tushirish»ni ham yoqing."
+                : "";
+        org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
+        b.setTitle(org.telegram.messenger.AlfaCyrillic.ui("Fonda ishlashga ruxsat"));
+        b.setMessage(org.telegram.messenger.AlfaCyrillic.ui("«Doim onlayn» to'liq ishlashi uchun telefon AlfaGram'ni fonda to'xtatmasligi kerak.\n\nOchilgan oynada: Batareya → «Cheklovlarsiz» (yoki «Optimallashtirmaslik»).") + org.telegram.messenger.AlfaCyrillic.ui(xiaomiHint));
+        b.setPositiveButton(org.telegram.messenger.AlfaCyrillic.ui("Ruxsat berish"), (d, w) -> alfaOpenBatterySettings());
+        b.setNegativeButton(org.telegram.messenger.AlfaCyrillic.ui("Keyinroq"), null);
+        showDialog(b.create());
+    }
+
+    private void alfaOpenBatterySettings() {
+        final android.app.Activity a = getParentActivity();
+        if (a == null) {
+            return;
+        }
+        // Ilova ma'lumotlari sahifasi: Android 12+ da «Batareya → Cheklovlarsiz», Xiaomi'da «Avtomatik ishga tushirish» ham shu yerda
+        try {
+            android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.fromParts("package", a.getPackageName(), null));
+            a.startActivity(i);
+        } catch (Throwable t) {
+            try {
+                a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Throwable ignore) {
+            }
+        }
     }
 
     private void showRemoteDisabled() {

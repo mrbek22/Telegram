@@ -1995,6 +1995,12 @@ public class FilterTabsView extends FrameLayout {
                 return;
             }
             ArrayList<MessagesController.DialogFilter> filters = MessagesController.getInstance(UserConfig.selectedAccount).getDialogFilters();
+            // AlfaGram: «Barcha chatlar» yashirin bo'lsa tab o'rni ≠ papka indeksi — papka indeksi tab id'sida
+            idx1 = tabs.get(fromIndex).id;
+            idx2 = tabs.get(toIndex).id;
+            if (idx1 < 0 || idx2 < 0 || idx1 >= filters.size() || idx2 >= filters.size()) {
+                return;
+            }
             MessagesController.DialogFilter filter1 = filters.get(idx1);
             MessagesController.DialogFilter filter2 = filters.get(idx2);
             int temp = filter1.order;

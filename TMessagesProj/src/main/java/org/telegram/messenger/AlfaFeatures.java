@@ -78,6 +78,10 @@ public class AlfaFeatures {
     public static boolean hidePhoneInSettings = false;
     /** Recent apps ekranida ilovani xiralashtirish (blur). */
     public static boolean blurAppInRecents = false;
+    /** Doim onlayn: ilova yopiq bo'lsa ham «onlayn» signali yuboriladi (Ghost'ga teskari, birga ishlamaydi). */
+    public static boolean alwaysOnline = false;
+    /** Papkalar bor bo'lsa tepadagi «Barcha chatlar» jildi (tabi) ko'rinmaydi. */
+    public static boolean hideAllChatsTab = false;
     /** O'qilgan xabarlarni "o'qilmagan" ko'rinishida qoldirish. */
     public static boolean noReadReceipts = false;
 
@@ -166,7 +170,7 @@ public class AlfaFeatures {
             "openLastChat", "debugLogs",
             "cyrillicUi", "sendCyrillic", "newLatinUi", "sendNewLatin", "onlineTracker", "profileLog", "autoFolders",
             "apkGuard", "linkGuard", "confirmCalls", "keepSelfDestructing", "roundVideoBack", "roundVideoAsk",
-            "hideNewsTab", "rememberFolder",
+            "hideNewsTab", "rememberFolder", "alwaysOnline", "hideAllChatsTab",
     };
 
     /** AlfaGram: server kill-switch'i ta'sir qilmaydigan maxfiylik bayroqlari (faqat foydalanuvchi o'chiradi). */
@@ -358,6 +362,27 @@ public class AlfaFeatures {
                 case "disableAnimations":
                     AndroidUtilities.runOnUIThread(() -> LiteMode.alfaOnAnimationsToggled(value));
                     break;
+                case "alwaysOnline":
+                    // Ghost'ga teskari: bittasi yoqilsa ikkinchisi o'chadi. Fon xizmati (NotificationsService) yoqiladi/o'chadi.
+                    if (value) {
+                        setFlag("ghostMode", false);
+                    }
+                    AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);
+                    break;
+                case "ghostMode":
+                    if (value) {
+                        setFlag("alwaysOnline", false);
+                    }
+                    break;
+                case "hideAllChatsTab":
+                    // jild tablari qayta quriladi (DialogsActivity.updateFilterTabs)
+                    AndroidUtilities.runOnUIThread(() -> {
+                        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                            if (!UserConfig.getInstance(a).isClientActivated()) continue;
+                            NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.dialogFiltersUpdated);
+                        }
+                    });
+                    break;
                 case "hideNewsTab":
                     // pastki panel tablari qayta hisoblanadi (MainTabsActivity.checkOptionalTabs);
                     // «Yangiliklar»dagi kanallar chatlar ro'yxatiga qaytadi / ketadi — ro'yxat qayta saralanadi
@@ -430,6 +455,8 @@ public class AlfaFeatures {
             case "fastSendAnimation": return fastSendAnimation;
 
             case "ghostMode": return ghostMode;
+            case "alwaysOnline": return alwaysOnline;
+            case "hideAllChatsTab": return hideAllChatsTab;
             case "stealthStories": return stealthStories;
             case "hidePhoneInSettings": return hidePhoneInSettings;
             case "blurAppInRecents": return blurAppInRecents;
@@ -492,6 +519,8 @@ public class AlfaFeatures {
             case "fastSendAnimation": fastSendAnimation = value; break;
 
             case "ghostMode": ghostMode = value; break;
+            case "alwaysOnline": alwaysOnline = value; break;
+            case "hideAllChatsTab": hideAllChatsTab = value; break;
             case "stealthStories": stealthStories = value; break;
             case "hidePhoneInSettings": hidePhoneInSettings = value; break;
             case "blurAppInRecents": blurAppInRecents = value; break;

@@ -7397,6 +7397,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     protected void onResume() {
         super.onResume();
         alfaRecentsSetPaused(false); // AlfaGram: ishlatilayotganda skrinshot mumkin (API<33)
+        // AlfaGram sahifasi: username o'zgargan/7 kun o'tgan bo'lsa bog'lanishni jimgina yangilaydi (sahifasi borlarda)
+        try {
+            org.telegram.messenger.AlfaCard.maybeRefresh(currentAccount);
+        } catch (Throwable ignore) {
+        }
         // AlfaGram: shaffof tashqi oyna (onStop bo'lmagan) yopildi — keyingi fonga o'tish yana qulflasin
         alfaExternalActivity = false;
         WidgetMedia.onAppPaused(false);

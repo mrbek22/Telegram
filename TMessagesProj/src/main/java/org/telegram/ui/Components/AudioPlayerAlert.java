@@ -168,7 +168,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     private SpeedIconDrawable speedIcon;
     private ActionBarMenuSlider.SpeedSlider speedSlider;
     private boolean slidingSpeed;
-    private ActionBarMenuSubItem[] speedItems = new ActionBarMenuSubItem[6];
+    private ActionBarMenuSubItem[] speedItems = new ActionBarMenuSubItem[8];
     private TextView durationTextView;
     private ActionBarMenuItem repeatButton;
     private ActionBarMenuSubItem repeatSongItem;
@@ -232,8 +232,9 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     private boolean wasLight;
     private float lastStatusBarRad = -1f;
 
+    // AlfaGram: 2.5x va 3x tezlik ham menyuda (pleyer 3x gacha qo'llaydi, ovoz ingichkalashmaydi)
     private final static float[] speeds = new float[] {
-            .5f, 1f, 1.2f, 1.5f, 1.7f, 2f
+        .5f, 1f, 1.2f, 1.5f, 1.7f, 2f, 2.5f, 3f
     };
 
     private final Runnable forwardSeek = new Runnable() {
@@ -711,7 +712,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             updatePlaybackButton(true);
         });
         playbackSpeedButton.setIcon(speedIcon = new SpeedIconDrawable(true));
-        final float[] toggleSpeeds = new float[] { 1.0F, 1.5F, 2F };
+        final float[] toggleSpeeds = new float[] { 1.0F, 1.5F, 2F, 3F }; // AlfaGram: bosishda 1 → 1.5 → 2 → 3
         speedSlider = new ActionBarMenuSlider.SpeedSlider(getContext(), resourcesProvider);
         speedSlider.setRoundRadiusDp(6);
         speedSlider.setDrawShadow(true);
@@ -725,11 +726,13 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         speedItems[3] = playbackSpeedButton.addSubItem(3, R.drawable.msg_speed_fast, LocaleController.getString(R.string.SpeedFast));
         speedItems[4] = playbackSpeedButton.addSubItem(4, R.drawable.msg_speed_veryfast, LocaleController.getString(R.string.SpeedVeryFast));
         speedItems[5] = playbackSpeedButton.addSubItem(5, R.drawable.msg_speed_superfast, LocaleController.getString(R.string.SpeedSuperFast));
+        speedItems[6] = playbackSpeedButton.addSubItem(6, R.drawable.msg_speed_superfast, org.telegram.messenger.AlfaCyrillic.ui("2.5x tezlik"));
+        speedItems[7] = playbackSpeedButton.addSubItem(7, R.drawable.msg_speed_superfast, org.telegram.messenger.AlfaCyrillic.ui("3x tezlik"));
         if (AndroidUtilities.density >= 3.0f) {
             playbackSpeedButton.setPadding(0, 1, 0, 0);
         }
         playbackSpeedButton.setAdditionalXOffset(dp(8));
-        playbackSpeedButton.setAdditionalYOffset(-dp(400));
+        playbackSpeedButton.setAdditionalYOffset(-dp(400 + 96)); // AlfaGram: menyuda 2 ta qo'shimcha tezlik (2.5x, 3x)
         playbackSpeedButton.setShowedFromBottom(true);
         playerLayout.addView(playbackSpeedButton, LayoutHelper.createFrame(36, 36, Gravity.TOP | Gravity.RIGHT, 0, 86, 20, 0));
         playbackSpeedButton.setOnClickListener(v -> {

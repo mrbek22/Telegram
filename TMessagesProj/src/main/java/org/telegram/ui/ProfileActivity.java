@@ -5182,8 +5182,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else if (position == alfaRegRow) {
                 showAlfaRegInfo();
             } else if (position == alfaLinkRow) {
+                // AlfaGram: AlfaGram sahifasi (havolalar, «Men haqimda»); uzun bosish — nusxalash/ulashish/QR
                 TLRPC.User u = getMessagesController().getUser(userId);
-                org.telegram.messenger.AlfaLink.show(ProfileActivity.this, org.telegram.messenger.AlfaCyrillic.ui("AlfaGram havolasi"), org.telegram.messenger.AlfaLink.linkFor(u), UserObject.isUserSelf(u));
+                if (u != null && u.bot) {
+                    // botlarda AlfaGram sahifasi yo'q — oddiy havola oynasi
+                    org.telegram.messenger.AlfaLink.show(ProfileActivity.this, org.telegram.messenger.AlfaCyrillic.ui("AlfaGram havolasi"), org.telegram.messenger.AlfaLink.linkFor(u), false);
+                } else {
+                    org.telegram.ui.Components.AlfaCardSheet.show(ProfileActivity.this, u, true);
+                }
             } else if (position == alfaOnlineRow) {
                 showAlfaOnlineHistory();
             } else {

@@ -414,6 +414,10 @@ public class ApplicationLoader extends Application {
         } else {
             enabled = MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false);
         }
+        // AlfaGram: «Doim onlayn» uchun ilova jarayoni fonda tirik qolishi kerak
+        if (AlfaFeatures.alwaysOnline && !AlfaFeatures.ghostMode) {
+            enabled = true;
+        }
         if (enabled) {
             try {
                 applicationContext.startService(new Intent(applicationContext, NotificationsService.class));

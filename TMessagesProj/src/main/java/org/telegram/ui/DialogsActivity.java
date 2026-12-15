@@ -4069,6 +4069,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             .addIf(!defaultTab, R.drawable.msg_delete, LocaleController.getString(R.string.FilterDeleteItem), true, () -> {
                                 showDeleteAlert(dialogFilter);
                             })
+                            // AlfaGram: «Barcha chatlar» jildini yashirish (Sozlamalar → AlfaGram → Chatlar ro'yxati'dan qaytariladi)
+                            .addIf(defaultTab && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && getMessagesController().getDialogFilters().size() > 1, R.drawable.msg_archive_hide, org.telegram.messenger.AlfaCyrillic.ui("Bu jildni yashirish"), () -> {
+                                org.telegram.messenger.AlfaFeatures.setFlag("hideAllChatsTab", true);
+                                try {
+                                    BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(R.raw.chats_infotip,
+                                            org.telegram.messenger.AlfaCyrillic.ui("«Barcha chatlar» yashirildi"),
+                                            org.telegram.messenger.AlfaCyrillic.ui("Qaytarish: Sozlamalar → AlfaGram → Chatlar ro'yxati")).show();
+                                } catch (Throwable ignore) {
+                                }
+                            })
                             .setDimAlpha(0x60)
                             .setGravity(Gravity.LEFT)
                             .translate(dp(-12), dp(-4))
@@ -7247,7 +7257,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     selectWithStableId = true;
                 }
                 filterTabsView.removeTabs();
+                // AlfaGram — «Barcha chatlar» jildini yashirish (faqat asosiy ro'yxatda; uzatish/tanlash oynalarida qoladi)
+                final boolean alfaHideAll = alfaHideAllChatsTab();
+                int alfaFirstVisible = -1;
                 for (int a = 0, N = filters.size(); a < N; a++) {
+                    if (alfaHideAll && filters.get(a).isDefault()) {
+                        continue;
+                    }
+                    if (alfaFirstVisible < 0) {
+                        alfaFirstVisible = a;
+                    }
                     // AlfaGram — tizim papkalari nomsiz, ikonka bilan
                     final int alfaIcon = AlfaAutoFolders.tabIcon(filters.get(a));
                     if (alfaIcon != 0) {
@@ -7295,7 +7314,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (viewPages[a].selectedType >= filters.size()) {
                         viewPages[a].selectedType = filters.size() - 1;
                     }
+                    // AlfaGram: yashirin «Barcha chatlar» tanlangan bo'lib qolmasin — birinchi ko'rinadigan jildga o'tiladi
+                    if (alfaHideAll && alfaFirstVisible >= 0 && (viewPages[a].selectedType < 0 || filters.get(viewPages[a].selectedType).isDefault())) {
+                        viewPages[a].selectedType = alfaFirstVisible;
+                        if (a == 0) {
+                            updateCurrentTab = true;
+                        }
+                    }
                     viewPages[a].listView.setScrollingTouchSlop(RecyclerView.TOUCH_SLOP_PAGING);
+                }
+                if (alfaHideAll && alfaFirstVisible >= 0) {
+                    final int cur = filterTabsView.getCurrentTabId();
+                    if (cur < 0 || cur >= filters.size() || filters.get(cur).isDefault() || cur != viewPages[0].selectedType) {
+                        filterTabsView.selectTabWithId(viewPages[0].selectedType, 1f);
+                    }
                 }
                 filterTabsView.finishAddingTabs(animatedUpdateItems);
                 if (updateCurrentTab) {
@@ -9977,6 +10009,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         bannerSelectedType = -1;
         final boolean visible = filter != null && getMessagesController().getDialogFilters().size() > 1 && getMessagesController().isFilterUnreadOnly(filter);
         filterTabsView.setUnreadOnlyBannerVisible(visible, animated && filterTabsView.getVisibility() == View.VISIBLE);
+    }
+
+    private boolean alfaHideAllChatsTab() {
+        return org.telegram.messenger.AlfaFeatures.hideAllChatsTab && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && folderId == 0;
     }
 
     private MessagesController.DialogFilter findDefaultDialogFilter() {

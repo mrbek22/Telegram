@@ -943,7 +943,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new AlfaSettingsActivity());
                 break;
             case 101:
-                org.telegram.messenger.AlfaLink.showMine(this);
+                org.telegram.ui.Components.AlfaCardSheet.showMine(this); // AlfaGram sahifam (havolalar + tahrirlash)
                 break;
             case 102:
                 AlfaAccountsActivity.addAccount(this);

@@ -73,24 +73,33 @@ public final class AlfaTextScan {
         if (onStart != null) {
             onStart.run();
         }
+        // Ekrandagi rasm nusxasi UI oqimida olinadi: fonda olinsa, ko'ruvchi yopilganda bitmap tozalanib qolishi mumkin
+        final boolean hasFile = !TextUtils.isEmpty(path) && new File(path).exists();
+        Bitmap fallbackCopy = null;
+        if (!hasFile && fallback != null && !fallback.isRecycled()) {
+            try {
+                fallbackCopy = fallback.copy(Bitmap.Config.ARGB_8888, false);
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+        }
+        final Bitmap fallbackFinal = fallbackCopy;
         Utilities.globalQueue.postRunnable(() -> {
             Bitmap bitmap = null;
             boolean own = false;
             try {
-                if (!TextUtils.isEmpty(path) && new File(path).exists()) {
+                if (hasFile) {
                     bitmap = decodeScaled(path);
                     own = bitmap != null;
                 }
             } catch (Throwable t) {
                 FileLog.e(t);
             }
-            if (bitmap == null && fallback != null && !fallback.isRecycled()) {
-                try {
-                    bitmap = fallback.copy(Bitmap.Config.ARGB_8888, false);
-                    own = bitmap != null;
-                } catch (Throwable t) {
-                    FileLog.e(t);
-                }
+            if (bitmap == null && fallbackFinal != null) {
+                bitmap = fallbackFinal;
+                own = true;
+            } else if (fallbackFinal != null) {
+                fallbackFinal.recycle();
             }
             final Bitmap input = bitmap;
             final boolean recycle = own;

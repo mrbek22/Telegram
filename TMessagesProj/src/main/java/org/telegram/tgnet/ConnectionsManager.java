@@ -819,6 +819,10 @@ public class ConnectionsManager extends BaseController {
             if (lastPauseTime == 0) {
                 lastPauseTime = System.currentTimeMillis();
             }
+            // AlfaGram — «Doim onlayn»: tarmoq fonda to'xtatilmaydi, aks holda ~10 s dan keyin «onlayn» signali ketmay qoladi
+            if (org.telegram.messenger.AlfaFeatures.alwaysOnline && !org.telegram.messenger.AlfaFeatures.ghostMode) {
+                return;
+            }
             native_pauseNetwork(currentAccount);
         } else {
             if (appPaused) {

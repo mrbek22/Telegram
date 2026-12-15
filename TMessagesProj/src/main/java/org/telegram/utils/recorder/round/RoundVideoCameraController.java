@@ -933,6 +933,10 @@ final class RoundVideoCameraController {
         } catch (CameraAccessException | IllegalArgumentException | IllegalStateException e) {
             fallbackFromDualMode("role switch request failed", e, false);
             return true;
+        } catch (SecurityException e) {
+            // AlfaGram: kamerani boshqa jarayon egallab olgan — ilova qulamaydi
+            reportCameraLoss(e);
+            return true;
         }
         activeInputSecondary = !activeInputSecondary;
         long switchStartedNs = cameraSwitchStartedNs;
@@ -1345,6 +1349,8 @@ final class RoundVideoCameraController {
             );
         } catch (CameraAccessException | IllegalArgumentException e) {
             fallbackFromDualMode("session request failed", e, false);
+        } catch (SecurityException e) {
+            reportCameraLoss(e); // AlfaGram
         }
     }
 
@@ -1456,6 +1462,8 @@ final class RoundVideoCameraController {
             } else {
                 reportError(e);
             }
+        } catch (SecurityException e) {
+            reportCameraLoss(e); // AlfaGram
         }
     }
 

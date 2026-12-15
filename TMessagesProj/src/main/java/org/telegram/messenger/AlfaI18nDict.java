@@ -2208,6 +2208,75 @@ final class AlfaI18nDict {
             t("%s ta so'rov rad etildi",
                 "Отклонено заявок: %s",
                 "%s requests declined");
+            // AlfaGram sahifasi (alfagram.uz/username)
+            t("%s hali AlfaGram sahifasiga hech narsa qo'shmagan.", "%s пока ничего не добавил(а) на страницу AlfaGram.", "%s hasn't added anything to their AlfaGram page yet.");
+            t("AlfaGram sahifam", "Моя страница AlfaGram", "My AlfaGram page");
+            t("AlfaGram sahifangiz saqlandi", "Страница AlfaGram сохранена", "Your AlfaGram page is saved");
+            t("AlfaGram serveri bilan bog'lanib bo'lmadi", "Не удалось связаться с сервером AlfaGram", "Couldn't reach the AlfaGram server");
+            t("Bu ma'lumotlar %s sahifangizda va AlfaGram ilovasida hammaga ko'rinadi. Telegram profilingizga qo'shilmaydi — uni faqat siz o'zgartira olasiz.", "Эти данные видны всем на вашей странице %s и в приложении AlfaGram. В профиль Telegram они не добавляются — изменить их можете только вы.", "This is visible to everyone on your %s page and in the AlfaGram app. It isn't added to your Telegram profile — only you can change it.");
+            t("Bu ma'lumotni egasi AlfaGram'da qo'shgan, u Telegram profilining qismi emas.", "Это добавил владелец в AlfaGram, это не часть профиля Telegram.", "The owner added this in AlfaGram; it isn't part of their Telegram profile.");
+            t("Buni faqat siz o'zgartira olasiz. Telegram profilingizga qo'shilmaydi.", "Изменить это можете только вы. В профиль Telegram не добавляется.", "Only you can change this. It isn't added to your Telegram profile.");
+            t("Havola noto'g'ri: ", "Неверная ссылка: ", "Invalid link: ");
+            t("Havola qo'shish", "Добавить ссылку", "Add link");
+            t("Havolalar juda ko'p", "Слишком много ссылок", "Too many links");
+            t("Havolalardan biri noto'g'ri", "Одна из ссылок неверна", "One of the links is invalid");
+            t("Internet bilan bog'lanib bo'lmadi", "Нет соединения с интернетом", "No internet connection");
+            t("Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring", "Слишком много попыток. Попробуйте чуть позже", "Too many attempts. Try again a bit later");
+            t("Masalan: dizayner, Toshkent. Buyurtmalar uchun yozing", "Например: дизайнер, Ташкент. Пишите для заказов", "E.g.: designer, Tashkent. Message me for orders");
+            t("Men haqimda", "Обо мне", "About me");
+            t("O'zgarishlar saqlanmadi", "Изменения не сохранены", "Changes not saved");
+            t("Profil", "Профиль", "Profile");
+            t("Sahifangiz hali bo'sh. «Tahrirlash»ni bosib, o'zingiz haqingizda yozing va YouTube, Instagram, portfolio havolalaringizni qo'shing — ular alfagram.uz sahifangizda va AlfaGram'da ko'rinadi.", "Ваша страница пока пуста. Нажмите «Изменить», напишите о себе и добавьте ссылки на YouTube, Instagram, портфолио — они появятся на вашей странице alfagram.uz и в AlfaGram.", "Your page is empty. Tap «Edit», write about yourself and add your YouTube, Instagram or portfolio links — they'll show on your alfagram.uz page and in AlfaGram.");
+            t("🙈 Sahifangiz yashirilgan — uni hech kim ko'rmaydi. Ochish uchun «Tahrirlash» → «Sahifani yashirish»ni o'chiring.", "🙈 Ваша страница скрыта — её никто не видит. Чтобы открыть, нажмите «Изменить» и выключите «Скрыть страницу».", "🙈 Your page is hidden — nobody can see it. To show it, tap Edit and turn off “Hide page”.");
+            t("Sahifani yashirish", "Скрыть страницу", "Hide page");
+            t("Saqlab bo'lmadi", "Не удалось сохранить", "Couldn't save");
+            t("Saqlamasdan chiqasizmi?", "Выйти без сохранения?", "Leave without saving?");
+            t("Sayt", "Сайт", "Website");
+            t("Server xatosi. Birozdan keyin qayta urinib ko'ring", "Ошибка сервера. Попробуйте чуть позже", "Server error. Try again a bit later");
+            t("Tahrirlash", "Изменить", "Edit");
+            t("Tasdiqlab bo'lmadi. Birozdan keyin qayta urinib ko'ring", "Не удалось подтвердить. Попробуйте чуть позже", "Couldn't verify. Try again a bit later");
+            t("Xabar yozish", "Написать", "Message");
+            t("Yoqilsa, ma'lumotlaringiz hech kimga ko'rinmaydi (o'chirilmaydi)", "Если включено, ваши данные никому не видны (не удаляются)", "When on, your info is hidden from everyone (not deleted)");
+            t("YouTube, Instagram, TikTok, kanal, portfolio yoki sayt havolasi. @username yozsangiz — Telegram havolasi bo'ladi.", "Ссылка на YouTube, Instagram, TikTok, канал, портфолио или сайт. Если ввести @username — будет ссылка на Telegram.", "A YouTube, Instagram, TikTok, channel, portfolio or website link. Typing @username makes a Telegram link.");
+            t("Yuklab bo'lmadi", "Не удалось загрузить", "Couldn't load");
+            // «Barcha chatlar»ni yashirish
+            t("«Barcha chatlar» jildini yashirish", "Скрыть папку «Все чаты»", "Hide the «All chats» folder");
+            t("Papkalar bor bo'lsa tepadagi «Barcha chatlar» ko'rinmaydi. Jildni bosib turib ham yashirsa bo'ladi",
+                "Если есть папки, вкладка «Все чаты» сверху не показывается. Скрыть можно и долгим нажатием на неё",
+                "If you have folders, the «All chats» tab at the top is hidden. You can also hide it by long-pressing it");
+            t("Bu jildni yashirish", "Скрыть эту папку", "Hide this folder");
+            t("«Barcha chatlar» yashirildi", "«Все чаты» скрыты", "«All chats» hidden");
+            t("Qaytarish: Sozlamalar → AlfaGram → Chatlar ro'yxati", "Вернуть: Настройки → AlfaGram → Список чатов", "Restore: Settings → AlfaGram → Chat list");
+            // Doim onlayn + tezlik
+            t("Doim onlayn", "Всегда онлайн", "Always online");
+            t("Onlayn holat", "Статус онлайн", "Online status");
+            t("Ilova yopiq bo'lsa ham hammaga «onlayn» ko'rinasiz", "Вы видны «в сети», даже когда приложение закрыто", "You appear «online» even when the app is closed");
+            t("⚠️ Fonda ishlashga ruxsat bering", "⚠️ Разрешите работу в фоне", "⚠️ Allow background activity");
+            t("Fonda ishlashga ruxsat berilgan ✓. Ghost rejim bilan birga ishlamaydi: bittasi yoqilsa ikkinchisi o'chadi. Batareya biroz ko'proq sarflanadi.",
+                "Работа в фоне разрешена ✓. Не работает вместе с режимом Ghost: включение одного выключает другой. Батарея расходуется немного больше.",
+                "Background activity allowed ✓. Doesn't work together with Ghost mode: turning one on turns the other off. Uses a bit more battery.");
+            t("Ghost rejim bilan birga ishlamaydi: bittasi yoqilsa ikkinchisi o'chadi. To'liq ishlashi uchun telefon AlfaGram'ni fonda to'xtatmasligi kerak — yoqqaningizda ruxsat so'raladi. Batareya biroz ko'proq sarflanadi.",
+                "Не работает вместе с режимом Ghost: включение одного выключает другой. Чтобы работало полностью, телефон не должен останавливать AlfaGram в фоне — при включении будет запрошено разрешение. Батарея расходуется немного больше.",
+                "Doesn't work together with Ghost mode: turning one on turns the other off. To work fully, the phone must not stop AlfaGram in the background — you'll be asked for permission when you turn it on. Uses a bit more battery.");
+            t("Ghost rejim o'chirildi — «Doim onlayn» bilan birga ishlamaydi", "Режим Ghost выключен — он не работает вместе с «Всегда онлайн»", "Ghost mode turned off — it doesn't work with «Always online»");
+            t("Fonda ishlashga ruxsat", "Работа в фоне", "Background activity");
+            t("«Doim onlayn» to'liq ishlashi uchun telefon AlfaGram'ni fonda to'xtatmasligi kerak.\n\nOchilgan oynada: Batareya → «Cheklovlarsiz» (yoki «Optimallashtirmaslik»).",
+                "Чтобы «Всегда онлайн» работало полностью, телефон не должен останавливать AlfaGram в фоне.\n\nВ открывшемся окне: Батарея → «Без ограничений» (или «Не оптимизировать»).",
+                "For «Always online» to work fully, the phone must not stop AlfaGram in the background.\n\nIn the screen that opens: Battery → «Unrestricted» (or «Don't optimize»).");
+            t("\n\nXiaomi / Redmi / POCO: shu oynada «Avtomatik ishga tushirish»ni ham yoqing.",
+                "\n\nXiaomi / Redmi / POCO: в этом же окне включите и «Автозапуск».",
+                "\n\nXiaomi / Redmi / POCO: also turn on «Autostart» in the same screen.");
+            t("Ruxsat berish", "Разрешить", "Allow");
+            t("2.5x tezlik", "Скорость 2.5x", "2.5x speed");
+            t("3x tezlik", "Скорость 3x", "3x speed");
+            t("Rasm yoki rasmli storyni oching → ⋮ → «Matnni ajratish».", "Откройте фото или историю с фото → ⋮ → «Распознать текст».", "Open a photo or a photo story → ⋮ → «Extract text».");
+            t("Rasmdagi matn telefonning o'zida, internetsiz taniladi: belgilab olasiz, hammasini nusxalaysiz yoki tarjima qilasiz. Lotin yozuvi (o'zbek lotin, ingliz va h.k.) taniladi.",
+                "Текст на фото распознаётся прямо на телефоне, без интернета: выделяйте, копируйте целиком или переводите. Распознаётся латиница (узбекская латиница, английский и т. д.).",
+                "Text in the photo is recognized on the phone itself, offline: select it, copy it all or translate it. Latin script is recognized (Uzbek Latin, English, etc.).");
+            t("Sozlamalar → AlfaGram → Xabarlar → «Doim onlayn».", "Настройки → AlfaGram → Сообщения → «Всегда онлайн».", "Settings → AlfaGram → Messages → «Always online».");
+            t("Ilova yopiq yoki ekran o'chiq bo'lsa ham hammaga «onlayn» ko'rinasiz. Ghost rejim bilan birga ishlamaydi. Telefon AlfaGram'ni fonda to'xtatmasligi uchun ruxsat so'raladi.",
+                "Вы видны всем «в сети», даже когда приложение закрыто или экран выключен. Не работает вместе с режимом Ghost. Запрашивается разрешение, чтобы телефон не останавливал AlfaGram в фоне.",
+                "You appear «online» to everyone even when the app is closed or the screen is off. Doesn't work together with Ghost mode. Permission is requested so the phone doesn't stop AlfaGram in the background.");
             // Matnni ajratish (AlfaTextScan)
             t("Matnni ajratish", "Распознать текст", "Extract text");
             t("Rasmdagi matn", "Текст на фото", "Text in photo");

@@ -8529,10 +8529,16 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (centerImage.getBitmap() == null) {
             return false;
         }
+        // himoyalangan kontent: storylardagi kabi — faqat «Cheklovsiz saqlash» yoqiq bo'lsa
+        final boolean alfaUnrestricted = org.telegram.messenger.AlfaFeatures.unrestrictedSave;
+        if (!allowShare && !alfaUnrestricted) {
+            return false;
+        }
         final MessageObject mo = currentMessageObject;
         if (mo != null) {
             if (mo.isVideo() || mo.isGif() || mo.isSecretMedia()) return false;
-            if (MessagesController.getInstance(currentAccount).isPeerNoForwards(mo.getDialogId()) || (mo.messageOwner != null && MessageObject.isNoforwards(mo.messageOwner)) || mo.hasRevealedExtendedMedia()) {
+            if (mo.hasRevealedExtendedMedia()) return false;
+            if (!alfaUnrestricted && (MessagesController.getInstance(currentAccount).isPeerNoForwards(mo.getDialogId()) || (mo.messageOwner != null && MessageObject.isNoforwards(mo.messageOwner)))) {
                 return false;
             }
         }
@@ -14674,6 +14680,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private void setIsAboutToSwitchToIndex(int index, boolean init, boolean animated, boolean force) {
         if (!init && switchingToIndex == index && !force) {
             return;
+        }
+        // AlfaGram: «Matnni ajratish» bandi har rasmda menyu ochilganda qayta tekshiriladi — oldingi rasmdan qolib ketmasin
+        if (menuItem != null) {
+            menuItem.hideSubItem(gallery_menu_alfa_ocr);
         }
         boolean animateCaption = animated;
         final boolean forward = index >= switchingToIndex;

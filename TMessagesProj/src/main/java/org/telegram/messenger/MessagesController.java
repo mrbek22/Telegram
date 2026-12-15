@@ -8692,8 +8692,10 @@ public class MessagesController extends BaseController implements NotificationCe
         SimBindController.getInstance(currentAccount).onTimerTick();
 
         if (getUserConfig().isClientActivated()) {
-            if (!ignoreSetOnline && !AlfaFeatures.ghostMode && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
-                if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
+            // AlfaGram — «Doim onlayn»: ilova fonda / ekran o'chiq bo'lsa ham har ~55 s «onlayn», «oflayn» yuborilmaydi
+            final boolean alfaAlwaysOnline = AlfaFeatures.alwaysOnline && !AlfaFeatures.ghostMode;
+            if ((!ignoreSetOnline || alfaAlwaysOnline) && !AlfaFeatures.ghostMode && (alfaAlwaysOnline || getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue)) {
+                if (alfaAlwaysOnline || ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;
 
@@ -8712,12 +8714,16 @@ public class MessagesController extends BaseController implements NotificationCe
                                 if (lastStatusUpdateTime != 0) {
                                     lastStatusUpdateTime += 5000;
                                 }
+                                // AlfaGram: «Doim onlayn»da bitta xato keyingi urinishlarni to'sib qo'ymasin
+                                if (AlfaFeatures.alwaysOnline) {
+                                    statusSettingState = 0;
+                                }
                             }
                             statusRequest = 0;
                         });
                     }
                 }
-            } else if (statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
+            } else if (!alfaAlwaysOnline && statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
                 statusSettingState = 2;
                 if (statusRequest != 0) {
                     getConnectionsManager().cancelRequest(statusRequest, true);
