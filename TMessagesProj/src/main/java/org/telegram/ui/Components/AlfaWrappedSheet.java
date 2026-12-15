@@ -70,7 +70,9 @@ public class AlfaWrappedSheet extends BottomSheet {
             "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"};
     private static final int BG_TOP = 0xFF4C1D95, BG_MID = 0xFF1D4ED8, BG_BOTTOM = 0xFF0B1B4D;
     private static final int ACCENT = 0xFF7DD3FC, GOLD = 0xFFFACC15;
-    private static final int MAX_USERS = 30, MAX_GROUPS = 12, SAMPLE = 100;
+    // ko'proq chat sanaladi; to'liq namuna (soat/kun/emoji) faqat eng faol chatlardan, qolganlaridan faqat son
+    private static final int MAX_USERS = 80, MAX_GROUPS = 25, SAMPLE = 100, SAMPLE_USERS = 25, SAMPLE_GROUPS = 10;
+    private static final int PARALLEL = 3;
     private static final long CACHE_MS = 2 * 60 * 60 * 1000L;
 
     public static class Data {
@@ -83,6 +85,8 @@ public class AlfaWrappedSheet extends BottomSheet {
         public long busiestDay; // ms, 0 — yo'q
         public int busiestDayCount;
         public boolean failed;
+        public boolean partial;   // Telegram cheklovi (FLOOD_WAIT) sabab hamma chat sanalmadi
+        public boolean capped;    // shaxsiy chatlar MAX_USERS dan ko'p — ro'yxat chegaralangan
     }
 
     private final int account;
@@ -139,7 +143,7 @@ public class AlfaWrappedSheet extends BottomSheet {
         }, d -> {
             loader = null;
             data = d;
-            if (!d.failed) {
+            if (!d.failed && !d.partial) {
                 writeCache(account, d);
             }
             build(context);
@@ -180,20 +184,25 @@ public class AlfaWrappedSheet extends BottomSheet {
         return new long[]{from, to};
     }
 
-    /** Serverdan ketma-ket so'rovlar (har biri ~0,1 s oraliq bilan) — FLOOD_WAIT bo'lsa to'plangani bilan yakunlanadi. */
+    /**
+     * Serverdan so'rovlar (bir vaqtda PARALLEL tadan, oraliq bilan). FLOOD_WAIT qisqa bo'lsa kutib qayta so'raydi,
+     * uzun bo'lsa to'plangani bilan yakunlaydi va natija «chala» deb belgilanadi (keshga yozilmaydi).
+     */
     private static class Loader {
         private static final int SENT = 0, RECEIVED = 1, GROUP_SENT = 2;
+        private static final int MAX_FLOOD_WAIT_S = 20, MAX_RETRIES = 3;
         final int account;
         final Utilities.Callback<Integer> onProgress;
         final Utilities.Callback<Data> onDone;
         final Data d = new Data();
-        final ArrayList<long[]> tasks = new ArrayList<>(); // {dialogId, type}
+        final java.util.ArrayDeque<long[]> queue = new java.util.ArrayDeque<>(); // {dialogId, type, limit, retries}
         final HashMap<Long, Integer> perUser = new HashMap<>();
         final HashMap<String, Integer> emojiCount = new HashMap<>();
         final HashMap<Long, Integer> perDay = new HashMap<>();
         final Calendar cal = Calendar.getInstance();
         long from, to, self;
-        int index, errors;
+        int total, completed, inFlight, errors;
+        boolean paused, finished;
         volatile boolean cancelled;
 
         Loader(int account, Utilities.Callback<Integer> onProgress, Utilities.Callback<Data> onDone) {
@@ -218,58 +227,94 @@ public class AlfaWrappedSheet extends BottomSheet {
                     continue;
                 }
                 long did = dialog.id;
+                // yashirin / qulflangan chatlar natijaga (va ulashiladigan rasmga) tushmasin
+                try {
+                    if (org.telegram.messenger.AlfaHiddenChats.isHidden(account, did) || org.telegram.messenger.AlfaChatLock.isLocked(account, did)) {
+                        continue;
+                    }
+                } catch (Throwable ignore) {
+                }
                 if (DialogObject.isUserDialog(did)) {
-                    if (did == self || did == 777000 || users >= MAX_USERS) continue;
+                    if (did == self || did == 777000) continue;
                     TLRPC.User u = mc.getUser(did);
                     if (u == null || u.bot || u.deleted || UserObject.isReplyUser(u)) continue;
-                    tasks.add(new long[]{did, SENT});
-                    tasks.add(new long[]{did, RECEIVED});
+                    if (users >= MAX_USERS) {
+                        d.capped = true;
+                        continue;
+                    }
+                    int limit = users < SAMPLE_USERS ? SAMPLE : 1;
+                    queue.add(new long[]{did, SENT, limit, 0});
+                    queue.add(new long[]{did, RECEIVED, limit, 0});
                     users++;
                 } else if (DialogObject.isChatDialog(did)) {
                     if (groups >= MAX_GROUPS) continue;
                     TLRPC.Chat ch = mc.getChat(-did);
                     if (ch == null || ChatObject.isChannelAndNotMegaGroup(ch) || ChatObject.isNotInChat(ch)) continue;
-                    tasks.add(new long[]{did, GROUP_SENT});
+                    queue.add(new long[]{did, GROUP_SENT, groups < SAMPLE_GROUPS ? SAMPLE : 1, 0});
                     groups++;
                 }
             }
             d.scanned = users + groups;
-            next();
+            total = queue.size();
+            pump();
         }
 
-        void next() {
-            if (cancelled) {
+        void pump() {
+            if (cancelled || finished || paused) {
                 return;
             }
-            if (index >= tasks.size()) {
-                finish();
+            if (queue.isEmpty()) {
+                if (inFlight == 0) finish();
                 return;
             }
-            onProgress.run(tasks.isEmpty() ? 100 : index * 100 / tasks.size());
-            final long[] task = tasks.get(index++);
+            while (inFlight < PARALLEL && !queue.isEmpty() && !paused) {
+                request(queue.poll());
+            }
+        }
+
+        private void request(long[] task) {
             final long did = task[0];
             final int type = (int) task[1];
             MessagesController mc = MessagesController.getInstance(account);
             TLRPC.TL_messages_search req = new TLRPC.TL_messages_search();
             req.peer = mc.getInputPeer(did);
             if (req.peer == null) {
-                AndroidUtilities.runOnUIThread(this::next);
+                completed++;
+                AndroidUtilities.runOnUIThread(this::pump);
                 return;
             }
             req.q = "";
             req.filter = new TLRPC.TL_inputMessagesFilterEmpty();
             req.min_date = (int) from;
             req.max_date = (int) to;
-            req.limit = type == RECEIVED ? 1 : SAMPLE;
+            req.limit = (int) task[2];
             req.from_id = type == RECEIVED ? mc.getInputPeer(did) : new TLRPC.TL_inputPeerSelf();
             req.flags |= 1;
+            inFlight++;
             ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-                if (cancelled) {
+                inFlight--;
+                if (cancelled || finished) {
                     return;
                 }
                 if (error != null) {
                     if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
-                        finish(); // to'plangan ma'lumot bilan yakunlaymiz
+                        int secs = Utilities.parseInt(error.text);
+                        if (secs <= MAX_FLOOD_WAIT_S && task[3] < MAX_RETRIES) {
+                            task[3]++;
+                            queue.addFirst(task);
+                            if (!paused) {
+                                paused = true;
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    paused = false;
+                                    pump();
+                                }, secs * 1000L + 500);
+                            }
+                            return;
+                        }
+                        // uzoq kutish — to'plangani bilan yakunlaymiz, natija chala
+                        d.partial = true;
+                        queue.clear();
+                        if (inFlight == 0) finish();
                         return;
                     }
                     errors++;
@@ -284,12 +329,15 @@ public class AlfaWrappedSheet extends BottomSheet {
                         if (type == SENT) {
                             add(did, count);
                         }
-                        for (TLRPC.Message m : res.messages) {
-                            sample(m);
-                        }
+                    }
+                    // soat va kun — ikkala tomon xabarlaridan; emoji — faqat o'zingiz yozganlaridan
+                    for (TLRPC.Message m : res.messages) {
+                        sample(m, type != RECEIVED);
                     }
                 }
-                AndroidUtilities.runOnUIThread(this::next, 90);
+                completed++;
+                onProgress.run(total == 0 ? 100 : Math.min(99, completed * 100 / total));
+                AndroidUtilities.runOnUIThread(this::pump, 120);
             }));
         }
 
@@ -298,8 +346,8 @@ public class AlfaWrappedSheet extends BottomSheet {
             perUser.put(did, (n == null ? 0 : n) + count);
         }
 
-        private void sample(TLRPC.Message m) {
-            if (m == null || m.date <= 0) {
+        private void sample(TLRPC.Message m, boolean own) {
+            if (m == null || m.date <= 0 || m.date < from || m.date >= to) {
                 return;
             }
             cal.setTimeInMillis(m.date * 1000L);
@@ -311,17 +359,17 @@ public class AlfaWrappedSheet extends BottomSheet {
             long day = cal.getTimeInMillis();
             Integer n = perDay.get(day);
             perDay.put(day, (n == null ? 0 : n) + 1);
-            if (!TextUtils.isEmpty(m.message)) {
+            if (own && !TextUtils.isEmpty(m.message)) {
                 countEmojis(m.message, emojiCount);
             }
         }
 
         private void finish() {
-            if (cancelled) {
+            if (cancelled || finished) {
                 return;
             }
-            cancelled = true;
-            d.failed = d.sent == 0 && d.received == 0 && errors > 0;
+            finished = true;
+            d.failed = d.sent == 0 && d.received == 0 && (errors > 0 || d.partial);
             ArrayList<Map.Entry<Long, Integer>> people = new ArrayList<>();
             for (Map.Entry<Long, Integer> e : perUser.entrySet()) {
                 if (e.getValue() > 0) people.add(e);
@@ -375,7 +423,7 @@ public class AlfaWrappedSheet extends BottomSheet {
     private static String cacheKey(int account) {
         String[] m = new String[1];
         long[] r = period(m);
-        return "w_" + UserConfig.getInstance(account).getClientUserId() + "_" + r[0];
+        return "w2_" + UserConfig.getInstance(account).getClientUserId() + "_" + r[0];
     }
 
     private static Data readCache(int account) {
@@ -393,6 +441,7 @@ public class AlfaWrappedSheet extends BottomSheet {
             d.activeHour = o.optInt("hour", -1);
             d.busiestDay = o.optLong("day");
             d.busiestDayCount = o.optInt("dayCount");
+            d.capped = o.optBoolean("capped");
             JSONArray h = o.optJSONArray("hours");
             for (int i = 0; h != null && i < 24 && i < h.length(); i++) d.hours[i] = h.optInt(i);
             JSONArray t = o.optJSONArray("top");
@@ -420,6 +469,7 @@ public class AlfaWrappedSheet extends BottomSheet {
             o.put("hour", d.activeHour);
             o.put("day", d.busiestDay);
             o.put("dayCount", d.busiestDayCount);
+            o.put("capped", d.capped);
             JSONArray h = new JSONArray();
             for (int v : d.hours) h.put(v);
             o.put("hours", h);
@@ -586,7 +636,9 @@ public class AlfaWrappedSheet extends BottomSheet {
         heroRow.addView(heroText, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
         heroRow.addView(emojiView(ctx, "✍", 72), LayoutHelper.createLinear(72, 72));
         hero.addView(heroRow);
-        hero.addView(text(ctx, AlfaCyrillic.uiFormat("%d ta xabar oldingiz · %d kishi bilan yozishdingiz", d.received, d.chats), 13, false, 0xCCFFFFFF),
+        hero.addView(text(ctx, d.capped
+                        ? AlfaCyrillic.uiFormat("Shaxsiy chatlarda %d ta xabar oldingiz · %d+ kishi bilan yozishdingiz", d.received, d.chats)
+                        : AlfaCyrillic.uiFormat("Shaxsiy chatlarda %d ta xabar oldingiz · %d kishi bilan yozishdingiz", d.received, d.chats), 13, false, 0xCCFFFFFF),
                 LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 8, 0, 0));
 
         if (!d.top.isEmpty()) {
@@ -614,7 +666,7 @@ public class AlfaWrappedSheet extends BottomSheet {
                 day = "";
             }
             c.addView(text(ctx, day, 26, true, GOLD));
-            c.addView(text(ctx, AlfaCyrillic.uiFormat("%s ta xabar", String.valueOf(d.busiestDayCount)), 13, false, 0xCCFFFFFF),
+            c.addView(text(ctx, AlfaCyrillic.uiFormat("kamida %s ta xabar", String.valueOf(d.busiestDayCount)), 13, false, 0xCCFFFFFF),
                     LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
         }
 
@@ -630,7 +682,9 @@ public class AlfaWrappedSheet extends BottomSheet {
         }
 
         addButton(ctx, AlfaCyrillic.ui("Ulashish"), v -> shareImage());
-        TextView note = text(ctx, AlfaCyrillic.uiFormat("%d ta faol chat tekshirildi · natija faqat telefoningizda", d.scanned), 12, false, 0x99FFFFFF);
+        TextView note = text(ctx, d.partial
+                ? AlfaCyrillic.uiFormat("Telegram cheklovi sabab %d ta chatning bir qismi sanaldi — keyinroq qayta oching", d.scanned)
+                : AlfaCyrillic.uiFormat("%d ta faol chat tekshirildi · natija faqat telefoningizda", d.scanned), 12, false, 0x99FFFFFF);
         note.setGravity(Gravity.CENTER);
         content.addView(note, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 10, 0, 0));
     }

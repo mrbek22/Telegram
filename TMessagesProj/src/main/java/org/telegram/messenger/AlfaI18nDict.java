@@ -2299,6 +2299,19 @@ final class AlfaI18nDict {
     }
 
     private static void part4() {
+        // Oy yakuni (2026-12-16 tuzatish)
+        t("Shaxsiy chatlarda %d ta xabar oldingiz · %d kishi bilan yozishdingiz",
+                "В личных чатах получено: %d · собеседников: %d",
+                "%d received in private chats · chatted with %d people");
+        t("Shaxsiy chatlarda %d ta xabar oldingiz · %d+ kishi bilan yozishdingiz",
+                "В личных чатах получено: %d · собеседников: %d+",
+                "%d received in private chats · chatted with %d+ people");
+        t("kamida %s ta xabar",
+                "не менее %s сообщ.",
+                "at least %s messages");
+        t("Telegram cheklovi sabab %d ta chatning bir qismi sanaldi — keyinroq qayta oching",
+                "Из-за ограничения Telegram посчитана только часть из %d чатов — откройте позже",
+                "Telegram rate limit: only part of %d chats was counted — open again later");
         t("Avval ruxsat bering",
                 "Сначала дайте разрешение",
                 "Allow it first");
