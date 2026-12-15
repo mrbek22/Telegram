@@ -423,8 +423,8 @@ public class AlfaCard {
      */
     public static void verifyChannel(int account, TLRPC.Chat chat, Result<Card> cb) {
         final String u = ChatObject.getPublicUsername(chat);
-        if (u == null || !ChatObject.canChangeChatInfo(chat)) {
-            cb.done(null, AlfaCyrillic.ui("Buning uchun kanalni tahrirlash huquqi kerak"));
+        if (u == null || !chat.creator) {
+            cb.done(null, AlfaCyrillic.ui("Kanal sahifasini faqat kanal egasi tasdiqlay oladi"));
             return;
         }
         if (!verifying.add(chat.id)) {
@@ -792,10 +792,40 @@ public class AlfaCard {
             if (!scheme.equals("http") && !scheme.equals("https")) return null;
             if (host == null || !host.contains(".") || !host.matches("(?i)^[a-z0-9.-]+$") || u.getUserInfo() != null) return null;
             if (host.matches("^[0-9.]+$")) return null;
-            return s;
+            return stripTracking(u, s);
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** Ulashishda qo'shiladigan kuzatuv parametrlarini olib tashlaydi (igsh, utm_*, si, fbclid…). */
+    private static String stripTracking(Uri u, String s) {
+        try {
+            java.util.Set<String> names = u.getQueryParameterNames();
+            if (names == null || names.isEmpty()) return s;
+            boolean drop = false;
+            for (String n : names) {
+                if (isTracking(n)) {
+                    drop = true;
+                    break;
+                }
+            }
+            if (!drop) return s;
+            Uri.Builder b = u.buildUpon().clearQuery();
+            for (String n : names) {
+                if (isTracking(n)) continue;
+                for (String v : u.getQueryParameters(n)) b.appendQueryParameter(n, v);
+            }
+            return b.build().toString();
+        } catch (Throwable t) {
+            return s;
+        }
+    }
+
+    private static boolean isTracking(String n) {
+        String k = n.toLowerCase(Locale.US);
+        return k.startsWith("utm_") || k.equals("igsh") || k.equals("igshid") || k.equals("si") || k.equals("fbclid")
+                || k.equals("gclid") || k.equals("feature") || k.equals("_t") || k.equals("_r") || k.equals("is_from_webapp") || k.equals("sender_device");
     }
 
     private static class Response {

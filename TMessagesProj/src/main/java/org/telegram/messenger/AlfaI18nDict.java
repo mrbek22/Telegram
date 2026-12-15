@@ -27,6 +27,7 @@ final class AlfaI18nDict {
         part1();
         part2();
         part3();
+        part4();
         ru = null;
         en = null;
     }
@@ -2295,5 +2296,158 @@ final class AlfaI18nDict {
             t("Qabul qilish",
                 "Принять",
                 "Accept");
+    }
+
+    private static void part4() {
+        t("Kanal sahifasini faqat kanal egasi tasdiqlay oladi",
+                "Подтвердить страницу канала может только его владелец",
+                "Only the channel owner can verify the channel page");
+        t("Tasdiqlash davom etmoqda, biroz kuting",
+                "Подтверждение уже идёт, подождите немного",
+                "Verification is in progress, please wait");
+        t("Tasdiqlab bo'lmadi",
+                "Не удалось подтвердить",
+                "Couldn't verify");
+        t("Kanal ma'lumotini olib bo'lmadi",
+                "Не удалось получить данные канала",
+                "Couldn't load the channel info");
+        t("Kanal tavsifini o'zgartirib bo'lmadi",
+                "Не удалось изменить описание канала",
+                "Couldn't change the channel description");
+        t("Bu kanal sahifasini o'zgartirishga ruxsat yo'q",
+                "Нет прав изменять страницу этого канала",
+                "You can't edit this channel's page");
+        t("Kanal tavsifida kod topilmadi. Birozdan keyin qayta urinib ko'ring",
+                "Код не найден в описании канала. Попробуйте чуть позже",
+                "The code wasn't found in the channel description. Try again a bit later");
+        t("Bu ochiq kanal yoki guruh emas",
+                "Это не публичный канал или группа",
+                "This isn't a public channel or group");
+        t("Kod eskirdi. Qayta urinib ko'ring",
+                "Код устарел. Попробуйте ещё раз",
+                "The code expired. Try again");
+        t("Kanal sahifasini tekshirib bo'lmadi. Birozdan keyin qayta urinib ko'ring",
+                "Не удалось проверить страницу канала. Попробуйте чуть позже",
+                "Couldn't check the channel page. Try again a bit later");
+        t("QR vizitka",
+                "QR-визитка",
+                "QR card");
+        t("Bu hafta: %d ko'rish · %d bosish ›",
+                "На этой неделе: %d просмотров · %d переходов ›",
+                "This week: %d views · %d clicks ›");
+        t("🙈 Kanal sahifasi yashirilgan — uni hech kim ko'rmaydi. Ochish uchun «Tahrirlash» → «Sahifani yashirish»ni o'chiring.",
+                "🙈 Страница канала скрыта — её никто не видит. Чтобы открыть, выключите «Изменить» → «Скрыть страницу».",
+                "🙈 The channel page is hidden — nobody can see it. To show it, turn off Edit → Hide page.");
+        t("Kanal sahifasi hali bo'sh. «Tahrirlash»ni bosib, kanal haqida yozing va reklama, aloqa, boshqa kanallaringiz havolalarini qo'shing.",
+                "Страница канала пока пуста. Нажмите «Изменить», напишите о канале и добавьте ссылки: реклама, контакты, другие каналы.",
+                "The channel page is empty. Tap Edit, describe the channel and add links: ads, contacts, your other channels.");
+        t("Kanalni ochish",
+                "Открыть канал",
+                "Open channel");
+        t("Guruhni ochish",
+                "Открыть группу",
+                "Open group");
+        t("Sahifa statistikasi",
+                "Статистика страницы",
+                "Page statistics");
+        t("ko'rish — bu hafta",
+                "просмотров — на этой неделе",
+                "views — this week");
+        t("havola bosildi — bu hafta",
+                "переходов — на этой неделе",
+                "link clicks — this week");
+        t("30 kunda: %d ko'rish, %d bosish",
+                "За 30 дней: %d просмотров, %d переходов",
+                "Last 30 days: %d views, %d clicks");
+        t("Kunlik ko'rishlar (oxirgi 14 kun); quyuqroq qismi — havola bosishlar",
+                "Просмотры по дням (последние 14 дней); тёмная часть — переходы по ссылкам",
+                "Daily views (last 14 days); the darker part is link clicks");
+        t("Havolalar (30 kun)",
+                "Ссылки (30 дней)",
+                "Links (30 days)");
+        t("Bir odam bir kunda bir marta sanaladi. Siz o'zingiz ochganingiz sanalmaydi.",
+                "Один человек учитывается раз в день. Ваши собственные просмотры не считаются.",
+                "Each person is counted once a day. Your own visits aren't counted.");
+        t("Rasmni ulashish yoki saqlash",
+                "Поделиться или сохранить картинку",
+                "Share or save the image");
+        t("Kamerani QR kodga qarating · AlfaGram",
+                "Наведите камеру на QR-код · AlfaGram",
+                "Point your camera at the QR code · AlfaGram");
+        t("Kanal sahifasini faqat kanal egasi tahrirlaydi. Tasdiqlash uchun AlfaGram @%s tavsifiga bir necha soniyaga qisqa kod qo'shadi va keyin o'zi olib tashlaydi. Obunachilarga hech narsa yuborilmaydi.",
+                "Страницу канала изменяет только его владелец. Для подтверждения AlfaGram на несколько секунд добавит короткий код в описание @%s и затем сам его уберёт. Подписчикам ничего не отправляется.",
+                "Only the channel owner can edit its page. To verify, AlfaGram adds a short code to the @%s description for a few seconds and then removes it. Nothing is sent to subscribers.");
+        t("Tasdiqlash",
+                "Подтвердить",
+                "Verify");
+        t("Boshqalar shunday ko'radi",
+                "Так это видят другие",
+                "This is how others see it");
+        t("%s sahifasida va AlfaGram ilovasida hammaga ko'rinadi. Telegram profiliga qo'shilmaydi.",
+                "Видно всем на странице %s и в приложении AlfaGram. В профиль Telegram не добавляется.",
+                "Visible to everyone at %s and in the AlfaGram app. It isn't added to your Telegram profile.");
+        t("Kanal",
+                "Канал",
+                "Channel");
+        t("Tepadagi tugmalar bilan tez qo'shing. @username yozsangiz — Telegram havolasi bo'ladi. ≡ belgisidan ushlab surib, tartibini o'zgartiring.",
+                "Быстро добавляйте кнопками сверху. @username станет ссылкой Telegram. Перетащите за ≡, чтобы изменить порядок.",
+                "Add quickly with the buttons above. @username becomes a Telegram link. Drag by ≡ to reorder.");
+        t("Sahifa rangi",
+                "Цвет страницы",
+                "Page color");
+        t("Ko'pi bilan 8 ta havola",
+                "Не больше 8 ссылок",
+                "Up to 8 links");
+        t("Qo'yish",
+                "Вставить",
+                "Paste");
+        t("Buferda havola yo'q. Avval havolani nusxalang",
+                "В буфере нет ссылки. Сначала скопируйте ссылку",
+                "No link in the clipboard. Copy a link first");
+        t("Bu havola allaqachon bor",
+                "Эта ссылка уже есть",
+                "This link is already added");
+        t("Surib tartiblash",
+                "Перетащить",
+                "Drag to reorder");
+        t("Havola: instagram.com/… yoki @kanal",
+                "Ссылка: instagram.com/… или @канал",
+                "Link: instagram.com/… or @channel");
+        t("Nomi (ixtiyoriy), masalan: Portfolio",
+                "Название (необязательно), например: Портфолио",
+                "Title (optional), e.g. Portfolio");
+        t("Havola noto'g'ri. Masalan: instagram.com/ismingiz",
+                "Неверная ссылка. Например: instagram.com/имя",
+                "Invalid link. Example: instagram.com/yourname");
+        t("Rang",
+                "Цвет",
+                "Color");
+        t("(matn yo'q)",
+                "(без текста)",
+                "(no text)");
+        t("Havolalar shu yerda ko'rinadi",
+                "Здесь появятся ссылки",
+                "Your links will appear here");
+        t("Kanal sahifasi",
+                "Страница канала",
+                "Channel page");
+        t("Kanal haqida",
+                "О канале",
+                "About the channel");
+        t("Masalan: har kuni yangiliklar. Reklama uchun yozing",
+                "Например: новости каждый день. По рекламе пишите",
+                "E.g. daily news. Message us about ads");
+        t("Tavsifdan: %s",
+                "Из описания: %s",
+                "From description: %s");
+        t("Bio'dan: %s",
+                "Из био: %s",
+                "From bio: %s");
+        t("Kanal sahifasi saqlandi",
+                "Страница канала сохранена",
+                "Channel page saved");
+        t("O'rnatish",
+                "Установить",
+                "Set up");
     }
 }

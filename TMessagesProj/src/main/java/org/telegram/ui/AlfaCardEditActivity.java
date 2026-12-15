@@ -84,6 +84,8 @@ public class AlfaCardEditActivity extends BaseFragment {
     private boolean loaded;
     private boolean saving;
     private boolean verifying;
+    private LinearLayout suggestBox;
+    private boolean fullRequested;
     private final Runnable previewUpdater = this::updatePreview;
 
     public AlfaCardEditActivity() {
@@ -159,7 +161,7 @@ public class AlfaCardEditActivity extends BaseFragment {
         ThemeBind.textColor(t, Theme.key_windowBackgroundWhiteBlackText);
         t.setGravity(Gravity.CENTER);
         t.setLineSpacing(dp(2), 1f);
-        t.setText(AlfaCyrillic.uiFormat("Kanal sahifasini faqat uning egasi tahrirlaydi. Tasdiqlash uchun AlfaGram @%s tavsifiga bir necha soniyaga qisqa kod qo'shadi va darhol asl holiga qaytaradi. Obunachilarga hech narsa yuborilmaydi.", channel));
+        t.setText(AlfaCyrillic.uiFormat("Kanal sahifasini faqat kanal egasi tahrirlaydi. Tasdiqlash uchun AlfaGram @%s tavsifiga bir necha soniyaga qisqa kod qo'shadi va keyin o'zi olib tashlaydi. Obunachilarga hech narsa yuborilmaydi.", channel));
         box.addView(t, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 24, 40, 24, 20));
         ButtonWithCounterView b = new ButtonWithCounterView(context, true, getResourceProvider());
         b.setRoundRadius(12);
@@ -324,8 +326,12 @@ public class AlfaCardEditActivity extends BaseFragment {
         chips.addView(chip(context, "tiktok", "TikTok", "tiktok.com/@"));
         chips.addView(chip(context, "telegram", AlfaCyrillic.ui("Kanal"), "@"));
         chips.addView(chip(context, "web", AlfaCyrillic.ui("Sayt"), "https://"));
+        chips.addView(pasteChip(context), 0);
         chipsScroll.addView(chips);
         ln.addView(chipsScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 40, 0, 0, 0, 6));
+        suggestBox = new LinearLayout(context);
+        suggestBox.setOrientation(LinearLayout.VERTICAL);
+        ln.addView(suggestBox, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         linksBox = new LinearLayout(context);
         linksBox.setOrientation(LinearLayout.VERTICAL);
@@ -385,6 +391,7 @@ public class AlfaCardEditActivity extends BaseFragment {
         updateAddButton();
         updateCounter();
         updatePreview();
+        updateSuggestions();
         initialState = state();
         loaded = true;
     }
@@ -430,6 +437,138 @@ public class AlfaCardEditActivity extends BaseFragment {
         LinearLayout.LayoutParams lp = LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36, 0, 2, 8, 2);
         c.setLayoutParams(lp);
         return c;
+    }
+
+    /** «Qo'yish»: nusxalangan havolani qo'shadi (bufer faqat bosilganda o'qiladi). */
+    private View pasteChip(Context context) {
+        LinearLayout c = new LinearLayout(context);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setPadding(dp(12), 0, dp(12), 0);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(18));
+        bg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4), 0.14f));
+        c.setBackground(bg);
+        TextView t = new TextView(context);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        t.setTypeface(AndroidUtilities.bold());
+        ThemeBind.textColor(t, Theme.key_windowBackgroundWhiteBlueText4);
+        t.setText("📋 " + AlfaCyrillic.ui("Qo'yish"));
+        c.addView(t);
+        c.setOnClickListener(v -> {
+            String clip = null;
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+                    CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(context);
+                    if (cs != null) clip = cs.toString().trim();
+                }
+            } catch (Throwable ignore) {
+            }
+            String url = clip == null ? null : AlfaCard.normalizeUrl(firstLink(clip));
+            if (url == null) {
+                BulletinFactory.of(this).createErrorBulletin(AlfaCyrillic.ui("Buferda havola yo'q. Avval havolani nusxalang")).show();
+                return;
+            }
+            addSuggested(url);
+        });
+        c.setLayoutParams(LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36, 0, 2, 8, 2));
+        return c;
+    }
+
+    private static final java.util.regex.Pattern LINK_IN_TEXT = java.util.regex.Pattern.compile(
+            "(?i)(https?://[^\\s]+|(?:www\\.)?[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:com|uz|ru|me|io|org|net|tv|app|dev|site|shop|store|link|bio|ly)(?:/[^\\s]*)?|@[a-z][a-z0-9_]{3,31})");
+
+    private static String firstLink(String text) {
+        java.util.regex.Matcher m = LINK_IN_TEXT.matcher(text);
+        return m.find() ? m.group(1).replaceAll("[).,!?»]+$", "") : text;
+    }
+
+    private boolean hasUrl(String url) {
+        for (LinkRow r : rows) {
+            String n = AlfaCard.normalizeUrl(r.url.getText().toString().trim());
+            if (n != null && n.equalsIgnoreCase(url)) return true;
+        }
+        return false;
+    }
+
+    private void addSuggested(String url) {
+        if (hasUrl(url)) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.info, AlfaCyrillic.ui("Bu havola allaqachon bor")).show();
+            return;
+        }
+        LinkRow target = null;
+        for (LinkRow r : rows) {
+            if (r.url.getText().toString().trim().isEmpty() || isPrefixOnly(r.url.getText().toString().trim())) {
+                target = r;
+                break;
+            }
+        }
+        if (target == null) {
+            if (rows.size() >= AlfaCard.MAX_LINKS) {
+                BulletinFactory.of(this).createErrorBulletin(AlfaCyrillic.ui("Ko'pi bilan 8 ta havola")).show();
+                return;
+            }
+            target = addLinkRow(getParentActivity(), "", "", false);
+            if (target == null) return;
+        }
+        target.url.setText(url.replaceFirst("^https://", ""));
+        updateSuggestions();
+    }
+
+    /** Telegram bio'dagi (kanal tavsifidagi) havolalar va shaxsiy kanal — bir bosishda qo'shish uchun takliflar. */
+    private void updateSuggestions() {
+        if (suggestBox == null || getParentActivity() == null) return;
+        suggestBox.removeAllViews();
+        java.util.LinkedHashSet<String> found = new java.util.LinkedHashSet<>();
+        String about = null;
+        if (chat != null) {
+            TLRPC.ChatFull cf = getMessagesController().getChatFull(chat.id);
+            if (cf != null) about = cf.about;
+            else if (!fullRequested) {
+                fullRequested = true;
+                getMessagesController().loadFullChat(chat.id, classGuid, true);
+                AndroidUtilities.runOnUIThread(this::updateSuggestions, 2000);
+            }
+        } else {
+            long me = getUserConfig().getClientUserId();
+            TLRPC.UserFull uf = getMessagesController().getUserFull(me);
+            if (uf == null && !fullRequested) {
+                fullRequested = true;
+                getMessagesController().loadFullUser(getUserConfig().getCurrentUser(), classGuid, true,
+                        f -> AndroidUtilities.runOnUIThread(this::updateSuggestions));
+            }
+            if (uf != null) {
+                about = uf.about;
+                if (uf.personal_channel_id != 0) {
+                    TLRPC.Chat pc = getMessagesController().getChat(uf.personal_channel_id);
+                    String pu = pc != null ? ChatObject.getPublicUsername(pc) : null;
+                    if (pu != null) found.add("https://t.me/" + pu);
+                }
+            }
+        }
+        if (!TextUtils.isEmpty(about)) {
+            java.util.regex.Matcher m = LINK_IN_TEXT.matcher(about);
+            while (m.find()) {
+                String n = AlfaCard.normalizeUrl(m.group(1).replaceAll("[).,!?»]+$", ""));
+                if (n != null) found.add(n);
+            }
+        }
+        int shownCount = 0;
+        for (String url : found) {
+            if (hasUrl(url) || shownCount >= 3) continue;
+            TextView t = new TextView(getParentActivity());
+            t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            ThemeBind.textColor(t, Theme.key_windowBackgroundWhiteBlueText4);
+            t.setSingleLine(true);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setText("+ " + AlfaCyrillic.uiFormat(chat != null ? "Tavsifdan: %s" : "Bio'dan: %s", url.replaceFirst("^https?://(www\\.)?", "")));
+            t.setPadding(dp(21), dp(8), dp(21), dp(8));
+            t.setBackground(Theme.getSelectorDrawable(false));
+            t.setOnClickListener(v -> addSuggested(url));
+            suggestBox.addView(t, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            shownCount++;
+        }
     }
 
     private Drawable brand(Context context, String kind, int webColor) {
@@ -490,6 +629,7 @@ public class AlfaCardEditActivity extends BaseFragment {
             linksBox.removeView(r.view);
             updateAddButton();
             schedulePreview();
+            updateSuggestions();
         });
         r.view.addView(remove, LayoutHelper.createFrame(40, 40, Gravity.RIGHT | Gravity.TOP, 0, 6, 6, 0));
 
@@ -518,6 +658,10 @@ public class AlfaCardEditActivity extends BaseFragment {
             if (from < 0) return false;
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    try {
+                        handle.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                    } catch (Throwable ignore) {
+                    }
                     last[0] = e.getRawY();
                     target[0] = from;
                     r.view.animate().cancel();

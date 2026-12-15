@@ -149,7 +149,8 @@ public class AlfaCardSheet extends BottomSheet {
         this.user = user;
         this.chat = chat;
         this.channel = chat != null ? ChatObject.getPublicUsername(chat) : null;
-        this.mine = user != null ? UserObject.isUserSelf(user) : ChatObject.canChangeChatInfo(chat);
+        // kanal sahifasini faqat kanal egasi (yaratuvchisi) tahrirlaydi
+        this.mine = user != null ? UserObject.isUserSelf(user) : chat.creator;
         this.fromProfile = fromProfile;
         this.rp = fragment.getResourceProvider();
         fixNavigationBar(Theme.getColor(Theme.key_dialogBackground, rp));
