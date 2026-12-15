@@ -3,8 +3,12 @@ package org.telegram.ui.Components;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.app.Activity;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -18,11 +22,15 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+import androidx.core.graphics.ColorUtils;
+
 import org.telegram.messenger.AlfaCard;
+import org.telegram.messenger.AlfaCardStyle;
 import org.telegram.messenger.AlfaCyrillic;
 import org.telegram.messenger.AlfaLink;
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.ImageLocation;
+import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -39,23 +47,32 @@ import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 
 /**
  * AlfaGram sahifasi oynasi: alfagram.uz/&lt;username&gt; havolasi bosilganda (yoki profildagi «AlfaGram havolasi»)
- * ilovaning o'zida ochiladi. Telegram ma'lumotlari (ism, rasm) + egasi AlfaGram'da qo'shgan «Men haqimda» va havolalar.
- * O'z sahifasida — «Tahrirlash».
+ * ilovaning o'zida ochiladi. Odam yoki ochiq kanal/guruh: Telegram ma'lumotlari (ism, rasm) + egasi AlfaGram'da
+ * qo'shgan «Men haqimda», havolalar va sahifa rangi. Egasiga — «Tahrirlash» va statistika.
  */
 public class AlfaCardSheet extends BottomSheet {
 
     private final BaseFragment fragment;
     private final int account;
-    private final TLRPC.User user;
+    private final TLRPC.User user;      // odam sahifasi
+    private final TLRPC.Chat chat;      // kanal/guruh sahifasi
+    private final String channel;       // kanal username (chat != null)
     private final boolean mine;
     private final boolean fromProfile;
     private final Theme.ResourcesProvider rp;
     private final LinearLayout content;
+    private final GradientDrawable headerBg;
+    private final TextView handle;
+    private final BackupImageView avatar;
+    private final TextView statsChip;
+    private int accent = AlfaCardStyle.themeColor(0);
     private boolean dismissedOnce;
+    private boolean viewCounted;
+    private AlfaCard.Card shown;
 
     /**
-     * alfagram.uz/&lt;username&gt; havolasidan: odam bo'lsa — shu oyna, kanal/guruh/bot yoki topilmasa — fallback
-     * (odatdagi Telegram yo'li).
+     * alfagram.uz/&lt;username&gt; havolasidan: odam yoki sahifasi bor kanal bo'lsa — shu oyna; bot, sahifasiz
+     * kanal yoki topilmasa — fallback (odatdagi Telegram yo'li).
      */
     public static void openFromLink(BaseFragment fragment, String username, Runnable fallback) {
         if (fragment == null || fragment.getParentActivity() == null || TextUtils.isEmpty(username)) {
@@ -67,20 +84,50 @@ public class AlfaCardSheet extends BottomSheet {
         final AlertDialogLoading loading = new AlertDialogLoading(fragment);
         mc.getUserNameResolver().resolve(username, peerId -> {
             if (loading.cancelled) return;   // foydalanuvchi kutishni bekor qildi
-            loading.dismiss();
-            TLRPC.User u = peerId != null && peerId > 0 ? mc.getUser(peerId) : null;
-            if (u == null || u.bot || fragment.getParentActivity() == null) {
+            if (fragment.getParentActivity() == null) {
+                loading.dismiss();
+                return;
+            }
+            if (peerId != null && peerId > 0) {
+                loading.dismiss();
+                TLRPC.User u = mc.getUser(peerId);
+                if (u == null || u.bot) {
+                    if (fallback != null) fallback.run();
+                } else {
+                    show(fragment, u, false);
+                }
+                return;
+            }
+            TLRPC.Chat c = peerId != null && peerId < 0 ? mc.getChat(-peerId) : null;
+            String cu = c != null ? ChatObject.getPublicUsername(c) : null;
+            if (cu == null) {
+                loading.dismiss();
                 if (fallback != null) fallback.run();
                 return;
             }
-            show(fragment, u, false);
+            // kanal: sahifasi bo'lsa — oyna, bo'lmasa — odatdagidek kanalning o'zi
+            AlfaCard.fetchChannel(cu, (card, error) -> {
+                if (loading.cancelled) return;
+                loading.dismiss();
+                if (fragment.getParentActivity() == null) return;
+                if (card != null && !card.isEmpty()) {
+                    showChannel(fragment, c, false);
+                } else if (fallback != null) {
+                    fallback.run();
+                }
+            });
         });
         loading.showDelayed();
     }
 
     public static void show(BaseFragment fragment, TLRPC.User user, boolean fromProfile) {
         if (fragment == null || fragment.getParentActivity() == null || user == null) return;
-        new AlfaCardSheet(fragment, user, fromProfile).show();
+        new AlfaCardSheet(fragment, user, null, fromProfile).show();
+    }
+
+    public static void showChannel(BaseFragment fragment, TLRPC.Chat chat, boolean fromProfile) {
+        if (fragment == null || fragment.getParentActivity() == null || chat == null || ChatObject.getPublicUsername(chat) == null) return;
+        new AlfaCardSheet(fragment, null, chat, fromProfile).show();
     }
 
     /** O'zimning sahifam (Sozlamalar → «Mening AlfaGram havolam»). */
@@ -94,51 +141,81 @@ public class AlfaCardSheet extends BottomSheet {
         show(fragment, me, false);
     }
 
-    private AlfaCardSheet(BaseFragment fragment, TLRPC.User user, boolean fromProfile) {
+    private AlfaCardSheet(BaseFragment fragment, TLRPC.User user, TLRPC.Chat chat, boolean fromProfile) {
         super(fragment.getParentActivity(), false, fragment.getResourceProvider());
         this.fragment = fragment;
         this.account = fragment.getCurrentAccount();
         this.user = user;
-        this.mine = UserObject.isUserSelf(user);
+        this.chat = chat;
+        this.channel = chat != null ? ChatObject.getPublicUsername(chat) : null;
+        this.mine = user != null ? UserObject.isUserSelf(user) : ChatObject.canChangeChatInfo(chat);
         this.fromProfile = fromProfile;
         this.rp = fragment.getResourceProvider();
         fixNavigationBar(Theme.getColor(Theme.key_dialogBackground, rp));
+        setBackgroundColor(Theme.getColor(Theme.key_dialogBackground, rp));
 
         Activity a = fragment.getParentActivity();
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(20), dp(16), dp(12));
+        root.setPadding(0, 0, 0, dp(12));
 
-        // ── sarlavha: rasm, ism, @username ──
-        BackupImageView avatar = new BackupImageView(a);
-        avatar.setRoundRadius(dp(40));
+        // ── sarlavha: rangli tasma, rasm, ism, havola ──
+        View band = new View(a);
+        headerBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, gradient(accent));
+        headerBg.setCornerRadii(new float[]{dp(12), dp(12), dp(12), dp(12), 0, 0, 0, 0});
+        band.setBackground(headerBg);
+        root.addView(band, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 76));
+
+        FrameLayout avatarWrap = new FrameLayout(a);
+        GradientDrawable ring = new GradientDrawable();
+        ring.setShape(GradientDrawable.OVAL);
+        ring.setColor(Theme.getColor(Theme.key_dialogBackground, rp));
+        avatarWrap.setBackground(ring);
+        avatar = new BackupImageView(a);
+        avatar.setRoundRadius(dp(42));
         AvatarDrawable ad = new AvatarDrawable();
-        ad.setInfo(account, user);
-        avatar.setForUserOrChat(user, ad);
-        root.addView(avatar, LayoutHelper.createLinear(80, 80, Gravity.CENTER_HORIZONTAL));
+        if (user != null) {
+            ad.setInfo(account, user);
+            avatar.setForUserOrChat(user, ad);
+        } else {
+            ad.setInfo(account, chat);
+            avatar.setForUserOrChat(chat, ad);
+        }
+        avatarWrap.addView(avatar, LayoutHelper.createFrame(84, 84, Gravity.CENTER));
+        root.addView(avatarWrap, LayoutHelper.createLinear(92, 92, Gravity.CENTER_HORIZONTAL, 0, -46, 0, 0));
 
         TextView name = new TextView(a);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 21);
         name.setTypeface(AndroidUtilities.bold());
         name.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, rp));
         name.setGravity(Gravity.CENTER);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        name.setText(UserObject.getUserName(user));
-        root.addView(name, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 12, 0, 0));
+        name.setText(user != null ? UserObject.getUserName(user) : chat.title);
+        root.addView(name, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 20, 8, 20, 0));
 
-        String link = AlfaLink.linkFor(user);
-        TextView handle = new TextView(a);
+        final String link = linkUrl();
+        handle = new TextView(a);
         handle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        handle.setTextColor(Theme.getColor(Theme.key_dialogTextBlue, rp));
+        handle.setTypeface(AndroidUtilities.bold());
         handle.setGravity(Gravity.CENTER);
-        handle.setText(link != null ? link.replace("https://", "") : "@" + UserObject.getPublicUsername(user));
-        handle.setPadding(dp(8), dp(4), dp(8), dp(4));
-        handle.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, rp), Theme.RIPPLE_MASK_ROUNDRECT_6DP));
+        handle.setText(link != null ? link.replace("https://", "") : "");
+        handle.setPadding(dp(12), dp(5), dp(12), dp(5));
         if (link != null) {
-            handle.setOnClickListener(v -> AlfaLink.show(fragment, AlfaCyrillic.ui(mine ? "Mening AlfaGram havolam" : "AlfaGram havolasi"), link, mine));
+            handle.setOnClickListener(v -> AlfaLink.show(fragment, AlfaCyrillic.ui(mine && user != null ? "Mening AlfaGram havolam" : "AlfaGram havolasi"), link, mine && user != null));
         }
-        root.addView(handle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 2, 0, 0));
+        root.addView(handle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 6, 0, 0));
+
+        // egasiga: bu haftalik statistika (bosilsa — batafsil)
+        statsChip = new TextView(a);
+        statsChip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        statsChip.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, rp));
+        statsChip.setGravity(Gravity.CENTER);
+        statsChip.setPadding(dp(12), dp(6), dp(12), dp(6));
+        statsChip.setVisibility(View.GONE);
+        statsChip.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, rp), Theme.RIPPLE_MASK_ROUNDRECT_6DP));
+        statsChip.setOnClickListener(v -> AlfaCardStatsSheet.show(fragment, channel));
+        root.addView(statsChip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 4, 0, 0));
 
         // ── AlfaGram sahifasi mazmuni (yuklanadi) ──
         content = new LinearLayout(a);
@@ -146,7 +223,9 @@ public class AlfaCardSheet extends BottomSheet {
         ScrollView scroll = new ScrollView(a);
         scroll.addView(content, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) {{
-            topMargin = dp(16);
+            topMargin = dp(14);
+            leftMargin = dp(16);
+            rightMargin = dp(16);
         }});
         final int maxH = (int) (AndroidUtilities.displaySize.y * 0.45f);
         scroll.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
@@ -167,9 +246,9 @@ public class AlfaCardSheet extends BottomSheet {
             primary.setText(AlfaCyrillic.ui("Tahrirlash"), false);
             primary.setOnClickListener(v -> {
                 dismiss();
-                fragment.presentFragment(new AlfaCardEditActivity());
+                fragment.presentFragment(chat != null ? new AlfaCardEditActivity(chat) : new AlfaCardEditActivity());
             });
-        } else {
+        } else if (user != null) {
             primary.setText(AlfaCyrillic.ui("Xabar yozish"), false);
             primary.setOnClickListener(v -> {
                 dismiss();
@@ -177,52 +256,112 @@ public class AlfaCardSheet extends BottomSheet {
                 args.putLong("user_id", user.id);
                 fragment.presentFragment(new ChatActivity(args));
             });
+        } else {
+            primary.setText(AlfaCyrillic.ui(ChatObject.isChannelAndNotMegaGroup(chat) ? "Kanalni ochish" : "Guruhni ochish"), false);
+            primary.setOnClickListener(v -> {
+                dismiss();
+                Bundle args = new Bundle();
+                args.putLong("chat_id", chat.id);
+                fragment.presentFragment(new ChatActivity(args));
+            });
         }
-        root.addView(primary, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 0, 12, 0, 0));
+        root.addView(primary, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 16, 14, 16, 0));
 
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        if (!mine && !fromProfile) {
-            ButtonWithCounterView profile = new ButtonWithCounterView(a, false, rp);
-            profile.setRoundRadius(12);
-            profile.setText(AlfaCyrillic.ui("Profil"), false);
-            profile.setOnClickListener(v -> {
+        if (!fromProfile && !(mine && user != null)) {
+            row.addView(smallButton(a, AlfaCyrillic.ui("Profil"), v -> {
                 dismiss();
                 Bundle args = new Bundle();
-                args.putLong("user_id", user.id);
+                if (user != null) args.putLong("user_id", user.id);
+                else args.putLong("chat_id", chat.id);
                 fragment.presentFragment(new ProfileActivity(args));
-            });
-            row.addView(profile, LayoutHelper.createLinear(0, 44, 1f, 0, 0, 8, 0));
+            }), LayoutHelper.createLinear(0, 44, 1f, 0, 0, 8, 0));
         }
         if (link != null) {
-            ButtonWithCounterView share = new ButtonWithCounterView(a, false, rp);
-            share.setRoundRadius(12);
-            share.setText(AlfaCyrillic.ui("Ulashish"), false);
-            share.setOnClickListener(v -> AlfaLink.show(fragment, AlfaCyrillic.ui(mine ? "Mening AlfaGram havolam" : "AlfaGram havolasi"), link, mine));
-            row.addView(share, LayoutHelper.createLinear(0, 44, 1f));
+            row.addView(smallButton(a, AlfaCyrillic.ui("QR vizitka"), v -> AlfaCardVizitka.show(fragment, avatar, nameText(), link, shown, accent)),
+                    LayoutHelper.createLinear(0, 44, 1f, 0, 0, 8, 0));
+            row.addView(smallButton(a, AlfaCyrillic.ui("Ulashish"), v -> AlfaLink.show(fragment, AlfaCyrillic.ui(mine && user != null ? "Mening AlfaGram havolam" : "AlfaGram havolasi"), link, mine && user != null)),
+                    LayoutHelper.createLinear(0, 44, 1f));
         }
         if (row.getChildCount() > 0) {
-            root.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44, 0, 8, 0, 0));
+            root.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44, 16, 8, 16, 0));
         }
 
         setCustomView(root);
+        applyAccent(accent);
 
-        AlfaCard.Card cached = AlfaCard.cached(user.id);
+        AlfaCard.Card cached = user != null ? AlfaCard.cached(user.id) : AlfaCard.cachedChannel(channel);
         if (cached != null) {
             bind(cached, null);
         } else {
             showLoading();
         }
         load();
+        if (mine) loadStats();
+    }
+
+    private String nameText() {
+        return user != null ? UserObject.getUserName(user) : chat.title;
+    }
+
+    private String linkUrl() {
+        if (user != null) return AlfaLink.linkFor(user);
+        return channel != null ? AlfaLink.BASE + channel : null;
+    }
+
+    private View smallButton(Context a, String text, View.OnClickListener l) {
+        ButtonWithCounterView b = new ButtonWithCounterView(a, false, rp);
+        b.setRoundRadius(12);
+        b.setText(text, false);
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    static int[] gradient(int color) {
+        float[] hsl = new float[3];
+        ColorUtils.colorToHSL(color, hsl);
+        float[] h2 = hsl.clone();
+        h2[0] = (h2[0] + 28) % 360;
+        h2[2] = Math.min(0.62f, h2[2] + 0.06f);
+        return new int[]{color, ColorUtils.HSLToColor(h2)};
+    }
+
+    private void applyAccent(int color) {
+        accent = color;
+        headerBg.setColors(gradient(color));
+        handle.setTextColor(color);
+        GradientDrawable chip = new GradientDrawable();
+        chip.setCornerRadius(dp(14));
+        chip.setColor(ColorUtils.setAlphaComponent(color, 0x22));
+        handle.setBackground(chip);
+    }
+
+    private void loadStats() {
+        AlfaCard.stats(account, channel, (s, error) -> {
+            if (dismissedOnce || s == null) return;
+            statsChip.setText(AlfaCyrillic.uiFormat("Bu hafta: %d ko'rish · %d bosish ›", s.weekViews, s.weekClicks));
+            statsChip.setVisibility(View.VISIBLE);
+        });
     }
 
     private void load() {
-        AlfaCard.fetch(user.id, (card, error) -> {
+        Runnable after = () -> {
+            // egasi o'zini sanamaydi
+            if (!mine && !viewCounted && shown != null && !shown.isEmpty()) {
+                viewCounted = true;
+                AlfaCard.countView(user != null ? user.id : 0, channel);
+            }
+        };
+        AlfaCard.Result<AlfaCard.Card> cb = (card, error) -> {
             if (dismissedOnce) return;
             if (card != null || content.getChildCount() == 0 || content.getTag() == null) {
                 bind(card, error);
             }
-        });
+            after.run();
+        };
+        if (user != null) AlfaCard.fetch(user.id, cb);
+        else AlfaCard.fetchChannel(channel, cb);
     }
 
     private void showLoading() {
@@ -259,23 +398,30 @@ public class AlfaCardSheet extends BottomSheet {
         }
 
         boolean hiddenMine = false;
-        if (mine) {
+        if (mine && user != null) {
             // ochiq API yashirin sahifani bermaydi — egasiga o'z (haqiqiy) holatini ko'rsatamiz
-            AlfaCard.Card o = AlfaCard.ownCard(fragment.getCurrentAccount());
+            AlfaCard.Card o = AlfaCard.ownCard(account);
             if (o != null) card = o;
-            hiddenMine = AlfaCard.ownHidden(fragment.getCurrentAccount());
+            hiddenMine = AlfaCard.ownHidden(account);
             if (hiddenMine) {
                 TextView h = infoText(a, AlfaCyrillic.ui("🙈 Sahifangiz yashirilgan — uni hech kim ko'rmaydi. Ochish uchun «Tahrirlash» → «Sahifani yashirish»ni o'chiring."));
                 h.setGravity(Gravity.CENTER);
                 content.addView(h, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 8, 0, 8, 12));
             }
         }
+        shown = card;
+        applyAccent(AlfaCardStyle.themeColor(card.theme));
 
         if (card.isEmpty()) {
             if (hiddenMine) return;
-            String text = mine
-                    ? AlfaCyrillic.ui("Sahifangiz hali bo'sh. «Tahrirlash»ni bosib, o'zingiz haqingizda yozing va YouTube, Instagram, portfolio havolalaringizni qo'shing — ular alfagram.uz sahifangizda va AlfaGram'da ko'rinadi.")
-                    : AlfaCyrillic.uiFormat("%s hali AlfaGram sahifasiga hech narsa qo'shmagan.", UserObject.getFirstName(user));
+            String text;
+            if (mine) {
+                text = user != null
+                        ? AlfaCyrillic.ui("Sahifangiz hali bo'sh. «Tahrirlash»ni bosib, o'zingiz haqingizda yozing va YouTube, Instagram, portfolio havolalaringizni qo'shing — ular alfagram.uz sahifangizda va AlfaGram'da ko'rinadi.")
+                        : AlfaCyrillic.ui("Kanal sahifasi hali bo'sh. «Tahrirlash»ni bosib, kanal haqida yozing va reklama, aloqa, boshqa kanallaringiz havolalarini qo'shing.");
+            } else {
+                text = AlfaCyrillic.uiFormat("%s hali AlfaGram sahifasiga hech narsa qo'shmagan.", user != null ? UserObject.getFirstName(user) : chat.title);
+            }
             TextView empty = infoText(a, text);
             empty.setGravity(Gravity.CENTER);
             content.addView(empty, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 8, 4, 8, 4));
@@ -290,11 +436,21 @@ public class AlfaCardSheet extends BottomSheet {
             about.setGravity(Gravity.CENTER);
             about.setTextIsSelectable(true);
             about.setText(card.about);
-            content.addView(about, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 8, 0, 8, 12));
+            content.addView(about, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 8, 0, 8, 14));
         }
 
         for (AlfaCard.Link l : card.links) {
-            content.addView(linkRow(a, l), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 60, 0, 0, 0, 6));
+            View r = linkRow(a, l, rp, accent, () -> {
+                if (!mine) AlfaCard.countClick(user != null ? user.id : 0, channel, l.url);
+                dismiss();
+                Browser.openUrl(a, l.url);
+            });
+            r.setOnLongClickListener(v -> {
+                AndroidUtilities.addToClipboard(l.url);
+                BulletinFactory.of(getContainer(), rp).createSimpleBulletin(R.raw.copy, AlfaCyrillic.ui("Havola nusxalandi")).show();
+                return true;
+            });
+            content.addView(r, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 64, 0, 0, 0, 8));
         }
 
         TextView note = infoText(a, mine
@@ -305,24 +461,21 @@ public class AlfaCardSheet extends BottomSheet {
         content.addView(note, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 8, 6, 8, 0));
     }
 
-    private View linkRow(Activity a, AlfaCard.Link l) {
+    /** Havola kartochkasi: brend belgisi, nom, manzil, «↗». Tahrirlash oynasidagi ko'rinishda ham ishlatiladi. */
+    public static View linkRow(Context a, AlfaCard.Link l, Theme.ResourcesProvider rp, int accent, Runnable onClick) {
         FrameLayout row = new FrameLayout(a);
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(14));
-        bg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_dialogTextBlack, rp), 0.06f));
+        bg.setCornerRadius(dp(16));
+        bg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_dialogTextBlack, rp), 0.055f));
+        bg.setStroke(dp(1), ColorUtils.setAlphaComponent(accent, 0x30));
         row.setBackground(bg);
         row.setForeground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, rp), Theme.RIPPLE_MASK_ROUNDRECT_6DP));
 
+        String kind = !TextUtils.isEmpty(l.kind) && !"web".equals(l.kind) ? l.kind : AlfaCardStyle.kindOf(l.url);
         ImageView icon = new ImageView(a);
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(AlfaCard.kindColor(l.kind));
-        icon.setBackground(circle);
-        icon.setScaleType(ImageView.ScaleType.CENTER);
-        Drawable d = a.getResources().getDrawable(R.drawable.msg_link2).mutate();
-        d.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
-        icon.setImageDrawable(d);
-        row.addView(icon, LayoutHelper.createFrame(36, 36, Gravity.LEFT | Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+        Drawable fallback = a.getResources().getDrawable(R.drawable.msg_link2).mutate();
+        icon.setImageDrawable(new AlfaCardStyle.BrandDrawable(kind, "web".equals(kind) ? accent : AlfaCard.kindColor(kind), fallback));
+        row.addView(icon, LayoutHelper.createFrame(40, 40, Gravity.LEFT | Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
 
         LinearLayout texts = new LinearLayout(a);
         texts.setOrientation(LinearLayout.VERTICAL);
@@ -332,26 +485,24 @@ public class AlfaCardSheet extends BottomSheet {
         t1.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, rp));
         t1.setSingleLine(true);
         t1.setEllipsize(TextUtils.TruncateAt.END);
-        t1.setText(!TextUtils.isEmpty(l.title) ? l.title : AlfaCard.kindName(l.kind));
+        t1.setText(!TextUtils.isEmpty(l.title) ? l.title : AlfaCard.kindName(kind));
         texts.addView(t1);
         TextView t2 = new TextView(a);
         t2.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         t2.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, rp));
         t2.setSingleLine(true);
         t2.setEllipsize(TextUtils.TruncateAt.END);
-        t2.setText(!TextUtils.isEmpty(l.label) ? l.label : l.url);
+        t2.setText(!TextUtils.isEmpty(l.label) ? l.label : l.url.replaceFirst("^https?://(www\\.)?", ""));
         texts.addView(t2);
-        row.addView(texts, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, 60, 0, 12, 0));
+        row.addView(texts, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, 64, 0, 44, 0));
 
-        row.setOnClickListener(v -> {
-            dismiss();
-            Browser.openUrl(a, l.url);
-        });
-        row.setOnLongClickListener(v -> {
-            AndroidUtilities.addToClipboard(l.url);
-            BulletinFactory.of(getContainer(), rp).createSimpleBulletin(R.raw.copy, AlfaCyrillic.ui("Havola nusxalandi")).show();
-            return true;
-        });
+        TextView go = new TextView(a);
+        go.setText("↗");
+        go.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+        go.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, rp));
+        row.addView(go, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 16, 0));
+
+        if (onClick != null) row.setOnClickListener(v -> onClick.run());
         return row;
     }
 

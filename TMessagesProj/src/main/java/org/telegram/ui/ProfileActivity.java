@@ -5183,6 +5183,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 showAlfaRegInfo();
             } else if (position == alfaLinkRow) {
                 // AlfaGram: AlfaGram sahifasi (havolalar, «Men haqimda»); uzun bosish — nusxalash/ulashish/QR
+                if (chatId != 0) {
+                    org.telegram.ui.Components.AlfaCardSheet.showChannel(ProfileActivity.this, currentChat, true);
+                    return;
+                }
                 TLRPC.User u = getMessagesController().getUser(userId);
                 if (u != null && u.bot) {
                     // botlarda AlfaGram sahifasi yo'q — oddiy havola oynasi
@@ -5574,6 +5578,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     copyAlfaProfileId();
                     return true;
                 } else if (position == alfaLinkRow) {
+                    if (chatId != 0) {
+                        String cu = ChatObject.getPublicUsername(currentChat);
+                        if (cu != null) org.telegram.messenger.AlfaLink.show(ProfileActivity.this, org.telegram.messenger.AlfaCyrillic.ui("AlfaGram havolasi"), org.telegram.messenger.AlfaLink.BASE + cu, false);
+                        return true;
+                    }
                     TLRPC.User u = getMessagesController().getUser(userId);
                     org.telegram.messenger.AlfaLink.show(ProfileActivity.this, org.telegram.messenger.AlfaCyrillic.ui("AlfaGram havolasi"), org.telegram.messenger.AlfaLink.linkFor(u), UserObject.isUserSelf(u));
                     return true;
@@ -12126,6 +12135,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (alfaShowId) {
                     alfaIdRow = rowCount++;
                 }
+                // AlfaGram — kanal/guruh sahifasi (ochiq username bo'lsa)
+                if (ChatObject.getPublicUsername(currentChat) != null) {
+                    alfaLinkRow = rowCount++;
+                }
             }
             if (emptyRow < 0 && emptyRow2 < 0) {
                 if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
@@ -14671,7 +14684,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         ac.set(R.drawable.msg_calendar2, 0xFFE64F93, reg != null ? reg : "—", org.telegram.messenger.AlfaCyrillic.ui("Ro'yxatdan o'tgan (taxminan)"), null, div);
                     } else if (position == alfaLinkRow) {
                         TLRPC.User lu = userId != 0 ? getMessagesController().getUser(userId) : null;
-                        String link = org.telegram.messenger.AlfaLink.linkFor(lu);
+                        String cu = chatId != 0 ? ChatObject.getPublicUsername(currentChat) : null;
+                        String link = cu != null ? org.telegram.messenger.AlfaLink.BASE + cu : org.telegram.messenger.AlfaLink.linkFor(lu);
                         ac.set(R.drawable.msg_link2, 0xFF4FB0C6, link != null ? link.replace("https://", "") : "—", org.telegram.messenger.AlfaCyrillic.ui("AlfaGram havolasi"), null, div);
                     } else if (position == alfaOnlineRow) {
                         ac.set(R.drawable.msg_recent, 0xFFE6894F, org.telegram.messenger.AlfaCyrillic.ui("Ko'rish"), org.telegram.messenger.AlfaCyrillic.ui("Onlayn tarixi"), null, div);

@@ -68,6 +68,7 @@ public class AlfaCard {
         public String about = "";
         public final ArrayList<Link> links = new ArrayList<>();
         public boolean hidden;
+        public int theme;
         public long updated;
 
         public boolean isEmpty() {
@@ -243,12 +244,16 @@ public class AlfaCard {
                 });
     }
 
-    /** Sahifani saqlaydi (token eskirgan bo'lsa bir marta qayta tasdiqlaydi). */
-    public static void save(int account, Card card, Result<Card> cb) {
-        save(account, card, cb, true);
+    /** Token bilan so'rov natijasi (fon oqimida o'qiladi, UI oqimida qaytadi). */
+    private interface Authed {
+        void done(Response r, String error);
     }
 
-    private static void save(int account, Card card, Result<Card> cb, boolean retry) {
+    /**
+     * Egasi nomidan so'rov: token yo'q yoki eskirgan (401) bo'lsa jimgina qayta tasdiqlab, bir marta takrorlaydi.
+     * cb UI oqimida; r == null bo'lsa error — foydalanuvchiga ko'rsatiladigan matn.
+     */
+    private static void authed(int account, String method, String url, JSONObject body, Authed cb, boolean retry) {
         final String token = prefs(account).getString(tokenKey(account), null);
         if (TextUtils.isEmpty(token)) {
             if (!retry) {
@@ -257,29 +262,118 @@ public class AlfaCard {
             }
             signIn(account, (c, e) -> {
                 if (e != null) cb.done(null, e);
-                else save(account, card, cb, false);
+                else authed(account, method, url, body, cb, false);
             });
             return;
         }
         Utilities.externalNetworkQueue.postRunnable(() -> {
-            Card saved = null;
+            Response res = null;
             String error = null;
-            boolean unauthorized = false;
             try {
-                JSONObject body = new JSONObject();
-                body.put("about", card.about == null ? "" : card.about);
-                JSONArray arr = new JSONArray();
-                for (Link l : card.links) {
-                    arr.put(new JSONObject().put("url", l.url).put("title", l.title == null ? "" : l.title));
+                res = http(method, url, body == null ? null : body.toString(), token);
+            } catch (Throwable t) {
+                FileLog.e(t);
+                error = AlfaCyrillic.ui("Internet bilan bog'lanib bo'lmadi");
+            }
+            final Response fr = res;
+            final String fe = error;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (fr != null && fr.code == 401) {
+                    prefs(account).edit().remove(tokenKey(account)).apply();
+                    if (retry) {
+                        // token eskirgan (120 kun) yoki boshqa qurilmalarda ko'p kirilgan: qayta tasdiqlab, bir marta takrorlaymiz
+                        signIn(account, (c, e) -> {
+                            if (e != null) cb.done(null, e);
+                            else authed(account, method, url, body, cb, false);
+                        });
+                    } else {
+                        cb.done(null, AlfaCyrillic.ui("Tasdiqlab bo'lmadi. Birozdan keyin qayta urinib ko'ring"));
+                    }
+                    return;
                 }
-                body.put("links", arr);
-                body.put("hidden", card.hidden);
-                Response r = http("POST", API + "/save", body.toString(), token);
+                cb.done(fr, fe);
+            });
+        });
+    }
+
+    private static JSONObject cardBody(Card card, String channel) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("about", card.about == null ? "" : card.about);
+        JSONArray arr = new JSONArray();
+        for (Link l : card.links) {
+            arr.put(new JSONObject().put("url", l.url).put("title", l.title == null ? "" : l.title));
+        }
+        body.put("links", arr);
+        body.put("hidden", card.hidden);
+        body.put("theme", card.theme);
+        if (channel != null) body.put("u", channel);
+        return body;
+    }
+
+    /** O'z sahifamni saqlaydi (token eskirgan bo'lsa bir marta qayta tasdiqlaydi). */
+    public static void save(int account, Card card, Result<Card> cb) {
+        save(account, null, card, cb);
+    }
+
+    /** channel != null — shu kanal sahifasini saqlaydi (egaligi avval tasdiqlangan bo'lishi kerak). */
+    public static void save(int account, String channel, Card card, Result<Card> cb) {
+        JSONObject body;
+        try {
+            body = cardBody(card, channel);
+        } catch (Throwable t) {
+            cb.done(null, AlfaCyrillic.ui("Saqlab bo'lmadi"));
+            return;
+        }
+        authed(account, "POST", API + "/save", body, (r, error) -> {
+            if (r == null) {
+                cb.done(null, error);
+                return;
+            }
+            if (r.code == 200 && r.json != null && r.json.optBoolean("ok")) {
+                JSONObject c = r.json.optJSONObject("card");
+                Card saved = c != null ? parse(c) : card;
+                if (channel == null) {
+                    long me = UserConfig.getInstance(account).getClientUserId();
+                    cache.put(me, saved.hidden ? new Card() : saved);
+                    cacheTime.put(me, System.currentTimeMillis());
+                    rememberOwn(account, saved);
+                } else {
+                    String k = channel.toLowerCase(Locale.US);
+                    channelCache.put(k, saved.hidden ? new Card() : saved);
+                    channelCacheTime.put(k, System.currentTimeMillis());
+                }
+                cb.done(saved, null);
+            } else {
+                cb.done(null, errorText(r));
+            }
+        }, true);
+    }
+
+    // ── kanal sahifalari (alfagram.uz/<kanal>) ──
+
+    private static final HashMap<String, Card> channelCache = new HashMap<>();
+    private static final HashMap<String, Long> channelCacheTime = new HashMap<>();
+
+    public static Card cachedChannel(String username) {
+        if (username == null) return null;
+        String k = username.toLowerCase(Locale.US);
+        Long t = channelCacheTime.get(k);
+        if (t == null || System.currentTimeMillis() - t > CACHE_MS) return null;
+        Card c = channelCache.get(k);
+        return c != null ? c : new Card();
+    }
+
+    /** Kanalning ochiq sahifasi (bo'sh yoki yashirin bo'lsa — bo'sh Card). */
+    public static void fetchChannel(String username, Result<Card> cb) {
+        final String k = username.toLowerCase(Locale.US);
+        Utilities.externalNetworkQueue.postRunnable(() -> {
+            String error = null;
+            Card card = null;
+            try {
+                Response r = http("GET", API + "?u=" + Uri.encode(k), null, null);
                 if (r.code == 200 && r.json != null && r.json.optBoolean("ok")) {
                     JSONObject c = r.json.optJSONObject("card");
-                    saved = c != null ? parse(c) : card;
-                } else if (r.code == 401) {
-                    unauthorized = true;
+                    card = c != null ? parse(c) : new Card();
                 } else {
                     error = errorText(r);
                 }
@@ -287,31 +381,187 @@ public class AlfaCard {
                 FileLog.e(t);
                 error = AlfaCyrillic.ui("Internet bilan bog'lanib bo'lmadi");
             }
-            final Card fs = saved;
+            final Card fc = card;
             final String fe = error;
-            final boolean fu = unauthorized;
             AndroidUtilities.runOnUIThread(() -> {
-                if (fu) {
-                    prefs(account).edit().remove(tokenKey(account)).apply();
-                    if (retry) {
-                        // token eskirgan (120 kun) yoki boshqa qurilmalarda ko'p kirilgan: qayta tasdiqlab, bir marta takrorlaymiz
-                        signIn(account, (c, e) -> {
-                            if (e != null) cb.done(null, e);
-                            else save(account, card, cb, false);
-                        });
-                    } else {
-                        cb.done(null, AlfaCyrillic.ui("Tasdiqlab bo'lmadi. Birozdan keyin qayta urinib ko'ring"));
-                    }
-                    return;
+                if (fc != null) {
+                    channelCache.put(k, fc);
+                    channelCacheTime.put(k, System.currentTimeMillis());
                 }
-                if (fs != null) {
-                    long me = UserConfig.getInstance(account).getClientUserId();
-                    cache.put(me, fs.hidden ? new Card() : fs);
-                    rememberOwn(account, fs);
-                    cacheTime.put(me, System.currentTimeMillis());
-                }
-                cb.done(fs, fe);
+                cb.done(fc, fe);
             });
+        });
+    }
+
+    /** Kanal egasi uchun: sahifa (yashirin/bo'sh bo'lsa ham). Egaligi tasdiqlanmagan bo'lsa error = "not_owner". */
+    public static void channelMine(int account, String username, Result<Card> cb) {
+        authed(account, "GET", API + "/mine?u=" + Uri.encode(username.toLowerCase(Locale.US)), null, (r, error) -> {
+            if (r == null) {
+                cb.done(null, error);
+            } else if (r.code == 200 && r.json != null && r.json.optBoolean("ok")) {
+                JSONObject c = r.json.optJSONObject("card");
+                cb.done(c != null ? parse(c) : new Card(), null);
+            } else if (r.code == 403) {
+                cb.done(null, "not_owner");
+            } else {
+                cb.done(null, errorText(r));
+            }
+        }, true);
+    }
+
+    /**
+     * Kanal egaligini tasdiqlash: server bergan kodni kanal tavsifiga vaqtincha qo'shadi, server t.me sahifasidan
+     * tekshiradi, keyin tavsif darhol asl holiga qaytariladi. Faqat «Kanal ma'lumotlarini o'zgartirish» huquqi borlarga.
+     */
+    public static void verifyChannel(int account, TLRPC.Chat chat, Result<Card> cb) {
+        final String u = ChatObject.getPublicUsername(chat);
+        if (u == null || !ChatObject.canChangeChatInfo(chat)) {
+            cb.done(null, AlfaCyrillic.ui("Buning uchun kanalni tahrirlash huquqi kerak"));
+            return;
+        }
+        final String k = u.toLowerCase(Locale.US);
+        JSONObject body;
+        try {
+            body = new JSONObject().put("u", k);
+        } catch (Throwable t) {
+            cb.done(null, AlfaCyrillic.ui("Tasdiqlab bo'lmadi"));
+            return;
+        }
+        authed(account, "POST", API + "/channel/challenge", body, (r, error) -> {
+            if (r == null) {
+                cb.done(null, error);
+                return;
+            }
+            final String code = r.code == 200 && r.json != null ? r.json.optString("code", "") : "";
+            if (TextUtils.isEmpty(code)) {
+                cb.done(null, errorText(r));
+                return;
+            }
+            final MessagesController mc = MessagesController.getInstance(account);
+            TLRPC.ChatFull full = mc.getChatFull(chat.id);
+            if (full != null) {
+                withAbout(account, chat, full.about, code, body, cb);
+            } else {
+                TLRPC.TL_channels_getFullChannel req = new TLRPC.TL_channels_getFullChannel();
+                req.channel = mc.getInputChannel(chat.id);
+                ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+                    if (res instanceof TLRPC.TL_messages_chatFull && ((TLRPC.TL_messages_chatFull) res).full_chat != null) {
+                        withAbout(account, chat, ((TLRPC.TL_messages_chatFull) res).full_chat.about, code, body, cb);
+                    } else {
+                        cb.done(null, AlfaCyrillic.ui("Kanal ma'lumotini olib bo'lmadi"));
+                    }
+                }));
+            }
+        }, true);
+    }
+
+    private static void withAbout(int account, TLRPC.Chat chat, String about, String code, JSONObject body, Result<Card> cb) {
+        final String original = about == null ? "" : about;
+        String temp = original.isEmpty() ? code : original + "\n" + code;
+        if (temp.length() > 255) temp = code;   // tavsif chegarasi
+        editAbout(account, chat, temp, ok -> {
+            if (!ok) {
+                cb.done(null, AlfaCyrillic.ui("Kanal tavsifini o'zgartirib bo'lmadi"));
+                return;
+            }
+            // t.me sahifasi yangilanishiga vaqt kerak bo'lishi mumkin — bir necha marta tekshiramiz
+            tryVerify(account, chat, original, body, cb, 0);
+        });
+    }
+
+    private static void tryVerify(int account, TLRPC.Chat chat, String original, JSONObject body, Result<Card> cb, int attempt) {
+        AndroidUtilities.runOnUIThread(() -> authed(account, "POST", API + "/channel/verify", body, (r, error) -> {
+            boolean ok = r != null && r.code == 200 && r.json != null && r.json.optBoolean("ok");
+            String code = r != null && r.json != null ? r.json.optString("error", "") : "";
+            if (!ok && attempt < 4 && ("code_not_found".equals(code) || "fetch_failed".equals(code))) {
+                tryVerify(account, chat, original, body, cb, attempt + 1);
+                return;
+            }
+            // natijadan qat'i nazar tavsif asl holiga qaytadi
+            editAbout(account, chat, original, ok2 -> {
+                TLRPC.ChatFull full = MessagesController.getInstance(account).getChatFull(chat.id);
+                if (ok2 && full != null) full.about = original;
+            });
+            if (r == null) {
+                cb.done(null, error);
+            } else if (ok) {
+                JSONObject c = r.json.optJSONObject("card");
+                cb.done(c != null ? parse(c) : new Card(), null);
+            } else {
+                cb.done(null, errorText(r));
+            }
+        }, true), attempt == 0 ? 2000 : 3500);
+    }
+
+    private static void editAbout(int account, TLRPC.Chat chat, String about, Utilities.Callback<Boolean> done) {
+        TLRPC.TL_messages_editChatAbout req = new TLRPC.TL_messages_editChatAbout();
+        req.peer = MessagesController.getInputPeer(chat);
+        req.about = about;
+        ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() ->
+                done.run(err == null || "CHAT_ABOUT_NOT_MODIFIED".equals(err.text))));
+    }
+
+    // ── statistika ──
+
+    public static class Stats {
+        public int weekViews, weekClicks, totalViews, totalClicks;
+        public final ArrayList<int[]> days = new ArrayList<>();      // {views, clicks}, eskidan yangiga (30 kun)
+        public final ArrayList<String> dayNames = new ArrayList<>();
+        public final HashMap<String, Integer> linkClicks = new HashMap<>();
+    }
+
+    /** Egasi uchun ko'rishlar statistikasi (channel != null — kanal sahifasi). */
+    public static void stats(int account, String channel, Result<Stats> cb) {
+        String url = API + "/stats" + (channel != null ? "?u=" + Uri.encode(channel.toLowerCase(Locale.US)) : "");
+        authed(account, "GET", url, null, (r, error) -> {
+            if (r == null) {
+                cb.done(null, error);
+                return;
+            }
+            if (r.code != 200 || r.json == null || !r.json.optBoolean("ok")) {
+                cb.done(null, errorText(r));
+                return;
+            }
+            Stats s = new Stats();
+            s.weekViews = r.json.optInt("week_views");
+            s.weekClicks = r.json.optInt("week_clicks");
+            s.totalViews = r.json.optInt("total_views");
+            s.totalClicks = r.json.optInt("total_clicks");
+            JSONArray days = r.json.optJSONArray("days");
+            for (int i = 0; days != null && i < days.length(); i++) {
+                JSONObject d = days.optJSONObject(i);
+                if (d == null) continue;
+                s.days.add(new int[]{d.optInt("views"), d.optInt("clicks")});
+                s.dayNames.add(d.optString("d", ""));
+            }
+            JSONArray links = r.json.optJSONArray("links");
+            for (int i = 0; links != null && i < links.length(); i++) {
+                JSONObject l = links.optJSONObject(i);
+                if (l != null) s.linkClicks.put(l.optString("url", ""), l.optInt("clicks"));
+            }
+            cb.done(s, null);
+        }, true);
+    }
+
+    /** Ko'rish/bosishni hisoblaydi (egasi o'zini sanamaydi; javob kutilmaydi). */
+    public static void countView(long uid, String channel) {
+        beacon("/view", uid, channel, null);
+    }
+
+    public static void countClick(long uid, String channel, String url) {
+        beacon("/click", uid, channel, url);
+    }
+
+    private static void beacon(String path, long uid, String channel, String url) {
+        Utilities.externalNetworkQueue.postRunnable(() -> {
+            try {
+                JSONObject b = new JSONObject();
+                if (channel != null) b.put("u", channel.toLowerCase(Locale.US));
+                else b.put("uid", uid);
+                if (url != null) b.put("url", url);
+                http("POST", API + path, b.toString(), null);
+            } catch (Throwable ignore) {
+            }
         });
     }
 
@@ -381,6 +631,7 @@ public class AlfaCard {
         Card c = new Card();
         c.about = o.optString("about", "");
         c.hidden = o.optBoolean("hidden", false);
+        c.theme = Math.max(0, Math.min(AlfaCardStyle.THEMES.length - 1, o.optInt("theme", 0)));
         c.updated = o.optLong("updated", 0);
         JSONArray arr = o.optJSONArray("links");
         if (arr != null) {
@@ -579,6 +830,11 @@ public class AlfaCard {
         String code = r != null && r.json != null ? r.json.optString("error", "") : "";
         switch (code) {
             case "bad_url": return AlfaCyrillic.ui("Havolalardan biri noto'g'ri");
+            case "not_owner": return AlfaCyrillic.ui("Bu kanal sahifasini o'zgartirishga ruxsat yo'q");
+            case "code_not_found": return AlfaCyrillic.ui("Kanal tavsifida kod topilmadi. Birozdan keyin qayta urinib ko'ring");
+            case "not_channel": return AlfaCyrillic.ui("Bu ochiq kanal yoki guruh emas");
+            case "expired": return AlfaCyrillic.ui("Kod eskirdi. Qayta urinib ko'ring");
+            case "fetch_failed": return AlfaCyrillic.ui("Kanal sahifasini tekshirib bo'lmadi. Birozdan keyin qayta urinib ko'ring");
             case "too_many_links": return AlfaCyrillic.ui("Havolalar juda ko'p");
             case "rate_limited": return AlfaCyrillic.ui("Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring");
             case "bad_init_data":
