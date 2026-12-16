@@ -480,6 +480,9 @@ public class AlfaCardEditActivity extends BaseFragment {
             "(?i)(https?://[^\\s]+|(?<![\\w.@/])(?:www\\.)?[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:com|uz|ru|me|io|org|net|tv|app|dev|site|shop|store|link|bio|ly)(?![a-z0-9-])(?:/[^\\s]*)?|(?<![\\w.@])@[a-z][a-z0-9_]{3,31}(?![a-z0-9_]))");
 
     private static String firstLink(String text) {
+        if (text.length() > 2000) {
+            text = text.substring(0, 2000); // juda uzun buferda regex UI oqimini osib qo'ymasin
+        }
         java.util.regex.Matcher m = LINK_IN_TEXT.matcher(text);
         return m.find() ? m.group(1).replaceAll("[).,!?»]+$", "") : text;
     }
@@ -754,7 +757,7 @@ public class AlfaCardEditActivity extends BaseFragment {
     private void updateKind(LinkRow r) {
         String k = AlfaCardStyle.kindOf(r.url.getText().toString());
         r.kind = k;
-        r.icon.setImageDrawable(brand(getParentActivity(), k, AlfaCardStyle.themeColor(theme)));
+        r.icon.setImageDrawable(brand(r.icon.getContext(), k, AlfaCardStyle.themeColor(theme)));
     }
 
     /** true — to'g'ri (yoki bo'sh). Xato bo'lsa qator ostida qizil izoh. */

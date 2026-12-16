@@ -53,7 +53,12 @@ public class AlfaRoundVideoFromGallery {
             VideoEditedInfo info = null;
             boolean tooLong = false;
             try {
-                path = MediaController.copyFileToCache(uri, "mp4");
+                // uzun videoni butunlay nusxalab o'tirmaslik uchun davomiylik avval tekshiriladi
+                if (durationFromUri(uri) > MAX_MS + 1000) {
+                    throw new TooLongException();
+                }
+                // 1 GB dan katta fayl nusxalanmaydi (xotira to'lib qolmasin)
+                path = MediaController.copyFileToCache(uri, "mp4", 1024L * 1024 * 1024);
                 if (path != null) {
                     info = build(path);
                 }
@@ -61,6 +66,14 @@ public class AlfaRoundVideoFromGallery {
                 tooLong = true;
             } catch (Throwable e) {
                 FileLog.e(e);
+            }
+            if (path != null && (tooLong || info == null)) {
+                // yaroqsiz nusxa keshda qolib, joy egallamasin
+                try {
+                    new java.io.File(path).delete();
+                } catch (Throwable ignore) {
+                }
+                path = null;
             }
             final String finalPath = path;
             final VideoEditedInfo finalInfo = info;
@@ -81,6 +94,23 @@ public class AlfaRoundVideoFromGallery {
                 fragment.alfaSendRoundVideo(finalPath, finalInfo);
             });
         });
+    }
+
+    /** Videoning davomiyligi (ms) nusxalamasdan; aniqlab bo'lmasa 0. */
+    private static long durationFromUri(Uri uri) {
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            r.setDataSource(org.telegram.messenger.ApplicationLoader.applicationContext, uri);
+            String d = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+            return d == null ? 0 : Long.parseLong(d);
+        } catch (Throwable e) {
+            return 0;
+        } finally {
+            try {
+                r.release();
+            } catch (Throwable ignore) {
+            }
+        }
     }
 
     /** Kvadrat kesish: kadr «xom» (aylantirilmagan) holatda qayta ishlanadi, aylantirish belgisi faylda qoladi. */

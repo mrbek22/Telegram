@@ -504,7 +504,8 @@ public class AlfaCard {
             if (!key.startsWith(PENDING)) continue;
             try {
                 TLRPC.Chat c = mc.getChat(Long.parseLong(key.substring(PENDING.length())));
-                if (c != null) cleanupPending(account, c, null);
+                // hozir tasdiqlanayotgan kanalning kodi o'chirilmasin (server hali tekshirmagan)
+                if (c != null && !verifying.contains(c.id)) cleanupPending(account, c, null);
             } catch (Throwable ignore) {
             }
         }
@@ -712,7 +713,7 @@ public class AlfaCard {
 
     static Card parse(JSONObject o) {
         Card c = new Card();
-        c.about = o.optString("about", "");
+        c.about = o.isNull("about") ? "" : o.optString("about", ""); // null → "null" matni chiqmasin
         c.hidden = o.optBoolean("hidden", false);
         c.theme = Math.max(0, Math.min(AlfaCardStyle.THEMES.length - 1, o.optInt("theme", 0)));
         c.updated = o.optLong("updated", 0);

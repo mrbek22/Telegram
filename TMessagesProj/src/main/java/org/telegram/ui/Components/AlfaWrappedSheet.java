@@ -892,13 +892,12 @@ public class AlfaWrappedSheet extends BottomSheet {
             return;
         }
         try {
-            Bitmap bmp = renderCard(data);
             File dir = org.telegram.messenger.FileLoader.getDirectory(org.telegram.messenger.FileLoader.MEDIA_DIR_CACHE);
             File f = new File(dir, "alfagram_wrapped_" + System.currentTimeMillis() + ".jpg");
-            FileOutputStream os = new FileOutputStream(f);
-            bmp.compress(Bitmap.CompressFormat.JPEG, 92, os);
-            os.close();
-            bmp.recycle();
+            writeCard(f, Bitmap.CompressFormat.JPEG, 92);
+            if (activity.isFinishing()) {
+                return;
+            }
             org.telegram.ui.Stories.recorder.StoryEntry entry = org.telegram.ui.Stories.recorder.StoryEntry.fromPhotoShoot(f, 0);
             if (entry == null || entry.width <= 0 || entry.height <= 0) {
                 return;
@@ -912,20 +911,28 @@ public class AlfaWrappedSheet extends BottomSheet {
         }
     }
 
+    /** Kartani faylga yozadi; xato bo'lsa ham bitmap tozalanadi va oqim yopiladi. */
+    private void writeCard(File f, Bitmap.CompressFormat format, int quality) throws java.io.IOException {
+        Bitmap bmp = renderCard(data);
+        try (FileOutputStream os = new FileOutputStream(f)) {
+            if (!bmp.compress(format, quality, os)) {
+                throw new java.io.IOException("compress failed");
+            }
+        } finally {
+            bmp.recycle();
+        }
+    }
+
     private void shareImage() {
         Activity activity = AndroidUtilities.findActivity(getContext());
         if (activity == null || data == null) {
             return;
         }
         try {
-            Bitmap bmp = renderCard(data);
             File dir = new File(ApplicationLoader.applicationContext.getFilesDir(), "cache");
             dir.mkdirs();
             File f = new File(dir, "alfagram_wrapped.png");
-            FileOutputStream os = new FileOutputStream(f);
-            bmp.compress(Bitmap.CompressFormat.PNG, 100, os);
-            os.close();
-            bmp.recycle();
+            writeCard(f, Bitmap.CompressFormat.PNG, 100);
             Uri uri = FileProvider.getUriForFile(activity, ApplicationLoader.getApplicationId() + ".provider", f);
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("image/png");

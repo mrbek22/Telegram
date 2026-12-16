@@ -20,10 +20,19 @@ import java.util.Calendar;
  */
 public class AlfaNewYearSpan extends ReplacementSpan {
 
+    private static boolean seasonCached;
+    private static long seasonCheckedAt;
+
+    /** Har kadrda chaqiriladi — natija bir daqiqa keshlanadi (Calendar har safar yaratilmasin). */
     public static boolean isSeason() {
-        Calendar c = Calendar.getInstance();
-        int m = c.get(Calendar.MONTH), d = c.get(Calendar.DAY_OF_MONTH);
-        return (m == Calendar.DECEMBER && d >= 15) || (m == Calendar.JANUARY && d <= 14);
+        final long now = System.currentTimeMillis();
+        if (seasonCheckedAt == 0 || Math.abs(now - seasonCheckedAt) > 60_000) {
+            Calendar c = Calendar.getInstance();
+            int m = c.get(Calendar.MONTH), d = c.get(Calendar.DAY_OF_MONTH);
+            seasonCached = (m == Calendar.DECEMBER && d >= 15) || (m == Calendar.JANUARY && d <= 14);
+            seasonCheckedAt = now;
+        }
+        return seasonCached;
     }
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -79,8 +88,25 @@ public class AlfaNewYearSpan extends ReplacementSpan {
 
     /** Bezakni (shapka + qor) matn bo'yicha chizadi; matnning o'zi chizilmaydi. paint — matn o'lchami, shrifti va rangi. */
     public void drawDecor(Canvas canvas, CharSequence text, int start, int end, float x, int y, Paint paint) {
+        // xato bo'lsa ham canvas holati (translate/rotate) tiklanadi — keyingi chizilganlar qiyshaymasin
+        final int sc = canvas.save();
+        try {
+            drawDecorImpl(canvas, text, start, end, x, y, paint);
+        } finally {
+            fill.setShader(null);
+            canvas.restoreToCount(sc);
+        }
+    }
+
+    private void drawDecorImpl(Canvas canvas, CharSequence text, int start, int end, float x, int y, Paint paint) {
+        if (text == null || end <= start) {
+            return;
+        }
         final float w = paint.measureText(text, start, end);
         final float u = paint.getTextSize() / 64f; // namuna 64px shriftda chizilgan — hammasi shunga nisbatan
+        if (!(u > 0) || !(w > 0) || Float.isInfinite(w)) {
+            return;
+        }
         final int tc = paint.getColor();
         final boolean darkBg = (Color.red(tc) * 299 + Color.green(tc) * 587 + Color.blue(tc) * 114) / 1000 > 140; // oq matn → qorong'i fon
         final int alpha = paint.getAlpha();
@@ -144,6 +170,9 @@ public class AlfaNewYearSpan extends ReplacementSpan {
         }
         paint.getTextBounds("A", 0, 1, aBounds);
         final float aw = aBounds.width();
+        if (!(aw > 0)) {
+            return;
+        }
         final float hw = aw * 1.30f, hh = hw;
         final float acx = x + aBounds.left + aw / 2f;
         final float aTop = y + aBounds.top;

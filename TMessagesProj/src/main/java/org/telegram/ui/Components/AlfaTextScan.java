@@ -76,7 +76,8 @@ public final class AlfaTextScan {
         // Ekrandagi rasm nusxasi UI oqimida olinadi: fonda olinsa, ko'ruvchi yopilganda bitmap tozalanib qolishi mumkin
         final boolean hasFile = !TextUtils.isEmpty(path) && new File(path).exists();
         Bitmap fallbackCopy = null;
-        if (!hasFile && fallback != null && !fallback.isRecycled()) {
+        // fayl bo'lsa ham nusxa olinadi: fayl o'qilmasa (HEIC, buzilgan) ekrandagi rasm ishlatiladi
+        if (fallback != null && !fallback.isRecycled()) {
             try {
                 fallbackCopy = fallback.copy(Bitmap.Config.ARGB_8888, false);
             } catch (Throwable t) {
@@ -122,6 +123,23 @@ public final class AlfaTextScan {
             showResult(activity, rp, currentAccount, null, true, onClose);
             return;
         }
+        try {
+            processImage(activity, rp, currentAccount, recognizer, bitmap, recycle, onClose);
+        } catch (Throwable t) {
+            // ba'zi qurilmalarda ML Kit Task qaytarish o'rniga darhol xato tashlaydi
+            FileLog.e(t);
+            try {
+                recognizer.close();
+            } catch (Throwable ignore) {
+            }
+            if (recycle && !bitmap.isRecycled()) {
+                bitmap.recycle();
+            }
+            showResult(activity, rp, currentAccount, null, true, onClose);
+        }
+    }
+
+    private static void processImage(Activity activity, Theme.ResourcesProvider rp, int currentAccount, TextRecognizer recognizer, Bitmap bitmap, boolean recycle, Runnable onClose) {
         recognizer.process(InputImage.fromBitmap(bitmap, 0))
                 .addOnSuccessListener(text -> {
                     showResult(activity, rp, currentAccount, text == null ? null : collect(text), false, onClose);

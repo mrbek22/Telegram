@@ -252,8 +252,15 @@ public class CastSync {
         if (pending == null) {
             pending = new AtomicInteger(0);
         }
+        // AlfaGram: Cast faqat 0.5x–2x ni qabul qiladi, undan tashqarisi IllegalArgumentException (2.5x/3x)
+        final double rate = Math.max(0.5, Math.min(2.0, speed));
         pending.incrementAndGet();
-        client.setPlaybackRate(speed).addStatusListener(s -> pending.decrementAndGet());
+        try {
+            client.setPlaybackRate(rate).addStatusListener(s -> pending.decrementAndGet());
+        } catch (Throwable e) {
+            pending.decrementAndGet();
+            org.telegram.messenger.FileLog.e(e);
+        }
     }
 
     public static boolean isUpdatePending() {

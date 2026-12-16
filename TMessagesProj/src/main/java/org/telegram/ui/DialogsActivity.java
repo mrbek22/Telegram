@@ -4274,7 +4274,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     });
                     showDialog(sheet);
                 } else if (id == remove_from_folder) {
-                    MessagesController.DialogFilter filter = getMessagesController().getDialogFilters().get(viewPages[0].selectedType);
+                    // AlfaGram: «Barcha chatlar» yashirin bo'lib oxirgi jild o'chsa selectedType -1 bo'lishi mumkin
+                    final ArrayList<MessagesController.DialogFilter> alfaFilters = getMessagesController().getDialogFilters();
+                    if (viewPages[0].selectedType < 0 || viewPages[0].selectedType >= alfaFilters.size()) {
+                        hideActionMode(true);
+                        return;
+                    }
+                    MessagesController.DialogFilter filter = alfaFilters.get(viewPages[0].selectedType);
                     ArrayList<Long> neverShow = FiltersListBottomSheet.getDialogsCount(DialogsActivity.this, filter, selectedDialogs, false, false);
 
                     int currentCount;
