@@ -999,7 +999,8 @@ public class AlfaSettingsActivity extends BaseFragment {
                 case TYPE_CATEGORY: {
                     org.telegram.ui.Cells.TextCell cell = (org.telegram.ui.Cells.TextCell) holder.itemView;
                     boolean nextIsCategory = position + 1 < rows.size() && rows.get(position + 1).type == TYPE_CATEGORY;
-                    cell.setTextAndValueAndColorfulIcon(row.title, row.value, false, row.icon, row.color1, row.color2, nextIsCategory);
+                    // AlfaGram: sanagich har chizishda qayta hisoblanadi (tezkor tugma bosilganda ham yangilansin)
+                    cell.setTextAndValueAndColorfulIcon(row.title, categoryCounter(row.category), false, row.icon, row.color1, row.color2, nextIsCategory);
                     cell.setSubtitle(row.info);
                     break;
                 }

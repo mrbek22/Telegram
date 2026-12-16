@@ -889,8 +889,8 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
         speedItems[3] = playbackSpeedButton.lazilyAddSubItem(3, R.drawable.msg_speed_fast, getString(R.string.SpeedFast));
         speedItems[4] = playbackSpeedButton.lazilyAddSubItem(4, R.drawable.msg_speed_veryfast, getString(R.string.SpeedVeryFast));
         speedItems[5] = playbackSpeedButton.lazilyAddSubItem(5, R.drawable.msg_speed_superfast, getString(R.string.SpeedSuperFast));
-        speedItems[6] = playbackSpeedButton.lazilyAddSubItem(6, R.drawable.msg_speed_superfast, org.telegram.messenger.AlfaCyrillic.ui("2.5x tezlik"));
-        speedItems[7] = playbackSpeedButton.lazilyAddSubItem(7, R.drawable.msg_speed_superfast, org.telegram.messenger.AlfaCyrillic.ui("3x tezlik"));
+        speedItems[6] = playbackSpeedButton.lazilyAddSubItem(6, R.drawable.msg_speed_2_5x, org.telegram.messenger.AlfaCyrillic.ui("2.5x tezlik"));
+        speedItems[7] = playbackSpeedButton.lazilyAddSubItem(7, R.drawable.msg_speed_3x, org.telegram.messenger.AlfaCyrillic.ui("3x tezlik"));
         if (AndroidUtilities.density >= 3.0f) {
             playbackSpeedButton.setPadding(0, 1, 0, 0);
         }
