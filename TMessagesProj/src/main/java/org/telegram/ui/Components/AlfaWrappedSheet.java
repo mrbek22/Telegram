@@ -189,7 +189,9 @@ public class AlfaWrappedSheet extends BottomSheet {
      * uzun bo'lsa to'plangani bilan yakunlaydi va natija «chala» deb belgilanadi (keshga yozilmaydi).
      */
     private static class Loader {
-        private static final int SENT = 0, RECEIVED = 1, GROUP_SENT = 2;
+        // ALL — shaxsiy chatdagi barcha xabarlar (olinganlar = ALL − SENT). Server shaxsiy chatda from_id=suhbatdosh
+        // bilan qidiruvga 0 qaytaradi (2026-12-16 telefonda: «0 ta xabar oldingiz»), shuning uchun ayirma bilan sanaladi.
+        private static final int SENT = 0, ALL = 1, GROUP_SENT = 2;
         private static final int MAX_FLOOD_WAIT_S = 20, MAX_RETRIES = 3;
         final int account;
         final Utilities.Callback<Integer> onProgress;
@@ -243,8 +245,8 @@ public class AlfaWrappedSheet extends BottomSheet {
                         continue;
                     }
                     int limit = users < SAMPLE_USERS ? SAMPLE : 1;
-                    queue.add(new long[]{did, SENT, limit, 0});
-                    queue.add(new long[]{did, RECEIVED, limit, 0});
+                    queue.add(new long[]{did, SENT, 1, 0}); // faqat soni kerak — namuna ALL'dan olinadi
+                    queue.add(new long[]{did, ALL, limit, 0});
                     users++;
                 } else if (DialogObject.isChatDialog(did)) {
                     if (groups >= MAX_GROUPS) continue;
@@ -288,8 +290,10 @@ public class AlfaWrappedSheet extends BottomSheet {
             req.min_date = (int) from;
             req.max_date = (int) to;
             req.limit = (int) task[2];
-            req.from_id = type == RECEIVED ? mc.getInputPeer(did) : new TLRPC.TL_inputPeerSelf();
-            req.flags |= 1;
+            if (type != ALL) {
+                req.from_id = new TLRPC.TL_inputPeerSelf();
+                req.flags |= 1;
+            }
             inFlight++;
             ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 inFlight--;
@@ -321,18 +325,22 @@ public class AlfaWrappedSheet extends BottomSheet {
                 } else if (response instanceof TLRPC.messages_Messages) {
                     TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
                     int count = res instanceof TLRPC.TL_messages_messages ? res.messages.size() : Math.max(res.count, res.messages.size());
-                    if (type == RECEIVED) {
-                        d.received += count;
+                    if (type == ALL) {
+                        d.received += count; // SENT javobida o'zingiznikilar ayiriladi
                         add(did, count);
+                        // soat va kun — ikkala tomon xabarlaridan; emoji — faqat o'zingiz yozganlaridan
+                        for (TLRPC.Message m : res.messages) {
+                            sample(m, m != null && m.out);
+                        }
                     } else {
                         d.sent += count;
                         if (type == SENT) {
-                            add(did, count);
+                            d.received -= count;
+                        } else {
+                            for (TLRPC.Message m : res.messages) {
+                                sample(m, true);
+                            }
                         }
-                    }
-                    // soat va kun — ikkala tomon xabarlaridan; emoji — faqat o'zingiz yozganlaridan
-                    for (TLRPC.Message m : res.messages) {
-                        sample(m, type != RECEIVED);
                     }
                 }
                 completed++;
@@ -369,6 +377,7 @@ public class AlfaWrappedSheet extends BottomSheet {
                 return;
             }
             finished = true;
+            if (d.received < 0) d.received = 0;
             d.failed = d.sent == 0 && d.received == 0 && (errors > 0 || d.partial);
             ArrayList<Map.Entry<Long, Integer>> people = new ArrayList<>();
             for (Map.Entry<Long, Integer> e : perUser.entrySet()) {
@@ -423,7 +432,7 @@ public class AlfaWrappedSheet extends BottomSheet {
     private static String cacheKey(int account) {
         String[] m = new String[1];
         long[] r = period(m);
-        return "w2_" + UserConfig.getInstance(account).getClientUserId() + "_" + r[0];
+        return "w3_" + UserConfig.getInstance(account).getClientUserId() + "_" + r[0];
     }
 
     private static Data readCache(int account) {
