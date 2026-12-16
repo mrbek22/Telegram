@@ -4464,7 +4464,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         progressDialog.showDelayed(200);
                         MessagesController.getInstance(currentAccount).getStoriesController().canSendStoryFor(getDialogId(), aBoolean -> {
                             progressDialog.dismiss();
-                            if (aBoolean) {
+                            // AlfaGram crash (74109 TECNO): javob kelguncha profil yopilgan bo'lishi mumkin
+                            if (aBoolean && getParentActivity() != null) {
                                 StoryRecorder.getInstance(getParentActivity(), getCurrentAccount())
                                     .selectedPeerId(getDialogId())
                                     .open(null);

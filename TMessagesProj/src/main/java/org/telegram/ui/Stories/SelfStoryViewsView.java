@@ -314,7 +314,8 @@ public class SelfStoryViewsView extends FrameLayout {
 
         final PeerStoriesView currentView = storyViewer.getCurrentPeerView();
         if (oldProgressToOpen == 1f && progressToOpen != 1f) {
-            if (storyViewer.storiesList != null) {
+            // AlfaGram crash (74109 HONOR): ro'yxat bo'sh bo'lsa get(0) yiqiladi
+            if (storyViewer.storiesList != null && !storyViewer.storiesList.messageObjects.isEmpty()) {
                 int p = Utilities.clamp(selfStoriesPreviewView.getClosestPosition(), storyViewer.storiesList.messageObjects.size() - 1, 0);
                 MessageObject object = storyViewer.storiesList.messageObjects.get(p);
                 long date = StoriesController.StoriesList.day(object);

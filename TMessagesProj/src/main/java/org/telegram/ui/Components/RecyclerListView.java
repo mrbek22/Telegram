@@ -1681,7 +1681,23 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        super.onMeasure(widthSpec, heightSpec);
+        try {
+            super.onMeasure(widthSpec, heightSpec);
+        } catch (IndexOutOfBoundsException e) {
+            // AlfaGram crash (74109 HONOR): adapter ma'lumoti o'zgarib, xabar berilmagan — "Inconsistency detected".
+            // Bu kadrda o'lcham beriladi, ro'yxat keyingi kadrda to'liq qayta quriladi.
+            FileLog.e(e);
+            setMeasuredDimension(MeasureSpec.getSize(widthSpec), MeasureSpec.getSize(heightSpec));
+            final Adapter<?> a = getAdapter();
+            if (a != null) {
+                post(() -> {
+                    try {
+                        a.notifyDataSetChanged();
+                    } catch (Throwable ignore) {
+                    }
+                });
+            }
+        }
         measureFastScroll();
         touchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
     }

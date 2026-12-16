@@ -1738,6 +1738,26 @@ public class ChatActivity extends BaseFragment implements
     private final static int chat_menu_topic_create = 73;
     private final static int chat_menu_topics_panel = 75;
 
+    private boolean alfaRebuildPosted;
+
+    /** RecyclerView ichki holati buzilganda (aylantirish paytida NPE) ro'yxatni keyingi kadrda toza qayta quradi. */
+    private void alfaRebuildChatList() {
+        if (alfaRebuildPosted || chatListView == null || chatAdapter == null) {
+            return;
+        }
+        alfaRebuildPosted = true;
+        chatListView.post(() -> {
+            alfaRebuildPosted = false;
+            try {
+                if (chatListView != null && chatAdapter != null && !chatListView.isComputingLayout()) {
+                    chatAdapter.notifyDataSetChanged(false);
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        });
+    }
+
     private void alfaAddToolsSubmenu(Context context) {
         if (headerItem == null) {
             return;
@@ -7029,6 +7049,7 @@ public class ChatActivity extends BaseFragment implements
                             scrolled = super.scrollVerticallyBy(dyLocal, recycler, state);
                         } catch (NullPointerException e) {
                             FileLog.e(e); // AlfaGram crash (74109 TECNO): RecyclerView ichki holati buzilgan — bu kadrda aylantirmaymiz
+                            alfaRebuildChatList();
                         }
                         foundTopView = true;
                         break;
@@ -7039,6 +7060,7 @@ public class ChatActivity extends BaseFragment implements
                         scrolled = super.scrollVerticallyBy(dy, recycler, state);
                     } catch (NullPointerException e) {
                         FileLog.e(e);
+                        alfaRebuildChatList();
                     }
                 }
                 final boolean allowPullingDownScroll = !isInPollAddOptionMode() && !hasSelectedMessages();

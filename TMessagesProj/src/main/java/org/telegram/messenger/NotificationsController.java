@@ -312,7 +312,8 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     public static String getSharedPrefKey(long dialog_id, long topicId, boolean backgroundThread) {
-        if (backgroundThread) {
+        // AlfaGram crash (74109 SM-A515F): kesh (LongSparseArray) faqat UI oqimida — boshqa oqimdan yozilsa massiv buziladi
+        if (backgroundThread || android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
             String key;
             if (topicId != 0) {
                 key = String.format(Locale.US, "%d_%d", dialog_id, topicId);
@@ -327,9 +328,13 @@ public class NotificationsController extends BaseController implements Notificat
 //            }
 //        }
         long hash = dialog_id + ((long) topicId << 12);
-        int index = sharedPrefCachedKeys.indexOfKey(hash);
-        if (index >= 0) {
-            return sharedPrefCachedKeys.valueAt(index);
+        try {
+            int index = sharedPrefCachedKeys.indexOfKey(hash);
+            if (index >= 0) {
+                return sharedPrefCachedKeys.valueAt(index);
+            }
+        } catch (RuntimeException e) {
+            sharedPrefCachedKeys.clear();
         }
         String key;
         if (topicId != 0) {

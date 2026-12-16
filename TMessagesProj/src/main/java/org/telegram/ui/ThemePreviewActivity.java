@@ -4226,8 +4226,9 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                 }
             } else if (screenType == SCREEN_TYPE_ACCENT_COLOR) {
                 int defaultBackgroundGradient2 = Theme.getDefaultAccentColor(Theme.key_chat_wallpaper_gradient_to2);
-                int backgroundGradientOverrideColor2 = (int) accent.backgroundGradientOverrideColor2;
-                if (backgroundGradientOverrideColor2 == 0 && accent.backgroundGradientOverrideColor2 != 0) {
+                // AlfaGram crash (74109 SM-A165F): mavzuda accent hali yo'q bo'lishi mumkin
+                int backgroundGradientOverrideColor2 = accent == null ? 0 : (int) accent.backgroundGradientOverrideColor2;
+                if (accent != null && backgroundGradientOverrideColor2 == 0 && accent.backgroundGradientOverrideColor2 != 0) {
                     color2 = 0;
                 } else {
                     color2 = backgroundGradientOverrideColor2 != 0 ? backgroundGradientOverrideColor2 : defaultBackgroundGradient2;

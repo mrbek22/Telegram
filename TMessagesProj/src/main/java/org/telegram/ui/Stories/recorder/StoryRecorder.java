@@ -510,7 +510,13 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
 
         if (windowManager != null && windowView != null && windowView.getParent() == null) {
             AndroidUtilities.setPreferredMaxRefreshRate(windowManager, windowView, windowLayoutParams);
-            windowManager.addView(windowView, windowLayoutParams);
+            try {
+                windowManager.addView(windowView, windowLayoutParams);
+            } catch (RuntimeException e) {
+                // AlfaGram crash (74109 TECNO): Activity yopilgan bo'lsa BadTokenException — oyna ochilmaydi
+                FileLog.e(e);
+                return;
+            }
             setupBackDispatcher();
         }
 
@@ -577,7 +583,13 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
 
         if (windowManager != null && windowView != null && windowView.getParent() == null) {
             AndroidUtilities.setPreferredMaxRefreshRate(windowManager, windowView, windowLayoutParams);
-            windowManager.addView(windowView, windowLayoutParams);
+            try {
+                windowManager.addView(windowView, windowLayoutParams);
+            } catch (RuntimeException e) {
+                // AlfaGram crash (74109 TECNO): Activity yopilgan bo'lsa BadTokenException — oyna ochilmaydi
+                FileLog.e(e);
+                return;
+            }
             setupBackDispatcher();
         }
 
@@ -640,7 +652,13 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
 
         if (windowManager != null && windowView != null && windowView.getParent() == null) {
             AndroidUtilities.setPreferredMaxRefreshRate(windowManager, windowView, windowLayoutParams);
-            windowManager.addView(windowView, windowLayoutParams);
+            try {
+                windowManager.addView(windowView, windowLayoutParams);
+            } catch (RuntimeException e) {
+                // AlfaGram crash (74109 TECNO): Activity yopilgan bo'lsa BadTokenException — oyna ochilmaydi
+                FileLog.e(e);
+                return;
+            }
             setupBackDispatcher();
         }
 
@@ -705,7 +723,13 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
 
         if (windowManager != null && windowView != null && windowView.getParent() == null) {
             AndroidUtilities.setPreferredMaxRefreshRate(windowManager, windowView, windowLayoutParams);
-            windowManager.addView(windowView, windowLayoutParams);
+            try {
+                windowManager.addView(windowView, windowLayoutParams);
+            } catch (RuntimeException e) {
+                // AlfaGram crash (74109 TECNO): Activity yopilgan bo'lsa BadTokenException — oyna ochilmaydi
+                FileLog.e(e);
+                return;
+            }
             setupBackDispatcher();
         }
 
@@ -771,7 +795,13 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
 
         if (windowManager != null && windowView != null && windowView.getParent() == null) {
             AndroidUtilities.setPreferredMaxRefreshRate(windowManager, windowView, windowLayoutParams);
-            windowManager.addView(windowView, windowLayoutParams);
+            try {
+                windowManager.addView(windowView, windowLayoutParams);
+            } catch (RuntimeException e) {
+                // AlfaGram crash (74109 TECNO): Activity yopilgan bo'lsa BadTokenException — oyna ochilmaydi
+                FileLog.e(e);
+                return;
+            }
             setupBackDispatcher();
         }
 

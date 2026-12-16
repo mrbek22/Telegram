@@ -18543,6 +18543,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     scaleY = (float) (AndroidUtilities.displaySize.y + (isStatusBarVisible() ? AndroidUtilities.statusBarHeight : 0)) / layoutParams.height;
                     scale2 = Math.min(scaleX, scaleY);
                 }
+                // AlfaGram crash (74109 realme): rasm o'lchami 0 bo'lsa 0/0 → NaN, setScaleX(NaN) yiqiladi
+                if (Float.isNaN(scale2) || Float.isInfinite(scale2)) {
+                    scale2 = 1f;
+                }
                 float width = layoutParams.width * scale * scale2;
                 float height = layoutParams.height * scale * scale2;
                 float xPos = (windowView.getMeasuredWidth() - width) / 2.0f;
@@ -18558,8 +18562,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     animatingImageViews[i].setLayoutParams(layoutParams);
                     animatingImageViews[i].setTranslationX(xPos + translationX);
                     animatingImageViews[i].setTranslationY(yPos + translationY);
-                    animatingImageViews[i].setScaleX(scale * scale2);
-                    animatingImageViews[i].setScaleY(scale * scale2);
+                    final float alfaScale = scale * scale2;
+                    final float alfaSafe = Float.isNaN(alfaScale) || Float.isInfinite(alfaScale) ? 1f : alfaScale;
+                    animatingImageViews[i].setScaleX(alfaSafe);
+                    animatingImageViews[i].setScaleY(alfaSafe);
                 }
 
                 if (object != null) {

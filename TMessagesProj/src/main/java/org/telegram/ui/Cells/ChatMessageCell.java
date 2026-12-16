@@ -5857,7 +5857,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             poll.countDownTimer.stop();
             poll.countDownTimer = null;
         }
-        if (currentMessageObject.richLayout != null) {
+        if (currentMessageObject != null && currentMessageObject.richLayout != null) { // AlfaGram crash (74109): xabarsiz katak ajratilganda
             currentMessageObject.richLayout.detach(this);
         }
         if (transitionParams.animateOutRichLayout != null) {
@@ -12185,7 +12185,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     backgroundWidth = buttonWidth;
                 }
             }
-            int mWidth = backgroundWidth - dp(10 + 24 + 10 + 31);
+            int mWidth = Math.max(0, backgroundWidth - dp(10 + 24 + 10 + 31)); // AlfaGram crash (74109 vivo): tor so'rovnomada manfiy kenglik
             instantViewLayout = new StaticLayout(TextUtils.ellipsize(str, Theme.chat_instantViewPaint, mWidth, TextUtils.TruncateAt.END), Theme.chat_instantViewPaint, mWidth + dp(2), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
             instantViewLayoutWidth = instantViewLayout.getLineCount() > 0 ? instantViewLayout.getLineWidth(0) : 0;
             instantViewLayoutLeft = instantViewLayout.getLineCount() > 0 ? instantViewLayout.getLineLeft(0) : 0;
