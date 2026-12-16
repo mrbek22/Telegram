@@ -3017,6 +3017,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     // AlfaGram: yashirin chatlar rejimi sarlavhasi
     private boolean alfaShownHiddenTitle;
+    private boolean alfaShownNewYear;
+
+    /** Yangi yil bezagi (shapka + qor) hozir ko'rinishi kerakmi. */
+    private static boolean alfaNewYearOn() {
+        return org.telegram.ui.Components.AlfaNewYearSpan.isSeason() && !org.telegram.messenger.AlfaFeatures.hideNewYearDecor;
+    }
 
     private CharSequence alfaMainTitle() {
         boolean revealed = org.telegram.messenger.AlfaHiddenChats.isRevealed();
@@ -3025,6 +3031,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 : "AlfaGram";
         SpannableStringBuilder ssb = new SpannableStringBuilder(text);
         ssb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        alfaShownNewYear = !revealed && alfaNewYearOn();
+        if (alfaShownNewYear) {
+            ssb.setSpan(new org.telegram.ui.Components.AlfaNewYearSpan(), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         if (revealed) {
             // AlfaGram: emoji o'rniga sarlavha rangidagi chiziqli qulf ikonkasi
             org.telegram.ui.Components.ColoredImageSpan lock = new org.telegram.ui.Components.ColoredImageSpan(R.drawable.msg_secret);
@@ -3179,7 +3189,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (dialogStoriesCell != null) {
             dialogStoriesCell.alfaSetHiddenMode(revealed);
         }
-        if (alfaShownHiddenTitle != revealed) {
+        if (alfaShownHiddenTitle != revealed || alfaShownNewYear != (!revealed && alfaNewYearOn())) {
             alfaShownHiddenTitle = revealed;
             actionBar.setTitle(alfaMainTitle(), statusDrawable);
             actionBar.setTitleColor(alfaTitleColor());

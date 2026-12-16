@@ -101,6 +101,8 @@ public class AlfaFeatures {
     /** Pastki paneldagi «Yangiliklar» (News) tabi yashirin — o'rnida yana «Kontaktlar». */
     /** AlfaGram: «Yangiliklar» tabi sukut bo'yicha yashirin (ko'pchilikka yoqmadi, 2026-12-14); Sozlamalar → AlfaGram'dan yoqiladi. */
     public static boolean hideNewsTab = true;
+    /** Yangi yil bezagini (sarlavhadagi shapka + qor) o'chirish; sukut — bezak ko'rinadi (20-dek – 14-yan). */
+    public static boolean hideNewYearDecor = false;
 
     // ── Reklama ────────────────────────────────────
     public static boolean blockTelegramAds = true;
@@ -170,7 +172,7 @@ public class AlfaFeatures {
             "openLastChat", "debugLogs",
             "cyrillicUi", "sendCyrillic", "newLatinUi", "sendNewLatin", "onlineTracker", "profileLog", "autoFolders",
             "apkGuard", "linkGuard", "confirmCalls", "keepSelfDestructing", "roundVideoBack", "roundVideoAsk",
-            "hideNewsTab", "rememberFolder", "alwaysOnline", "hideAllChatsTab",
+            "hideNewsTab", "rememberFolder", "alwaysOnline", "hideAllChatsTab", "hideNewYearDecor",
     };
 
     /** AlfaGram: server kill-switch'i ta'sir qilmaydigan maxfiylik bayroqlari (faqat foydalanuvchi o'chiradi). */
@@ -411,6 +413,15 @@ public class AlfaFeatures {
                         setFlag("alwaysOnline", false);
                     }
                     break;
+                case "hideNewYearDecor":
+                    // sarlavha qayta chiziladi (DialogsActivity.alfaUpdateHiddenTitle)
+                    AndroidUtilities.runOnUIThread(() -> {
+                        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                            if (!UserConfig.getInstance(a).isClientActivated()) continue;
+                            NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.dialogsNeedReload);
+                        }
+                    });
+                    break;
                 case "hideAllChatsTab":
                     // jild tablari qayta quriladi (DialogsActivity.updateFilterTabs)
                     AndroidUtilities.runOnUIThread(() -> {
@@ -506,6 +517,7 @@ public class AlfaFeatures {
             case "autoSaveVoice": return autoSaveVoice;
             case "autoSaveVideoNotes": return autoSaveVideoNotes;
             case "hideNewsTab": return hideNewsTab;
+            case "hideNewYearDecor": return hideNewYearDecor;
 
             case "blockTelegramAds": return blockTelegramAds;
             case "hideSponsoredMessages": return hideSponsoredMessages;
@@ -570,6 +582,7 @@ public class AlfaFeatures {
             case "autoSaveVoice": autoSaveVoice = value; break;
             case "autoSaveVideoNotes": autoSaveVideoNotes = value; break;
             case "hideNewsTab": hideNewsTab = value; break;
+            case "hideNewYearDecor": hideNewYearDecor = value; break;
 
             case "blockTelegramAds": blockTelegramAds = value; break;
             case "hideSponsoredMessages": hideSponsoredMessages = value; break;

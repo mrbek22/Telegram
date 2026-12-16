@@ -111,6 +111,7 @@ public class AlfaSettingsActivity extends BaseFragment {
             case "hideStories": return "Chatlar ro'yxati tepasidagi story qatori yashiriladi";
             case "hideMuted": return "Ovozi o'chirilgan chatlar ro'yxatda ko'rinmaydi";
             case "compactChats": return "Mavzuda 3 qatorli ro'yxat tanlangan bo'lsa ham, 2 qatorli ko'rinadi";
+            case "hideNewYearDecor": return "Sarlavhadagi Qorbobo shapkasi va qor (20-dekabr – 14-yanvar)";
             case "hideNewsTab": return "Sukut bo'yicha yoqiq: pastda «Kontaktlar» turadi. O'chirsangiz, «Yangiliklar» tabi qaytadi";
             case "openLastChat": return "Ilova ochilganda oxirgi chat ochiladi";
             case "rememberFolder": return "Ilova qayta ochilganda oxirgi jild ochiladi, «Orqaga» jildni almashtirmaydi";
@@ -322,6 +323,9 @@ public class AlfaSettingsActivity extends BaseFragment {
                 out.add(Row.toggle("compactChats", "Ixcham (2 qatorli) chat ro'yxati"));
                 out.add(Row.toggle("hideNewsTab", "«Yangiliklar» tabini yashirish"));
                 out.add(Row.toggle("hideAllChatsTab", "«Barcha chatlar» jildini yashirish"));
+                if (org.telegram.ui.Components.AlfaNewYearSpan.isSeason()) {
+                    out.add(Row.toggle("hideNewYearDecor", "Yangi yil bezagini o'chirish"));
+                }
                 out.add(Row.toggle("openLastChat", "Ochilganda so'nggi chatga o'tish"));
                 out.add(Row.toggle("rememberFolder", "Oxirgi jildni eslab qolish"));
 

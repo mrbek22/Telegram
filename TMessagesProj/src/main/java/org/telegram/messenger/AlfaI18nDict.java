@@ -2299,6 +2299,13 @@ final class AlfaI18nDict {
     }
 
     private static void part4() {
+        // Yangi yil bezagi (2026-12-16)
+        t("Yangi yil bezagini o'chirish",
+                "Отключить новогоднее украшение",
+                "Turn off New Year decoration");
+        t("Sarlavhadagi Qorbobo shapkasi va qor (20-dekabr – 14-yanvar)",
+                "Шапка Деда Мороза и снег в заголовке (20 декабря – 14 января)",
+                "Santa hat and snow on the title (Dec 20 – Jan 14)");
         // Oy yakuni (2026-12-16 tuzatish)
         t("Story'ga joylash",
                 "Опубликовать в истории",
