@@ -50,7 +50,8 @@ public class AlfaNewYearSpan extends ReplacementSpan {
         }
     }
 
-    private void drawDecor(Canvas canvas, CharSequence text, int start, int end, float x, int y, Paint paint) {
+    /** Bezakni (shapka + qor) matn bo'yicha chizadi; matnning o'zi chizilmaydi. paint — matn o'lchami, shrifti va rangi. */
+    public void drawDecor(Canvas canvas, CharSequence text, int start, int end, float x, int y, Paint paint) {
         final float w = paint.measureText(text, start, end);
         final float u = paint.getTextSize() / 64f; // namuna 64px shriftda chizilgan — hammasi shunga nisbatan
         final int tc = paint.getColor();

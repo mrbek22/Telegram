@@ -180,6 +180,49 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         titleClickListener = listener;
     }
 
+    // AlfaGram: Yangi yil bezagi — logotip (oq bitmap, rang filtri bilan bo'yaladi) ustidan alohida chiziladi,
+    // aks holda MULTIPLY filtri qizil shapkani ham matn rangiga bo'yab yuboradi.
+    private org.telegram.ui.Components.AlfaNewYearSpan alfaNewYear;
+    private android.text.TextPaint alfaNewYearPaint;
+
+    @Override
+    protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        boolean r = super.drawChild(canvas, child, drawingTime);
+        if (child == telegramLogoView) {
+            alfaDrawNewYear(canvas);
+        }
+        return r;
+    }
+
+    private void alfaDrawNewYear(Canvas canvas) {
+        try {
+            if (alfaHiddenMode || telegramLogoView == null || telegramLogoView.getVisibility() != VISIBLE || telegramLogoView.getAlpha() <= 0f
+                    || org.telegram.messenger.AlfaFeatures.hideNewYearDecor || !org.telegram.ui.Components.AlfaNewYearSpan.isSeason()
+                    || telegramLogoView.getDrawable() == null) {
+                return;
+            }
+            if (alfaNewYear == null) {
+                alfaNewYear = new org.telegram.ui.Components.AlfaNewYearSpan();
+                alfaNewYearPaint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                alfaNewYearPaint.setTextSize(dp(20));
+                alfaNewYearPaint.setTypeface(AndroidUtilities.bold());
+            }
+            alfaNewYearPaint.setColor(getTextLogoColor());
+            alfaNewYearPaint.setAlpha((int) (255 * telegramLogoView.getAlpha()));
+            // alfaWordmark() bilan bir xil: bitmap balandligi 22dp, matn x=0 da, tayanch chiziq markazlangan
+            android.graphics.Paint.FontMetrics fm = alfaNewYearPaint.getFontMetrics();
+            int baseline = (int) ((dp(22) - fm.bottom - fm.top) / 2f);
+            canvas.save();
+            canvas.translate(telegramLogoView.getLeft(), telegramLogoView.getTop());
+            canvas.concat(telegramLogoView.getMatrix());
+            canvas.translate(telegramLogoView.getPaddingLeft(), telegramLogoView.getPaddingTop());
+            canvas.concat(telegramLogoView.getImageMatrix());
+            alfaNewYear.drawDecor(canvas, "AlfaGram", 0, 8, 0, baseline, alfaNewYearPaint);
+            canvas.restore();
+        } catch (Throwable ignore) {
+        }
+    }
+
     /** AlfaGram: yashirin chatlar rejimida sarlavha qulf belgisi bilan "Yashirin" bo'ladi. */
     public void alfaSetHiddenMode(boolean hidden) {
         if (alfaHiddenMode == hidden || telegramLogoView == null) {

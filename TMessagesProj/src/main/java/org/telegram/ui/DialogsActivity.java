@@ -3188,6 +3188,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         boolean revealed = org.telegram.messenger.AlfaHiddenChats.isRevealed();
         if (dialogStoriesCell != null) {
             dialogStoriesCell.alfaSetHiddenMode(revealed);
+            dialogStoriesCell.invalidate(); // Yangi yil bezagi yoqilgan/o'chirilgan bo'lishi mumkin
         }
         if (alfaShownHiddenTitle != revealed || alfaShownNewYear != (!revealed && alfaNewYearOn())) {
             alfaShownHiddenTitle = revealed;
