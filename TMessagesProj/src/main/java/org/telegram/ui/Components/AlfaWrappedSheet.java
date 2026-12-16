@@ -681,6 +681,8 @@ public class AlfaWrappedSheet extends BottomSheet {
             c.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
         }
 
+        // asosiy tugma — Story'ga joylash (do'stlar ko'radi → ilova tabiiy tarqaladi), ikkinchisi — boshqa ilovalarga ulashish
+        addButton(ctx, AlfaCyrillic.ui("Story'ga joylash"), v -> shareToStory());
         addButton(ctx, AlfaCyrillic.ui("Ulashish"), v -> shareImage());
         TextView note = text(ctx, d.partial
                 ? AlfaCyrillic.uiFormat("Telegram cheklovi sabab %d ta chatning bir qismi sanaldi — keyinroq qayta oching", d.scanned)
@@ -873,6 +875,33 @@ public class AlfaWrappedSheet extends BottomSheet {
     }
 
     // ---------------- ulashish uchun rasm ----------------
+
+    /** Yakun kartasini (1080×1920 — story o'lchami) Telegram story muharririda ochadi. */
+    private void shareToStory() {
+        Activity activity = AndroidUtilities.findActivity(getContext());
+        if (activity == null || data == null) {
+            return;
+        }
+        try {
+            Bitmap bmp = renderCard(data);
+            File dir = org.telegram.messenger.FileLoader.getDirectory(org.telegram.messenger.FileLoader.MEDIA_DIR_CACHE);
+            File f = new File(dir, "alfagram_wrapped_" + System.currentTimeMillis() + ".jpg");
+            FileOutputStream os = new FileOutputStream(f);
+            bmp.compress(Bitmap.CompressFormat.JPEG, 92, os);
+            os.close();
+            bmp.recycle();
+            org.telegram.ui.Stories.recorder.StoryEntry entry = org.telegram.ui.Stories.recorder.StoryEntry.fromPhotoShoot(f, 0);
+            if (entry == null || entry.width <= 0 || entry.height <= 0) {
+                return;
+            }
+            entry.caption = AlfaCyrillic.uiFormat("Mening %s yakunim 🎉 AlfaGram · alfagram.uz", AlfaCyrillic.ui(data.month));
+            dismiss();
+            org.telegram.ui.Stories.recorder.StoryRecorder.getInstance(activity, account).openRepost(null, entry);
+        } catch (Throwable e) {
+            FileLog.e(e);
+            shareImage(); // story ochilmasa — oddiy ulashish
+        }
+    }
 
     private void shareImage() {
         Activity activity = AndroidUtilities.findActivity(getContext());

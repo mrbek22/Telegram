@@ -2300,6 +2300,12 @@ final class AlfaI18nDict {
 
     private static void part4() {
         // Oy yakuni (2026-12-16 tuzatish)
+        t("Story'ga joylash",
+                "Опубликовать в истории",
+                "Post to story");
+        t("Mening %s yakunim 🎉 AlfaGram · alfagram.uz",
+                "Мои итоги: %s 🎉 AlfaGram · alfagram.uz",
+                "My %s recap 🎉 AlfaGram · alfagram.uz");
         t("Shaxsiy chatlarda %d ta xabar oldingiz · %d kishi bilan yozishdingiz",
                 "В личных чатах получено: %d · собеседников: %d",
                 "%d received in private chats · chatted with %d people");
