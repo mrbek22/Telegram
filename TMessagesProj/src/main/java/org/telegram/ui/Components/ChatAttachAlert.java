@@ -8623,7 +8623,9 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                 final boolean paidUser = user != null && ((ChatActivity) baseFragment).getMessagesController().getSendPaidMessagesStars(user.id) > 0;
                 galleryButton = buttonsCount++;
                 // AlfaGram: galereyadagi videoni dumaloq qilib yuborish (galereyadan keyin)
-                if (videosEnabled && !((ChatActivity) baseFragment).isSecretChat() && ((ChatActivity) baseFragment).getChatMode() != ChatActivity.MODE_QUICK_REPLIES) {
+                if (videosEnabled && !((ChatActivity) baseFragment).isSecretChat() && ((ChatActivity) baseFragment).getChatMode() != ChatActivity.MODE_QUICK_REPLIES
+                        && ((ChatActivity) baseFragment).getChatMode() != ChatActivity.MODE_SCHEDULED
+                        && (chat == null || ChatObject.canSendRoundVideo(chat))) {
                     alfaRoundVideoButton = buttonsCount++;
                 }
                 documentButton = buttonsCount++;

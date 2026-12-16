@@ -4009,6 +4009,10 @@ public class ChatActivity extends BaseFragment implements
                 } else if (id == alfa_hide_chat) {
                     final boolean alfaWasHidden = org.telegram.messenger.AlfaHiddenChats.isHidden(currentAccount, dialog_id);
                     org.telegram.messenger.AlfaHiddenChats.setHidden(currentAccount, dialog_id, !alfaWasHidden);
+                    if (!alfaWasHidden) {
+                        // shu chat ochiq — orqaga qaytganda o'zi yopilib qolmasin
+                        org.telegram.messenger.AlfaHiddenChats.markOpened(currentAccount, dialog_id);
+                    }
                     BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.passcode_lock_close, org.telegram.messenger.AlfaCyrillic.ui(alfaWasHidden ? "Chat yana ro'yxatda" : "Chat yashirildi. Ko'rish uchun «AlfaGram» sarlavhasini bosib turing")).show();
                 } else if (id == alfa_export_chat) {
                     String alfaTitle = currentUser != null ? UserObject.getUserName(currentUser) : (currentChat != null ? currentChat.title : "chat");

@@ -114,7 +114,8 @@ public class AlfaCyrillic {
             + "|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+"
             + "|@\\w+"
             + "|(?<![\\w/])[/#$][A-Za-z_]\\w*(@\\w+)?"
-            + "|\\b[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.(com|uz|ru|org|net|io|me|app|dev|info|tv|co|edu|gov|xyz|site|online|shop|store|pro|kz|tj|kg|tm|us|uk|de|tr|ly|gg|link|page|ai)\\b(/\\S*)?");
+            + "|\\b[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}/\\S*"
+            + "|(?i:\\b[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.(com|uz|ru|org|net|io|me|app|dev|info|tv|co|edu|gov|xyz|site|online|shop|store|pro|kz|tj|kg|tm|us|uk|de|tr|ly|gg|link|page|ai|be|su|by|cc|ph|gl|gle|fm|to|so|tk|ws|in|eu|biz|club|top|live|news|blog|tech|cloud|games|space|world|one|art)\\b(/\\S*)?)");
 
     /** Xabar matni uchun: inglizcha so'z almashtirishlarsiz, faqat xabarga mos himoya bilan. */
     private static String convertMessageText(String s, boolean cyr) {

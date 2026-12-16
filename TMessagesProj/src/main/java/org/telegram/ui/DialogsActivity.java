@@ -10045,8 +10045,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     /** the filter of the tab the banner is for: the current page's one */
     private MessagesController.DialogFilter getUnreadOnlyBannerFilter() {
-        if (viewPages == null || viewPages[0] == null) {
-            return null;
+        if (viewPages == null || viewPages[0] == null || alfaArchiveTabsMode()) {
+            return null; // arxiv bo'limlari asosiy papkalar emas
         }
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
         final int index = bannerSelectedType >= 0 ? bannerSelectedType : viewPages[0].selectedType;
@@ -11749,7 +11749,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (org.telegram.messenger.AlfaFeatures.hideMuted && viewPages != null && !dialogsListFrozen) {
                 // Alfa: hideMuted — ovozsizga qo'yilgan/olingan chat ro'yxatdan darhol chiqsin/kirsin
                 for (int a = 0; a < viewPages.length; a++) {
-                    if (viewPages[a] != null && viewPages[a].dialogsType == DIALOGS_TYPE_DEFAULT) {
+                    if (viewPages[a] != null && (viewPages[a].dialogsType == DIALOGS_TYPE_DEFAULT
+                            || viewPages[a].dialogsType == 7 || viewPages[a].dialogsType == 8)) {
                         reloadViewPageDialogs(viewPages[a], false);
                     }
                 }

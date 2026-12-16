@@ -5681,7 +5681,23 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		if (lastForegroundType != getCurrentForegroundType() && foregroundStarted) {
 			stopForeground(true);
 			if (Build.VERSION.SDK_INT >= 33) {
-				startForeground(foregroundId, foregroundNotification, lastForegroundType = getCurrentForegroundType());
+				// AlfaGram crash (74109, Xiaomi Android 17): ekran ulashish natijasi kelganda ilova «foreground» holatda
+				// hisoblanmaydi → microphone/camera turi bilan startForeground SecurityException beradi. Avval to'liq tur,
+				// bo'lmasa mikrofon/kamerasiz tur bilan qayta urinamiz — qo'ng'iroq yiqilmaydi.
+				final int full = getCurrentForegroundType();
+				try {
+					startForeground(foregroundId, foregroundNotification, full);
+					lastForegroundType = full;
+				} catch (SecurityException e) {
+					FileLog.e(e);
+					final int reduced = full & ~(ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE | ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA);
+					try {
+						startForeground(foregroundId, foregroundNotification, reduced);
+						lastForegroundType = reduced;
+					} catch (Exception e2) {
+						FileLog.e(e2);
+					}
+				}
 			} else {
 				startForeground(foregroundId, foregroundNotification);
 			}

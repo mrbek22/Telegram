@@ -570,7 +570,7 @@ public class SelfStoryViewsPage extends FrameLayout implements Theme.Colorable, 
             java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("dd.MM.yyyy · HH:mm", java.util.Locale.getDefault());
 
             java.util.ArrayList<org.telegram.messenger.AlfaStoryViews.ViewerRecord> viewers =
-                    curId != 0 ? store.getViewers(currentAccount, curId) : new java.util.ArrayList<>();
+                    curId != 0 ? store.getViewers(currentAccount, storyItem.storyItem.dialogId != 0 ? storyItem.storyItem.dialogId : UserConfig.getInstance(currentAccount).getClientUserId(), curId) : new java.util.ArrayList<>();
 
             android.widget.LinearLayout ll = new android.widget.LinearLayout(context);
             ll.setOrientation(android.widget.LinearLayout.VERTICAL);

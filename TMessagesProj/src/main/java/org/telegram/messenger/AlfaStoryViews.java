@@ -139,12 +139,13 @@ public class AlfaStoryViews extends SQLiteOpenHelper {
     }
 
     /** Bitta Story uchun saqlangan ko'ruvchilar (oxirgi ko'rgani birinchi). */
-    public ArrayList<ViewerRecord> getViewers(int account, int storyId) {
+    public ArrayList<ViewerRecord> getViewers(int account, long dialogId, int storyId) {
         ArrayList<ViewerRecord> result = new ArrayList<>();
         try {
             SQLiteDatabase db = getReadableDatabase();
-            Cursor c = db.rawQuery("SELECT user_id, view_date FROM views WHERE account=? AND story_id=? ORDER BY view_date DESC",
-                    new String[]{String.valueOf(account), String.valueOf(storyId)});
+            // AlfaGram: story id faqat egasi ichida yagona — boshqa kanal/profil story'si aralashmasin (dialog_id=0 — eski yozuvlar)
+            Cursor c = db.rawQuery("SELECT user_id, view_date FROM views WHERE account=? AND story_id=? AND (dialog_id=? OR dialog_id=0) ORDER BY view_date DESC",
+                    new String[]{String.valueOf(account), String.valueOf(storyId), String.valueOf(dialogId)});
             while (c.moveToNext()) {
                 ViewerRecord r = new ViewerRecord();
                 r.userId = c.getLong(0);

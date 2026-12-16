@@ -102,7 +102,8 @@ public final class AlfaAccountsPrivacy {
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             UserConfig cfg = UserConfig.getInstance(a);
             if (cfg.isClientActivated() && want.equals(String.valueOf(cfg.getClientUserId()))) {
-                return a;
+                // AlfaGram: maxfiy akkaunt ilova ochilganda o'zi ochilib qolmasin
+                return isHidden(a) ? -1 : a;
             }
         }
         return -1;

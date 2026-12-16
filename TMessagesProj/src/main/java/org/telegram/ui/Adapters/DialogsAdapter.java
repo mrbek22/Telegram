@@ -1297,6 +1297,9 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
     }
 
     public void moveDialogs(RecyclerListView recyclerView, int fromPosition, int toPosition) {
+        if (getAlfaArchiveCategory() >= 0) {
+            return; // AlfaGram: arxiv bo'limida ro'yxat qisqartirilgan — pozitsiyalar to'liq arxivga mos kelmaydi
+        }
         ArrayList<TLRPC.Dialog> dialogs = parentFragment.getDialogsArray(currentAccount, dialogsType, folderId, false);
         int fromIndex = fixPosition(fromPosition);
         int toIndex = fixPosition(toPosition);

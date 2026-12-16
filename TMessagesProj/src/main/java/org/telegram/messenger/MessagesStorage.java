@@ -4350,7 +4350,9 @@ public class MessagesStorage extends BaseController {
                         int prevIndex = alfaPrevId == Integer.MIN_VALUE ? -1 : filtersOrder.indexOf(alfaPrevId);
                         filtersOrder.add(prevIndex + 1, filter.id);
                     }
-                    alfaPrevId = filter.id;
+                    if (filtersOrder.contains(filter.id)) {
+                        alfaPrevId = filter.id; // o'chirilgan server papkasi bo'lsa — oldingisiga tayanamiz
+                    }
                 }
 
                 TLRPC.messages_Dialogs dialogs;

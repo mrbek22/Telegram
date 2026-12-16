@@ -1005,7 +1005,8 @@ public class NotificationsController extends BaseController implements Notificat
         // AlfaGram: qulflangan / yashirin chat xabari qalqib chiquvchi oynada (popup) ko'rinmasin
         try {
             long alfaDid = messageObject.getDialogId();
-            if (AlfaChatLock.isLocked(currentAccount, dialogId) || AlfaHiddenChats.isHidden(currentAccount, dialogId)
+            if (AlfaAccountsPrivacy.isSilenced(currentAccount)
+                    || AlfaChatLock.isLocked(currentAccount, dialogId) || AlfaHiddenChats.isHidden(currentAccount, dialogId)
                     || AlfaChatLock.isLocked(currentAccount, alfaDid) || AlfaHiddenChats.isHidden(currentAccount, alfaDid)) {
                 return 0;
             }
@@ -1112,6 +1113,17 @@ public class NotificationsController extends BaseController implements Notificat
                 if (messageObject != null && messageObject.messageOwner != null&& !messageObject.isOutOwner() && messageObject.messageOwner.action instanceof TLRPC.TL_messageActionConferenceCall) {
                     final TLRPC.TL_messageActionConferenceCall action = (TLRPC.TL_messageActionConferenceCall) messageObject.messageOwner.action;
                     if (!action.active && !action.missed && (getConnectionsManager().getCurrentTime() - messageObject.messageOwner.date) < getMessagesController().callRingTimeout / 1000L) {
+                        // AlfaGram: maxfiy/to'xtatilgan akkaunt yoki yashirin chatdan qo'ng'iroq taklifi ko'rinmasin
+                        boolean alfaQuiet = false;
+                        try {
+                            alfaQuiet = AlfaAccountsPrivacy.isSilenced(currentAccount) || AlfaHiddenChats.isHidden(currentAccount, messageObject.getDialogId());
+                        } catch (Throwable ignore) {
+                        }
+                        if (alfaQuiet) {
+                            messageObjects.remove(i);
+                            i--;
+                            continue;
+                        }
                         final HashSet<Long> ids = new HashSet<>();
                         ids.add(messageObject.getDialogId());
                         for (final TLRPC.Peer peer : action.other_participants) {

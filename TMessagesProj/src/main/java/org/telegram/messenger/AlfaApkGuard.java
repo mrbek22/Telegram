@@ -589,6 +589,7 @@ public final class AlfaApkGuard {
         }
         String[] labels = host.split("[.-]");
         for (String[] o : OFFICIAL) {
+            if (isTrustedHost(host)) break;
             if (!hostHasBrand(labels, o[0])) continue;
             boolean official = false;
             for (int i = 1; i < o.length; i++) {
@@ -618,9 +619,22 @@ public final class AlfaApkGuard {
         return out;
     }
 
+    // AlfaGram: brend so'zi tasodifan ichida bo'lgan, lekin ishonchli saytlar
+    private static final String[] TRUSTED_HOSTS = {"google.com", "fbcdn.net", "cdninstagram.com", "facebook.com", "aliexpress.com",
+            "aliexpress.ru", "youtube.com", "apple.com", "microsoft.com", "yandex.ru", "yandex.uz"};
+
+    private static boolean isTrustedHost(String host) {
+        for (String t : TRUSTED_HOSTS) {
+            if (host.equals(t) || host.endsWith("." + t)) return true;
+        }
+        return false;
+    }
+
     private static boolean hostHasBrand(String[] labels, String token) {
         for (String l : labels) {
             if (l.isEmpty()) continue;
+            if (token.equals("payme") && l.contains("payment")) continue; // payments, paymentwall
+            if (token.equals("humo") && l.contains("humor")) continue;
             if (token.equals("click")) {
                 // clickup, clickhouse kabi boshqa saytlar bilan adashmaslik uchun — faqat aniq shakllar
                 if (l.equals("click") || l.equals("clickuz") || l.equals("myclick") || l.equals("clickpay") || l.equals("uzclick")) return true;

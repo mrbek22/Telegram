@@ -324,6 +324,9 @@ public class AlfaFeatures {
         }
         if (notify) {
             for (String k : changed) {
+                if ("autoFolders".equals(k)) {
+                    continue; // AlfaGram: server o'chirsa foydalanuvchi papkalari o'chirib yuborilmasin
+                }
                 onFlagChanged(k, getField(k));
             }
         }
@@ -375,6 +378,31 @@ public class AlfaFeatures {
 
     /** Ilova oldinga chiqqanda (LaunchActivity.onResume): ruxsat holati o'zgargan bo'lsa «Doim onlayn»ni qayta hisoblaydi. */
     public static void recheckAlwaysOnline() {
+        // AlfaGram: batareya ruxsati sozlamasidan qaytildi (MIUI ilovani yopib yuborgan bo'lsa ham) — ruxsat berilgan bo'lsa yoqamiz
+        try {
+            boolean ready;
+            synchronized (AlfaFeatures.class) {
+                ready = loaded;
+            }
+            android.content.SharedPreferences gp = MessagesController.getGlobalMainSettings();
+            long at = gp.getLong("alfaAoWaitAt", 0);
+            if (ready && at != 0 && android.os.Build.VERSION.SDK_INT >= 23) {
+                if (System.currentTimeMillis() - at > 15 * 60 * 1000L) {
+                    gp.edit().remove("alfaAoWaitAt").apply();
+                } else {
+                    android.os.PowerManager pm = (android.os.PowerManager) ApplicationLoader.applicationContext.getSystemService(android.content.Context.POWER_SERVICE);
+                    if (pm != null && pm.isIgnoringBatteryOptimizations(ApplicationLoader.applicationContext.getPackageName())) {
+                        gp.edit().remove("alfaAoWaitAt").apply();
+                        if (!getUserPref("alwaysOnline")) {
+                            setFlag("alwaysOnline", true);
+                            return;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
         boolean changed = false;
         boolean effective;
         synchronized (AlfaFeatures.class) {

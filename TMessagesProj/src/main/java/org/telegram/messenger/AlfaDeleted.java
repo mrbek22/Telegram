@@ -108,8 +108,16 @@ public class AlfaDeleted extends SQLiteOpenHelper {
             } catch (Throwable ignore) {
             }
             final String mediaType = mediaType(msg);
-            db.execSQL("INSERT OR REPLACE INTO deleted(account, dialog_id, message_id, from_id, date, deleted_at, text, data, media_type, media_path) VALUES(?,?,?,?,?,?,?,?,?,NULL)",
-                    new Object[]{account, dialogId, msg.id, fromId, msg.date, now, text, blob, mediaType});
+            // AlfaGram: shu xabar qayta saqlansa (push + qayta ulanish) — avvalgi media nusxasi yo'li yo'qolmasin
+            String oldPath = null;
+            Cursor oc = db.rawQuery("SELECT media_path FROM deleted WHERE account=? AND dialog_id=? AND message_id=?",
+                    new String[]{String.valueOf(account), String.valueOf(dialogId), String.valueOf(msg.id)});
+            if (oc.moveToNext()) {
+                oldPath = oc.getString(0);
+            }
+            oc.close();
+            db.execSQL("INSERT OR REPLACE INTO deleted(account, dialog_id, message_id, from_id, date, deleted_at, text, data, media_type, media_path) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    new Object[]{account, dialogId, msg.id, fromId, msg.date, now, text, blob, mediaType, oldPath});
             // limit — eng eskisini (va uning media nusxasini) o'chir
             final String overLimit = "account=? AND dialog_id=? AND message_id NOT IN (SELECT message_id FROM deleted WHERE account=? AND dialog_id=? ORDER BY deleted_at DESC LIMIT " + LIMIT_PER_DIALOG + ")";
             deleteMediaFiles(db, overLimit, new String[]{String.valueOf(account), String.valueOf(dialogId), String.valueOf(account), String.valueOf(dialogId)});
@@ -320,6 +328,14 @@ public class AlfaDeleted extends SQLiteOpenHelper {
             File dir = new File(base, "alfa_deleted");
             if (!dir.exists() && !dir.mkdirs()) {
                 return null;
+            }
+            // AlfaGram: o'chirilgan rasm/videolar telefon Galereyasida ko'rinmasin
+            File noMedia = new File(dir, ".nomedia");
+            if (!noMedia.exists()) {
+                try {
+                    noMedia.createNewFile();
+                } catch (Throwable ignore) {
+                }
             }
             return dir;
         } catch (Throwable t) {

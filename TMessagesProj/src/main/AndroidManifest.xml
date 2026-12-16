@@ -111,6 +111,11 @@
         android:enableOnBackInvokedCallback="true"
     >
 
+        <!-- AlfaGram: ML Kit modellari (matnni ajratish, fonni kesish) o'rnatishda yuklansin — faqat application ichida o'qiladi -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="subject_segment,ocr" />
+
         <!-- media3-session (1.11+) adds it so that Bluetooth on API 36/37 lists a
              MediaLibraryService app as a media player. Telegram has no MediaLibraryService. -->
         <activity
@@ -302,9 +307,6 @@
             </intent-filter>
             <meta-data android:name="android.service.chooser.chooser_target_service" android:value="androidx.sharetarget.ChooserTargetServiceCompat" />
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-            <meta-data
-                android:name="com.google.mlkit.vision.DEPENDENCIES"
-                android:value="subject_segment,ocr" />
         </activity>
         <activity-alias
             android:name="org.telegram.ui.CallsActivity"

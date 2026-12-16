@@ -2731,6 +2731,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                                 for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
                                                     UserConfig cfg = UserConfig.getInstance(a);
                                                     if (cfg.isClientActivated() && cfg.getClientUserId() == wantUserId) {
+                                                        if (!alfaHiddenAccountPassed && a != UserConfig.selectedAccount
+                                                                && org.telegram.messenger.AlfaAccountsPrivacy.isHidden(a)) {
+                                                            break; // AlfaGram: maxfiy akkauntga kodsiz o'tilmasin
+                                                        }
                                                         intentAccount[0] = a;
                                                         switchToAccount(a, true);
                                                         break;
@@ -3025,6 +3029,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                             int accountId = Utilities.parseInt(cursor.getString(cursor.getColumnIndex(ContactsContract.RawContacts.ACCOUNT_NAME)));
                                             for (int a = -1; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
                                                 int i = a == -1 ? intentAccount[0] : a;
+                                                if (!alfaHiddenAccountPassed && i != UserConfig.selectedAccount
+                                                        && org.telegram.messenger.AlfaAccountsPrivacy.isHidden(i)) {
+                                                    continue; // AlfaGram: maxfiy akkauntga kodsiz o'tilmasin
+                                                }
                                                 if ((a == -1 && MessagesStorage.getInstance(i).containsLocalDialog(userId)) || UserConfig.getInstance(i).getClientUserId() == accountId) {
                                                     intentAccount[0] = i;
                                                     switchToAccount(intentAccount[0], true);
