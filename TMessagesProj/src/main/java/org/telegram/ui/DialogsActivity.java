@@ -4081,7 +4081,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                 showDeleteAlert(dialogFilter);
                             })
                             // AlfaGram: «Barcha chatlar» jildini yashirish (Sozlamalar → AlfaGram → Chatlar ro'yxati'dan qaytariladi)
-                            .addIf(defaultTab && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && getMessagesController().getDialogFilters().size() > 1, R.drawable.msg_archive_hide, org.telegram.messenger.AlfaCyrillic.ui("Bu jildni yashirish"), () -> {
+                            .addIf(defaultTab && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && getMessagesController().getDialogFilters().size() > 2, R.drawable.msg_archive_hide, org.telegram.messenger.AlfaCyrillic.ui("Bu jildni yashirish"), () -> {
                                 org.telegram.messenger.AlfaFeatures.setFlag("hideAllChatsTab", true);
                                 try {
                                     BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(R.raw.chats_infotip,
@@ -7222,6 +7222,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 && TextUtils.isEmpty(searchString) && org.telegram.messenger.AlfaFeatures.autoFolders;
     }
 
+    /** Arxiv tur tablari nomi (TalkBack uchun), ALFA_ARCHIVE_TAB_ICONS tartibida. */
+    private static CharSequence alfaArchiveTabName(int i) {
+        switch (i) {
+            case 0: return LocaleController.getString(R.string.FilterAllChats);
+            case 1: return org.telegram.messenger.AlfaCyrillic.ui("Shaxsiy");
+            case 2: return LocaleController.getString(R.string.FilterGroups);
+            case 3: return LocaleController.getString(R.string.FilterChannels);
+            case 4: return LocaleController.getString(R.string.FilterBots);
+            case 5: return LocaleController.getString(R.string.FilterNameUnread);
+            default: return null;
+        }
+    }
+
     private void alfaUpdateArchiveTabs(boolean force, boolean animated) {
         if (!force && filterTabsView.getVisibility() == View.VISIBLE && !filterTabsView.isEmpty()) {
             return;
@@ -7232,7 +7245,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         int current = filterTabsView.getCurrentTabId();
         filterTabsView.removeTabs();
         for (int i = 0; i < ALFA_ARCHIVE_TAB_ICONS.length; i++) {
-            filterTabsView.addIconTab(i, i, ALFA_ARCHIVE_TAB_ICONS[i], i == 0, false);
+            filterTabsView.addIconTab(i, i, ALFA_ARCHIVE_TAB_ICONS[i], i == 0, false, alfaArchiveTabName(i));
         }
         for (int a = 0; a < viewPages.length; a++) {
             viewPages[a].dialogsAdapter.alfaRealArchiveTabs = true;
@@ -7292,7 +7305,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     // AlfaGram — tizim papkalari nomsiz, ikonka bilan
                     final int alfaIcon = AlfaAutoFolders.tabIcon(filters.get(a));
                     if (alfaIcon != 0) {
-                        filterTabsView.addIconTab(a, filters.get(a).isDefault() ? 0 : filters.get(a).localId, alfaIcon, filters.get(a).isDefault(), filters.get(a).locked);
+                        filterTabsView.addIconTab(a, filters.get(a).isDefault() ? 0 : filters.get(a).localId, alfaIcon, filters.get(a).isDefault(), filters.get(a).locked,
+                                filters.get(a).isDefault() ? LocaleController.getString(R.string.FilterAllChats) : (filters.get(a).name != null ? filters.get(a).name.toString() : null));
                     } else if (filters.get(a).isDefault()) {
                         filterTabsView.addTab(a, 0, LocaleController.getString(R.string.FilterAllChats), null, false, true, filters.get(a).locked);
                     } else {
@@ -7479,8 +7493,33 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 return;
             }
-            dialogStoriesCell.alfaShowGreeting(org.telegram.messenger.AlfaGreeting.text(currentAccount), org.telegram.messenger.AlfaGreeting.SHOW_MS);
+            final CharSequence greeting = org.telegram.messenger.AlfaGreeting.text(currentAccount);
+            if (dialogStoriesCellVisible && dialogStoriesCell.getVisibility() == View.VISIBLE) {
+                dialogStoriesCell.alfaShowGreeting(greeting, org.telegram.messenger.AlfaGreeting.SHOW_MS);
+            } else {
+                // story qatori yashirin (yoki story yo'q) — sarlavha ActionBar'da, salomlashuv ham shu yerda
+                alfaShowGreetingInActionBar(greeting);
+            }
         }, attempt == 0 ? 450 : 500);
+    }
+
+    /** AlfaGram: story qatori ko'rinmaganda salomlashuv ActionBar sarlavhasida 3 s ko'rsatiladi, keyin «AlfaGram» qaytadi. */
+    private void alfaShowGreetingInActionBar(CharSequence greeting) {
+        if (greeting == null || actionBar == null || actionBar.isActionModeShowed() || searchIsShowed
+                || onlySelect || folderId != 0 || isArchive() || org.telegram.messenger.AlfaHiddenChats.isRevealed()) {
+            return;
+        }
+        actionBar.setTitleAnimated(greeting, true, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
+        actionBar.setTitleColor(alfaTitleColor());
+        final String shown = greeting.toString();
+        AndroidUtilities.runOnUIThread(() -> {
+            if (actionBar == null || !shown.equals(actionBar.getTitle())) {
+                return; // sarlavha boshqa sababdan o'zgargan (tanlash, qidiruv) — tegmaymiz
+            }
+            actionBar.setTitleAnimated(alfaMainTitle(), false, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
+            actionBar.setTitle(alfaMainTitle(), statusDrawable); // Premium status emojisi qaytadi
+            actionBar.setTitleColor(alfaTitleColor());
+        }, org.telegram.messenger.AlfaGreeting.SHOW_MS);
     }
 
     // The chat list's list_view (reads.md §6): a standstill's rows, checked every 500 ms while resumed.
@@ -10036,7 +10075,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private boolean alfaHideAllChatsTab() {
-        return org.telegram.messenger.AlfaFeatures.hideAllChatsTab && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && folderId == 0;
+        return org.telegram.messenger.AlfaFeatures.hideAllChatsEffective(getMessagesController().getDialogFilters())
+                && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && folderId == 0;
     }
 
     private MessagesController.DialogFilter findDefaultDialogFilter() {

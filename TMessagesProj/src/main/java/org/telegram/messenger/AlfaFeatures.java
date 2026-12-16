@@ -82,6 +82,23 @@ public class AlfaFeatures {
     public static boolean alwaysOnline = false;
     /** Papkalar bor bo'lsa tepadagi «Barcha chatlar» jildi (tabi) ko'rinmaydi. */
     public static boolean hideAllChatsTab = false;
+
+    /**
+     * «Barcha chatlar» haqiqatda yashiriladimi: faqat kamida 2 ta o'z jildi bo'lsa.
+     * Bitta jild qolsa yashirilmaydi — aks holda tepada bitta tabli panel chiqib qolardi.
+     */
+    public static boolean hideAllChatsEffective(java.util.ArrayList<MessagesController.DialogFilter> filters) {
+        if (!hideAllChatsTab || filters == null) {
+            return false;
+        }
+        int own = 0;
+        for (int i = 0, n = filters.size(); i < n; i++) {
+            if (!filters.get(i).isDefault() && ++own >= 2) {
+                return true;
+            }
+        }
+        return false;
+    }
     /** O'qilgan xabarlarni "o'qilmagan" ko'rinishida qoldirish. */
     public static boolean noReadReceipts = false;
 

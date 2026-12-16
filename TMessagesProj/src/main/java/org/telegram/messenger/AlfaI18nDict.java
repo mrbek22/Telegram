@@ -2242,9 +2242,9 @@ final class AlfaI18nDict {
             t("Yuklab bo'lmadi", "Не удалось загрузить", "Couldn't load");
             // «Barcha chatlar»ni yashirish
             t("«Barcha chatlar» jildini yashirish", "Скрыть папку «Все чаты»", "Hide the «All chats» folder");
-            t("Papkalar bor bo'lsa tepadagi «Barcha chatlar» ko'rinmaydi. Jildni bosib turib ham yashirsa bo'ladi",
-                "Если есть папки, вкладка «Все чаты» сверху не показывается. Скрыть можно и долгим нажатием на неё",
-                "If you have folders, the «All chats» tab at the top is hidden. You can also hide it by long-pressing it");
+            t("Kamida 2 ta jildingiz bo'lsa tepadagi «Barcha chatlar» ko'rinmaydi. Jildni bosib turib ham yashirsa bo'ladi",
+                "Если у вас минимум 2 папки, вкладка «Все чаты» сверху не показывается. Скрыть можно и долгим нажатием на неё",
+                "If you have at least 2 folders, the «All chats» tab at the top is hidden. You can also hide it by long-pressing it");
             t("Bu jildni yashirish", "Скрыть эту папку", "Hide this folder");
             t("«Barcha chatlar» yashirildi", "«Все чаты» скрыты", "«All chats» hidden");
             t("Qaytarish: Sozlamalar → AlfaGram → Chatlar ro'yxati", "Вернуть: Настройки → AlfaGram → Список чатов", "Restore: Settings → AlfaGram → Chat list");

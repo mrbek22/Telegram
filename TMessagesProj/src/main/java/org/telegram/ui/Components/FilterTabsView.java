@@ -142,6 +142,8 @@ public class FilterTabsView extends FrameLayout {
         public boolean noanimate;
         // AlfaGram — nom o'rniga ikonka (tizim papkalari); setTitle uni almashtirmaydi
         public CharSequence alfaIcon;
+        // AlfaGram — ikonkali tabning ekran o'quvchi (TalkBack) uchun nomi
+        public CharSequence alfaAccName;
 
         public Tab(int i, CharSequence title, boolean noanimate) {
             this.id = i;
@@ -263,7 +265,7 @@ public class FilterTabsView extends FrameLayout {
         public void setTab(Tab tab, int position) {
             currentTab = tab;
             currentPosition = position;
-            setContentDescription(tab.title);
+            setContentDescription(tab.alfaAccName != null ? tab.alfaAccName : tab.title);
             requestLayout();
 
             if (currentNoanimate != (currentTab != null && currentTab.noanimate)) {
@@ -754,7 +756,7 @@ public class FilterTabsView extends FrameLayout {
             info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, LocaleController.getString(R.string.AccDescrOpenMenu2)));
             if (currentTab != null) {
                 StringBuilder sb = new StringBuilder();
-                sb.append(currentTab.title);
+                sb.append(currentTab.alfaAccName != null ? currentTab.alfaAccName : currentTab.title);
                 int unread = currentTab != null ? currentTab.counter : 0;
                 if (unread > 0) {
                     sb.append("\n");
@@ -1436,12 +1438,18 @@ public class FilterTabsView extends FrameLayout {
 
     /** AlfaGram — nomsiz, faqat ikonkali tab (rang tanlangan/tanlanmagan holatga qarab textPaint'dan olinadi). */
     public void addIconTab(int id, int stableId, int iconRes, boolean isDefault, boolean isLocked) {
+        addIconTab(id, stableId, iconRes, isDefault, isLocked, null);
+    }
+
+    /** accName — TalkBack o'qiydigan nom (aks holda «i» deb o'qilardi). */
+    public void addIconTab(int id, int stableId, int iconRes, boolean isDefault, boolean isLocked, CharSequence accName) {
         ColoredImageSpan span = new ColoredImageSpan(iconRes, ColoredImageSpan.ALIGN_CENTER);
         span.setSize(dp(22));
         SpannableStringBuilder icon = new SpannableStringBuilder("i");
         icon.setSpan(span, 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         addTab(id, stableId, icon, true, isDefault, isLocked);
         tabs.get(tabs.size() - 1).alfaIcon = icon;
+        tabs.get(tabs.size() - 1).alfaAccName = accName;
     }
 
     public void addTab(int id, int stableId, CharSequence text, boolean noanimate, boolean isDefault, boolean isLocked) {

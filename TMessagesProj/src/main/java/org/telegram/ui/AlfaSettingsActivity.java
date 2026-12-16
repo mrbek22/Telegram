@@ -97,7 +97,7 @@ public class AlfaSettingsActivity extends BaseFragment {
             case "confirmSend": return "Yuborishdan oldin tasdiq so'raladi, tasodifan ketmaydi";
             case "confirmCalls": return "Tasodifan bosib, qo'ng'iroq qilib yubormaysiz";
             case "alwaysOnline": return "Ilova yopiq bo'lsa ham hammaga «onlayn» ko'rinasiz";
-            case "hideAllChatsTab": return "Papkalar bor bo'lsa tepadagi «Barcha chatlar» ko'rinmaydi. Jildni bosib turib ham yashirsa bo'ladi";
+            case "hideAllChatsTab": return "Kamida 2 ta jildingiz bo'lsa tepadagi «Barcha chatlar» ko'rinmaydi. Jildni bosib turib ham yashirsa bo'ladi";
             case "roundVideoBack": return "Dumaloq video old emas, orqa kamerada boshlanadi";
             case "roundVideoAsk": return "Kamera rejimiga o'tganda old yoki orqa kamerani tanlaysiz";
             case "keepSelfDestructing": return "Bir martalik rasm, video va ovoz chatda qoladi";

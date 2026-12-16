@@ -565,7 +565,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final ItemOptions o = ItemOptions.makeOptions(this, anchor);
         for (int i = 0; i < filters.size(); i++) {
             final MessagesController.DialogFilter folder = filters.get(i);
-            if (folder.isDefault() && org.telegram.messenger.AlfaFeatures.hideAllChatsTab) {
+            if (folder.isDefault() && org.telegram.messenger.AlfaFeatures.hideAllChatsEffective(filters)) {
                 continue; // AlfaGram: «Barcha chatlar» yashirilgan — menyuda ham ko'rsatilmaydi
             }
             final ActionBarMenuSubItem folderItem = new ActionBarMenuSubItem(getParentActivity(), 2, false, false, getResourceProvider());

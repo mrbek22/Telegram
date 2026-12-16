@@ -2391,6 +2391,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     view = new ChatListCell(mContext) {
                         @Override
                         protected void didSelectChatType(boolean threeLines) {
+                            // AlfaGram: 3 qatorli tanlansa «Ixcham chatlar» o'chadi, aks holda tanlov hech narsani o'zgartirmasdi
+                            if (threeLines && org.telegram.messenger.AlfaFeatures.compactChats) {
+                                org.telegram.messenger.AlfaFeatures.setFlag("compactChats", false);
+                            }
                             SharedConfig.setUseThreeLinesLayout(threeLines);
                         }
                     };

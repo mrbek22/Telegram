@@ -47,7 +47,9 @@ public class ChatListCell extends LinearLayout {
             };
             button.setSize(AndroidUtilities.dp(20));
             addView(button, LayoutHelper.createFrame(22, 22, Gravity.RIGHT | Gravity.TOP, 0, 26, 10, 0));
-            button.setChecked(isThreeLines && SharedConfig.useThreeLinesLayout || !isThreeLines && !SharedConfig.useThreeLinesLayout, false);
+            // AlfaGram: «Ixcham chatlar» yoqiq bo'lsa haqiqiy (2 qatorli) ko'rinish belgilanadi
+            final boolean threeNow = SharedConfig.useThreeLinesLayout();
+            button.setChecked(isThreeLines == threeNow, false);
         }
 
         @Override
