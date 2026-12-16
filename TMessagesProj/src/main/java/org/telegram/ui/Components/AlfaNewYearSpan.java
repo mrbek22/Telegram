@@ -12,7 +12,7 @@ import java.util.Calendar;
 
 /**
  * AlfaGram: Yangi yil bezagi — asosiy sarlavhadagi «AlfaGram» yozuvi: «A» harfida Qorbobo shapkasi,
- * harflar tagida qor uyumi. Faqat 20-dekabr – 14-yanvar oralig'ida (isSeason), Sozlamalar → AlfaGram'dan o'chiriladi.
+ * harflar tagida qor uyumi. Faqat 15-dekabr – 14-yanvar oralig'ida (isSeason), Sozlamalar → AlfaGram'dan o'chiriladi.
  * Sarlavha ko'rinishi (SimpleTextView) 8dp yuqori padding'ga ega, ActionBar clipChildren=false — shapka kesilmaydi.
  */
 public class AlfaNewYearSpan extends ReplacementSpan {
@@ -20,7 +20,7 @@ public class AlfaNewYearSpan extends ReplacementSpan {
     public static boolean isSeason() {
         Calendar c = Calendar.getInstance();
         int m = c.get(Calendar.MONTH), d = c.get(Calendar.DAY_OF_MONTH);
-        return (m == Calendar.DECEMBER && d >= 20) || (m == Calendar.JANUARY && d <= 14);
+        return (m == Calendar.DECEMBER && d >= 15) || (m == Calendar.JANUARY && d <= 14);
     }
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);

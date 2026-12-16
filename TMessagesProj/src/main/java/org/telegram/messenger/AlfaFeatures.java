@@ -101,7 +101,7 @@ public class AlfaFeatures {
     /** Pastki paneldagi «Yangiliklar» (News) tabi yashirin — o'rnida yana «Kontaktlar». */
     /** AlfaGram: «Yangiliklar» tabi sukut bo'yicha yashirin (ko'pchilikka yoqmadi, 2026-12-14); Sozlamalar → AlfaGram'dan yoqiladi. */
     public static boolean hideNewsTab = true;
-    /** Yangi yil bezagini (sarlavhadagi shapka + qor) o'chirish; sukut — bezak ko'rinadi (20-dek – 14-yan). */
+    /** Yangi yil bezagini (sarlavhadagi shapka + qor) o'chirish; sukut — bezak ko'rinadi (15-dek – 14-yan). */
     public static boolean hideNewYearDecor = false;
 
     // ── Reklama ────────────────────────────────────

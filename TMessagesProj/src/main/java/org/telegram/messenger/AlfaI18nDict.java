@@ -2303,9 +2303,9 @@ final class AlfaI18nDict {
         t("Yangi yil bezagini o'chirish",
                 "Отключить новогоднее украшение",
                 "Turn off New Year decoration");
-        t("Sarlavhadagi Qorbobo shapkasi va qor (20-dekabr – 14-yanvar)",
-                "Шапка Деда Мороза и снег в заголовке (20 декабря – 14 января)",
-                "Santa hat and snow on the title (Dec 20 – Jan 14)");
+        t("Sarlavhadagi Qorbobo shapkasi va qor (15-dekabr – 14-yanvar)",
+                "Шапка Деда Мороза и снег в заголовке (15 декабря – 14 января)",
+                "Santa hat and snow on the title (Dec 15 – Jan 14)");
         // Oy yakuni (2026-12-16 tuzatish)
         t("Story'ga joylash",
                 "Опубликовать в истории",
