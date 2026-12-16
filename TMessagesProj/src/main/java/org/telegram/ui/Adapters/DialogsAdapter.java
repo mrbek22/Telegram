@@ -1314,10 +1314,12 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
             toDialog.pinnedNum = oldNum;
         }
         Collections.swap(dialogs, fromIndex, toIndex);
-        if (dialogsType == 0) {
+        if (dialogsType == 0 || dialogsType == 7 || dialogsType == 8) {
             // Alfa: hideMuted — filtrlangan nusxa bo'lsa, asl ro'yxatda ham almashtiramiz
             try {
-                ArrayList<TLRPC.Dialog> source = MessagesController.getInstance(currentAccount).getDialogs(folderId);
+                final MessagesController mc = MessagesController.getInstance(currentAccount);
+                final MessagesController.DialogFilter sf = dialogsType == 0 ? null : mc.selectedDialogFilter[dialogsType == 8 ? 1 : 0];
+                ArrayList<TLRPC.Dialog> source = sf != null ? sf.dialogs : mc.getDialogs(folderId);
                 if (source != dialogs) {
                     int a = source.indexOf(fromDialog);
                     int b = source.indexOf(toDialog);

@@ -42,7 +42,9 @@ final class CameraRotationObserver implements CapturerObserver {
                 }
             }
         }
-        target.onCapturerStarted(success);
+        if (target != null) { // AlfaGram crash (74079 HONOR): qo'ng'iroq tugagach native kuzatuvchi null
+            target.onCapturerStarted(success);
+        }
     }
 
     @Override
@@ -53,11 +55,16 @@ final class CameraRotationObserver implements CapturerObserver {
                 orientationHelper = null;
             }
         }
-        target.onCapturerStopped();
+        if (target != null) {
+            target.onCapturerStopped();
+        }
     }
 
     @Override
     public void onFrameCaptured(VideoFrame frame) {
+        if (target == null) {
+            return;
+        }
         final boolean front = frontFacing;
         final int display = getDisplayRotation();
         // what the session added (Camera1Session/Camera2Session.getFrameOrientation)

@@ -41,6 +41,18 @@ import org.telegram.ui.Components.RLottieDrawable;
 
 public class AcceptDeclineView extends View {
 
+    // AlfaGram crash (74109 SM-G973F, Android 9): yordamchi (Assist/Autofill) ekranni o'qiganda virtual bola
+    // null qaytsa tizim populateVirtualStructure ichida yiqiladi — bu holda virtual tuzilma berilmaydi
+    @Override
+    public void onProvideVirtualStructure(android.view.ViewStructure structure) {
+        try {
+            super.onProvideVirtualStructure(structure);
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+        }
+    }
+
+
     private final FabBackgroundDrawable acceptDrawable;
     private final FabBackgroundDrawable declineDrawable;
     private final Drawable callDrawable;

@@ -7124,7 +7124,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
         }
-        int index = filterTabsView.getTabsCount() - 1;
+        int index = -1; // AlfaGram: topilmasa — oxirgi tab (pastda selectLastTab)
         ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
         for (int i = 0; i < filters.size(); ++i) {
             if (filters.get(i).id == fid) {
@@ -7133,12 +7133,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
 
-        FilterTabsView.Tab tab = filterTabsView.getTab(index);
+        // AlfaGram: index — papka indeksi; «Barcha chatlar» yashirin bo'lsa tab o'rni boshqa
+        int position = filterTabsView.getPositionForTabId(index);
+        if (position < 0 && index >= 0 && index < filters.size() && filters.get(index).isDefault() && filterTabsView.getTabsCount() > 0) {
+            position = 0;
+        }
+        FilterTabsView.Tab tab = position < 0 ? null : filterTabsView.getTab(position);
         if (tab != null) {
             if (viewPages != null && viewPages.length > 0 && viewPages[0].selectedType == tab.id) {
                 return;
             }
-            filterTabsView.scrollToTab(tab, index);
+            filterTabsView.scrollToTab(tab, position);
         } else {
             filterTabsView.selectLastTab();
         }
@@ -7298,7 +7303,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (stableId >= 0) {
                     if (selectWithStableId) {
                         if (!filterTabsView.selectTabWithStableId(stableId)) {
-                            while (id >= 0 && !filterTabsView.selectTabWithStableId(filterTabsView.getStableId(id))) {
+                            while (id >= 0 && !filterTabsView.selectTabWithStableId(filterTabsView.getStableIdForTabId(id))) {
                                 id--;
                             }
                             if (id < 0) {
@@ -7306,7 +7311,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             }
                         }
                     }
-                    if (filterTabsView.getStableId(viewPages[0].selectedType) != stableId) {
+                    if (filterTabsView.getStableIdForTabId(viewPages[0].selectedType) != stableId) { // AlfaGram: selectedType — papka indeksi, o'rin emas
                         updateCurrentTab = true;
                         viewPages[0].selectedType = id;
                     }
@@ -7365,8 +7370,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     viewPages[0].setTranslationX(0);
                     viewPages[1].setTranslationX(viewPages[0].getMeasuredWidth());
                 }
-                if (viewPages[0].selectedType != filterTabsView.getDefaultTabId()) {
-                    viewPages[0].selectedType = filterTabsView.getDefaultTabId();
+                // AlfaGram: «Barcha chatlar» yashirin bo'lsa getDefaultTabId() = -1 — asosiy papka indeksi 0
+                final int alfaDefaultType = Math.max(0, filterTabsView.getDefaultTabId());
+                if (viewPages[0].selectedType != alfaDefaultType) {
+                    viewPages[0].selectedType = alfaDefaultType;
                     viewPages[0].dialogsAdapter.setDialogsType(0);
                     viewPages[0].dialogsType = initialDialogsType;
                     viewPages[0].dialogsAdapter.notifyDataSetChanged();
@@ -10966,7 +10973,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
         if (addToFolderItem != null) {
-            if (folderId == 1 || filterTabsView != null && getFilterTabsVisibilityFactor(false) > 0.5f && filterTabsView.currentTabIsDefault() && !FiltersListBottomSheet.getCanAddDialogFilters(this, selectedDialogs).isEmpty()) {
+            if (folderId == 1 || filterTabsView != null && getFilterTabsVisibilityFactor(false) > 0.5f && (filterTabsView.currentTabIsDefault() || alfaHideAllChatsTab()) && !FiltersListBottomSheet.getCanAddDialogFilters(this, selectedDialogs).isEmpty()) {
                 addToFolderItem.setVisibility(View.VISIBLE);
             } else {
                 addToFolderItem.setVisibility(View.GONE);
@@ -12146,27 +12153,30 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     // Alfa: hideMuted — asosiy ro'yxatning filtrlangan nusxasi (kesh)
-    private ArrayList<TLRPC.Dialog> alfaMutedSource;
-    private ArrayList<TLRPC.Dialog> alfaMutedFiltered;
-    private boolean alfaMutedDirty = true;
+    // slot: 0 — «Barcha chatlar», 1/2 — jildlar (dialogsType 7/8)
+    private final ArrayList<?>[] alfaMutedSource = new ArrayList<?>[3];
+    private final ArrayList<?>[] alfaMutedFiltered = new ArrayList<?>[3];
+    private final boolean[] alfaMutedDirty = {true, true, true};
 
     private void alfaInvalidateMuted() {
-        alfaMutedDirty = true;
+        alfaMutedDirty[0] = alfaMutedDirty[1] = alfaMutedDirty[2] = true;
     }
 
     // Alfa: ovozsiz chatlarni olib tashlangan nusxa; MessagesController ro'yxati o'zgartirilmaydi
-    private ArrayList<TLRPC.Dialog> alfaFilterMuted(MessagesController messagesController, ArrayList<TLRPC.Dialog> source) {
+    private ArrayList<TLRPC.Dialog> alfaFilterMuted(MessagesController messagesController, ArrayList<TLRPC.Dialog> source, int slot) {
         try {
-            if (!alfaMutedDirty && alfaMutedFiltered != null && alfaMutedSource != null && alfaMutedSource.size() == source.size()) {
+            final ArrayList<?> cachedSource = alfaMutedSource[slot];
+            if (!alfaMutedDirty[slot] && alfaMutedFiltered[slot] != null && cachedSource != null && cachedSource.size() == source.size()) {
                 boolean same = true;
                 for (int i = 0, N = source.size(); i < N; i++) {
-                    if (alfaMutedSource.get(i) != source.get(i)) {
+                    if (cachedSource.get(i) != source.get(i)) {
                         same = false;
                         break;
                     }
                 }
                 if (same) {
-                    return alfaMutedFiltered;
+                    //noinspection unchecked
+                    return (ArrayList<TLRPC.Dialog>) alfaMutedFiltered[slot];
                 }
             }
             ArrayList<TLRPC.Dialog> filtered = new ArrayList<>(source.size());
@@ -12180,9 +12190,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 filtered.add(d);
             }
-            alfaMutedSource = new ArrayList<>(source);
-            alfaMutedFiltered = filtered;
-            alfaMutedDirty = false;
+            alfaMutedSource[slot] = new ArrayList<>(source);
+            alfaMutedFiltered[slot] = filtered;
+            alfaMutedDirty[slot] = false;
             return filtered;
         } catch (Throwable e) {
             FileLog.e(e);
@@ -12202,7 +12212,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             ArrayList<TLRPC.Dialog> dialogs = messagesController.getDialogs(folderId);
             if (org.telegram.messenger.AlfaFeatures.hideMuted && folderId == 0 && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && communityId == 0 && searchString == null) {
-                return alfaFilterMuted(messagesController, dialogs);
+                return alfaFilterMuted(messagesController, dialogs, 0);
             }
             return dialogs;
         } else if (dialogsType == DIALOGS_TYPE_WIDGET || dialogsType == DIALOGS_TYPE_IMPORT_HISTORY) {
@@ -12248,6 +12258,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             } else {
                 if (initialDialogsType == DIALOGS_TYPE_FORWARD) {
                     return dialogFilter.dialogsForward;
+                }
+                // AlfaGram: «Ovozsiz chatlarni yashirish» jildlarda ham («Barcha chatlar» yashirilganda faqat jildlar qoladi)
+                if (org.telegram.messenger.AlfaFeatures.hideMuted && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && communityId == 0 && searchString == null) {
+                    return alfaFilterMuted(messagesController, dialogFilter.dialogs, dialogsType == 7 ? 1 : 2);
                 }
                 return dialogFilter.dialogs;
             }

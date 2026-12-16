@@ -90,6 +90,17 @@ public class FilterTabsView extends FrameLayout {
         return positionToStableId.get(selectedType, -1);
     }
 
+    /** AlfaGram: tab id (papka indeksi) bo'yicha — «Barcha chatlar» yashirin bo'lsa o'rin ≠ papka indeksi. */
+    public int getStableIdForTabId(int id) {
+        final int p = idToPosition.get(id, -1);
+        return p < 0 ? -1 : positionToStableId.get(p, -1);
+    }
+
+    /** AlfaGram: tab id (papka indeksi) → tabning ro'yxatdagi o'rni; yo'q bo'lsa -1. */
+    public int getPositionForTabId(int id) {
+        return idToPosition.get(id, -1);
+    }
+
     public boolean selectTabWithStableId(int stableId) {
         for (int i = 0; i < tabs.size(); i++) {
             if (positionToStableId.get(i, -1) == stableId) {
@@ -1131,7 +1142,7 @@ public class FilterTabsView extends FrameLayout {
             }
             TabView tabView = (TabView) view;
             if (isEditing) {
-                if (position != 0) {
+                if (!tabView.currentTab.isDefault) { // AlfaGram: «Barcha chatlar» yashirin bo'lsa 0-o'rindagi ham oddiy jild
                     int side = dp(6);
                     if (tabView.rect.left - side < x && tabView.rect.right + side > x) {
                         delegate.onDeletePressed(tabView.currentTab.id);
@@ -1748,6 +1759,7 @@ public class FilterTabsView extends FrameLayout {
                     ignoreLayout = false;
                 }
                 updateTabsWidths();
+                invalidated = false;
             }
         }
         final int height = getPaddingTop() + dp(TABS_HEIGHT_DP) + getPaddingBottom() + (int) getUnreadOnlyBannerHeight();
@@ -2116,7 +2128,7 @@ public class FilterTabsView extends FrameLayout {
 
         @Override
         public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder source, @NonNull RecyclerView.ViewHolder target) {
-            if (MessagesController.getInstance(UserConfig.selectedAccount).premiumFeaturesBlocked() && ((source.getAdapterPosition() == 0 || target.getAdapterPosition() == 0) && !UserConfig.getInstance(UserConfig.selectedAccount).isPremium())) {
+            if (MessagesController.getInstance(UserConfig.selectedAccount).premiumFeaturesBlocked() && ((source.getAdapterPosition() == 0 || target.getAdapterPosition() == 0) && !tabs.isEmpty() && tabs.get(0).isDefault && !UserConfig.getInstance(UserConfig.selectedAccount).isPremium())) {
                 return false;
             }
             adapter.swapElements(source.getAdapterPosition(), target.getAdapterPosition());

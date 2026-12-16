@@ -273,6 +273,18 @@ import me.vkryl.core.BitwiseUtils;
 public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate, ImageReceiver.ImageReceiverDelegate,
         DownloadController.FileDownloadProgressListener, TextSelectionHelper.SelectableView,
         NotificationCenter.NotificationCenterDelegate, FactorAnimator.Target, IMessageCell, ItemOptions.ScrimView {
+
+    // AlfaGram crash (74109 SM-G973F, Android 9): yordamchi (Assist/Autofill) ekranni o'qiganda virtual bola
+    // null qaytsa tizim populateVirtualStructure ichida yiqiladi — bu holda virtual tuzilma berilmaydi
+    @Override
+    public void onProvideVirtualStructure(android.view.ViewStructure structure) {
+        try {
+            super.onProvideVirtualStructure(structure);
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+        }
+    }
+
     private final static int TIME_APPEAR_MS = 200;
     private final static int UPLOADING_ALLOWABLE_ERROR = 1024 * 1024;
     private final static int STICKER_STATUS_OFFSET = 6;
@@ -21815,6 +21827,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (transitionParams.animateBackgroundBoundsInner) {
             layoutHeight += transitionParams.deltaBottom;
         }
+        // AlfaGram: «Ko'rildi belgisini yashirish» — tiklar o'rni bo'sh qolmasin, vaqt o'sha joyga suriladi
+        // (soat/xato belgisi chizilganda surilmaydi — ular o'sha joyda ko'rinadi)
+        boolean alfaTicksGap = false;
+        if (org.telegram.messenger.AlfaFeatures.hideSeenTicks && currentMessageObject.isOutOwner() && !isCompactLayout() && !isCompactTimeInName()) {
+            final int st = transitionParams.createStatusDrawableParams();
+            alfaTicksGap = (st & 3) != 0 && (st & 12) == 0;
+        }
+        if (alfaTicksGap) {
+            timeX += dp(20);
+        }
         float timeTitleTimeX = timeX;
         if (currentMessagesGroup != null && currentMessagesGroup.transitionParams.backgroundChangeBounds) {
             layoutHeight -= getTranslationY();
@@ -21889,7 +21911,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             float y1 = timeY - dp(23);
             float timeHeight = Math.max(dp(17), Theme.chat_timePaint.getTextSize() + dp(5));
-            rect.set(x1 - offsetX, y1, offsetX + x1 + timeWidth + dp((bigRadius ? 12 : 8) + (currentMessageObject.isOutOwner() ? 20 + (currentMessageObject.type == MessageObject.TYPE_EMOJIS ? 4 : 0) : 0)), y1 + timeHeight);
+            rect.set(x1 - offsetX, y1, offsetX + x1 + timeWidth + dp((bigRadius ? 12 : 8) + (currentMessageObject.isOutOwner() && !alfaTicksGap ? 20 + (currentMessageObject.type == MessageObject.TYPE_EMOJIS ? 4 : 0) : 0)), y1 + timeHeight);
 
             if (groupMedia != null) {
                 groupMedia.drawBlurRect(canvas, rect, r, .5f * timeAlpha * alpha);

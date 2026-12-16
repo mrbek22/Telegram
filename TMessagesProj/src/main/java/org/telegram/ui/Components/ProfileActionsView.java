@@ -54,6 +54,18 @@ import java.util.Set;
 @SuppressLint("ViewConstructor")
 public class ProfileActionsView extends View {
 
+    // AlfaGram crash (74109 SM-G973F, Android 9): yordamchi (Assist/Autofill) ekranni o'qiganda virtual bola
+    // null qaytsa tizim populateVirtualStructure ichida yiqiladi — bu holda virtual tuzilma berilmaydi
+    @Override
+    public void onProvideVirtualStructure(android.view.ViewStructure structure) {
+        try {
+            super.onProvideVirtualStructure(structure);
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+        }
+    }
+
+
     private final List<Action> actions = new ArrayList<>();
     private final Paint paint = new Paint();
     private final Paint shaderPaint = new Paint();
@@ -1218,6 +1230,7 @@ public class ProfileActionsView extends View {
                         info.setEnabled(true);
 
                         for (int i = 0; i < actions.size(); ++i) {
+                            if (actions.get(i).rect.isEmpty()) continue; // bola null qaytaradi — ro'yxatga qo'shilmaydi
                             info.addChild(ProfileActionsView.this, actions.get(i).key);
                         }
 
