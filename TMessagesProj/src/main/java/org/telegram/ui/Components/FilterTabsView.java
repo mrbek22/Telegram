@@ -1729,8 +1729,17 @@ public class FilterTabsView extends FrameLayout {
                 invalidated = false;
             } else {
                 // Tabs without an "All Chats" tab still need their positions for the swipe indicator.
-                if (additionalTabWidth != extraTabWidth) {
-                    additionalTabWidth = extraTabWidth;
+                int extra = extraTabWidth;
+                if (extra == 0) {
+                    // AlfaGram: «Barcha chatlar» yashirilganda qolgan tablar chapga to'planmasin — butun kenglikka yoyiladi
+                    int sum = 0;
+                    for (int i = 0; i < tabs.size(); i++) {
+                        sum += tabs.get(i).getWidth(false) + dp(TAB_PADDING_WIDTH);
+                    }
+                    extra = sum < width ? (width - sum) / tabs.size() : 0;
+                }
+                if (additionalTabWidth != extra) {
+                    additionalTabWidth = extra;
                     ignoreLayout = true;
                     RecyclerView.ItemAnimator animator = listView.getItemAnimator();
                     listView.setItemAnimator(null);
