@@ -3691,6 +3691,24 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
         mLayoutOrScrollCounter++;
     }
 
+    /**
+     * AlfaGram: layout o'rtasida exception ushlansa (masalan "Inconsistency detected") ichki hisoblagichlar
+     * qaytarilmay qoladi — isComputingLayout() abadiy true, requestLayout yutiladi, ro'yxat ustma-ust chiziladi.
+     * Shu holatni boshlang'ich holatga qaytaradi; keyin adapter.notifyDataSetChanged() kerak.
+     */
+    public void alfaResetAfterLayoutFailure() {
+        mLayoutOrScrollCounter = 0;
+        mInterceptRequestLayoutDepth = 0;
+        mLayoutWasDefered = false;
+        mState.mLayoutStep = State.STEP_START;
+        mState.mInPreLayout = false;
+        mState.mIsMeasuring = false;
+        if (mItemAnimator != null) {
+            mItemAnimator.endAnimations();
+        }
+        mViewInfoStore.clear();
+    }
+
     void onExitLayoutOrScroll() {
         onExitLayoutOrScroll(true);
     }

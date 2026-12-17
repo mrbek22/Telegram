@@ -49,6 +49,35 @@ public class AlfaCrash {
         }
     }
 
+    private static boolean nonFatalSent;
+
+    /**
+     * Ilova yiqilmagan, lekin ushlangan jiddiy xato (masalan ro'yxat "Inconsistency") — panelga bir marta yuboriladi,
+     * sababini topish uchun. Kutilayotgan haqiqiy crash bo'lsa, uning ustidan yozilmaydi.
+     */
+    public static void reportNonFatal(String where, Throwable t) {
+        if (nonFatalSent || t == null) {
+            return;
+        }
+        nonFatalSent = true;
+        try {
+            StringWriter sw = new StringWriter();
+            PrintWriter pw = new PrintWriter(sw);
+            pw.println("NONFATAL " + where);
+            pw.println("thread=" + Thread.currentThread().getName());
+            pw.println("version=" + AlfaConfig.currentVersionCode());
+            pw.println("android=" + android.os.Build.VERSION.SDK_INT + " " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+            t.printStackTrace(pw);
+            pw.flush();
+            final SharedPreferences p = ApplicationLoader.applicationContext.getSharedPreferences(PREFS, 0);
+            if (p.getString("pending", null) == null) {
+                p.edit().putString("pending", sw.toString()).apply();
+                sendPending();
+            }
+        } catch (Throwable ignore) {
+        }
+    }
+
     /** Saqlangan (oldingi) crash'ni serverga yuboradi. Startupda chaqiriladi. */
     public static void sendPending() {
         try {

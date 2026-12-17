@@ -1686,14 +1686,22 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         } catch (IndexOutOfBoundsException e) {
             // AlfaGram crash (74109 HONOR): adapter ma'lumoti o'zgarib, xabar berilmagan — "Inconsistency detected".
             // Bu kadrda o'lcham beriladi, ro'yxat keyingi kadrda to'liq qayta quriladi.
+            // Diqqat: RecyclerView layout yarmida to'xtagani uchun ichki holatini tiklash shart — aks holda
+            // isComputingLayout() abadiy true qoladi va ro'yxat ustma-ust "titrab" chiziladi (bot profili, 7412).
             FileLog.e(e);
+            final Adapter<?> ad = getAdapter();
+            org.telegram.messenger.AlfaCrash.reportNonFatal("RecyclerListView.onMeasure adapter=" + (ad != null ? ad.getClass().getName() : "null"), e);
+            alfaResetAfterLayoutFailure();
             setMeasuredDimension(MeasureSpec.getSize(widthSpec), MeasureSpec.getSize(heightSpec));
             final Adapter<?> a = getAdapter();
             if (a != null) {
                 post(() -> {
                     try {
+                        alfaResetAfterLayoutFailure();
                         a.notifyDataSetChanged();
-                    } catch (Throwable ignore) {
+                        requestLayout();
+                    } catch (Throwable t) {
+                        FileLog.e(t);
                     }
                 });
             }

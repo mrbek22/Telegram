@@ -10441,18 +10441,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 updateRowsIds();
                 updateSelectedMediaTabText();
-                if (listView != null && listView.isComputingLayout()) {
-                    listView.post(() -> {
-                        if (listView.isComputingLayout()) {
-                            return;
-                        }
-                        if (listAdapter != null) {
-                            listAdapter.notifyDataSetChanged();
-                        }
-                    });
-                } else if (listAdapter != null) {
-                    listAdapter.notifyDataSetChanged();
-                }
+                // AlfaGram: qatorlar soni o'zgardi — xabar albatta yetkazilsin (oldin layout band bo'lsa tashlab ketilardi → Inconsistency)
+                alfaNotifyAllWhenIdle(0);
             }
         } else if (id == NotificationCenter.updatedChatRanks) {
             final long chatId = (long) args[0];
@@ -16643,6 +16633,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return arrayList;
     }
 
+    private void alfaNotifyAllWhenIdle(int attempt) {
+        if (listAdapter == null || listView == null) {
+            return;
+        }
+        if (listView.isComputingLayout()) {
+            if (attempt < 20 && listView.isAttachedToWindow()) {
+                listView.post(() -> alfaNotifyAllWhenIdle(attempt + 1));
+            }
+            return;
+        }
+        listAdapter.notifyDataSetChanged();
+    }
+
     public void updateListAnimated(boolean updateOnlineCount) {
         updateListAnimated(updateOnlineCount, false);
     }
@@ -17038,6 +17041,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, linkedCommunityRow, sparseIntArray);
             put(++pointer, linkedCommunityDividerRow, sparseIntArray);
             put(++pointer, alfaIdRow, sparseIntArray);
+            // AlfaGram qatorlari ham: aks holda har yangilanishda o'chib-qayta qo'shilib, ro'yxat "sakraydi"
+            put(++pointer, alfaLinkRow, sparseIntArray);
+            put(++pointer, alfaOnlineRow, sparseIntArray);
+            put(++pointer, alfaRegRow, sparseIntArray);
+            put(++pointer, alfaMusicRow, sparseIntArray);
+            put(++pointer, alfaSettingsRow, sparseIntArray);
         }
 
         private void put(int id, int position, SparseIntArray sparseIntArray) {
