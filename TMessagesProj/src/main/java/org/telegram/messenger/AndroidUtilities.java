@@ -6727,16 +6727,23 @@ public class AndroidUtilities {
     }
 
     public static void notifyDataSetChanged(RecyclerView listView) {
+        alfaNotifyDataSetChanged(listView, 0);
+    }
+
+    // AlfaGram: post qilingan chaqiruv ham layout/scroll paytiga tushib qolishi mumkin (74139 crash, Samsung A17) —
+    // band bo'lsa yana keyingi kadrga qoldiramiz (ko'pi bilan 20 marta), keyin bu yangilashni o'tkazib yuborib log qilamiz.
+    private static void alfaNotifyDataSetChanged(RecyclerView listView, int attempt) {
         if (listView == null) return;
-        if (listView.getAdapter() == null) return;
+        final RecyclerView.Adapter<?> adapter = listView.getAdapter();
+        if (adapter == null) return;
         if (listView.isComputingLayout()) {
-            listView.post(() -> {
-                if (listView.getAdapter() != null) {
-                    listView.getAdapter().notifyDataSetChanged();
-                }
-            });
+            if (attempt >= 20) {
+                FileLog.e("notifyDataSetChanged: RecyclerView still computing layout, skipped");
+                return;
+            }
+            listView.post(() -> alfaNotifyDataSetChanged(listView, attempt + 1));
         } else {
-            listView.getAdapter().notifyDataSetChanged();
+            adapter.notifyDataSetChanged();
         }
     }
 

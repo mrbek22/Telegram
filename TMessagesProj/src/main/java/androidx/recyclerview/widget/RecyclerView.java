@@ -1913,7 +1913,22 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
      * any other necessary operations (such as a call to {@link #consumePendingUpdateOperations()})
      * is already handled.
      */
+    /**
+     * AlfaGram: exception bo'lsa ichki hisoblagichlar (isComputingLayout) qotib qolmasin.
+     * Exception yutilmaydi — qayta otiladi; faqat hisoblagichlar kirishdagi holatiga qaytariladi,
+     * shunda yuqorida kimdir ushlasa ham ro'yxat "computing a layout" holatida abadiy qolmaydi.
+     */
     void scrollStep(int dx, int dy, @Nullable int[] consumed) {
+        final int alfaLc = mLayoutOrScrollCounter, alfaId = mInterceptRequestLayoutDepth;
+        try {
+            alfaScrollStepImpl(dx, dy, consumed);
+        } catch (RuntimeException e) {
+            alfaRestoreCounters(alfaLc, alfaId);
+            throw e;
+        }
+    }
+
+    private void alfaScrollStepImpl(int dx, int dy, @Nullable int[] consumed) {
         startInterceptRequestLayout();
         onEnterLayoutOrScroll();
 
@@ -1950,6 +1965,16 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
      * This method consumes all deferred changes to avoid that case.
      */
     void consumePendingUpdateOperations() {
+        final int alfaLc = mLayoutOrScrollCounter, alfaId = mInterceptRequestLayoutDepth;
+        try {
+            alfaConsumePendingUpdateOperationsImpl();
+        } catch (RuntimeException e) {
+            alfaRestoreCounters(alfaLc, alfaId);
+            throw e;
+        }
+    }
+
+    private void alfaConsumePendingUpdateOperationsImpl() {
         if (!mFirstLayoutComplete || mDataSetHasChangedAfterLayout) {
             TraceCompat.beginSection(TRACE_ON_DATA_SET_CHANGE_LAYOUT_TAG);
             dispatchLayout();
@@ -3709,6 +3734,12 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
         mViewInfoStore.clear();
     }
 
+    /** AlfaGram: hisoblagichlarni metodga kirishdagi qiymatiga qaytarish (exception yo'lida). */
+    private void alfaRestoreCounters(int layoutOrScrollCounter, int interceptDepth) {
+        mLayoutOrScrollCounter = Math.max(0, layoutOrScrollCounter);
+        mInterceptRequestLayoutDepth = Math.max(0, interceptDepth);
+    }
+
     void onExitLayoutOrScroll() {
         onExitLayoutOrScroll(true);
     }
@@ -4091,6 +4122,16 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
      * - If necessary, run predictive layout and save its information
      */
     private void dispatchLayoutStep1() {
+        final int alfaLc = mLayoutOrScrollCounter, alfaId = mInterceptRequestLayoutDepth;
+        try {
+            alfaDispatchLayoutStep1Impl();
+        } catch (RuntimeException e) {
+            alfaRestoreCounters(alfaLc, alfaId);
+            throw e;
+        }
+    }
+
+    private void alfaDispatchLayoutStep1Impl() {
         mState.assertLayoutStep(State.STEP_START);
         fillRemainingScrollValues(mState);
         mState.mIsMeasuring = false;
@@ -4183,6 +4224,16 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
      * This step might be run multiple times if necessary (e.g. measure).
      */
     private void dispatchLayoutStep2() {
+        final int alfaLc = mLayoutOrScrollCounter, alfaId = mInterceptRequestLayoutDepth;
+        try {
+            alfaDispatchLayoutStep2Impl();
+        } catch (RuntimeException e) {
+            alfaRestoreCounters(alfaLc, alfaId);
+            throw e;
+        }
+    }
+
+    private void alfaDispatchLayoutStep2Impl() {
         startInterceptRequestLayout();
         onEnterLayoutOrScroll();
         mState.assertLayoutStep(State.STEP_LAYOUT | State.STEP_ANIMATIONS);
@@ -4209,6 +4260,16 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
      * trigger animations and do any necessary cleanup.
      */
     private void dispatchLayoutStep3() {
+        final int alfaLc = mLayoutOrScrollCounter, alfaId = mInterceptRequestLayoutDepth;
+        try {
+            alfaDispatchLayoutStep3Impl();
+        } catch (RuntimeException e) {
+            alfaRestoreCounters(alfaLc, alfaId);
+            throw e;
+        }
+    }
+
+    private void alfaDispatchLayoutStep3Impl() {
         mState.assertLayoutStep(State.STEP_ANIMATIONS);
         startInterceptRequestLayout();
         onEnterLayoutOrScroll();
