@@ -39,6 +39,11 @@ public class AppIconBulletinLayout extends Bulletin.ButtonLayout {
         imageView.setOuterPadding(AndroidUtilities.dp(8));
         imageView.setBackgroundOuterPadding(AndroidUtilities.dp(24));
         imageView.setForeground(icon.foreground);
-        textView.setText(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.AppIconChangedTo, org.telegram.messenger.AlfaCyrillic.ui(LocaleController.getString(icon.title), "icon"))));
+        if (org.telegram.ui.LauncherIconController.isPending(icon)) {
+            // AlfaGram: ikonka ilovadan chiqilganda almashadi (darhol almashsa tizim ilovani yopib qo'yadi)
+            textView.setText(org.telegram.messenger.AlfaCyrillic.ui("Ikonka ilovadan chiqqaningizda almashadi"));
+        } else {
+            textView.setText(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.AppIconChangedTo, org.telegram.messenger.AlfaCyrillic.ui(LocaleController.getString(icon.title), "icon"))));
+        }
     }
 }

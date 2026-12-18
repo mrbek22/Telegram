@@ -1963,6 +1963,9 @@ final class AlfaI18nDict {
         t("icon::Neon",
                 "Неон",
                 "Neon");
+        t("Ikonka ilovadan chiqqaningizda almashadi",
+                "Иконка сменится, когда вы выйдете из приложения",
+                "The icon will change when you leave the app");
         // 6994: Oy yakuni (server bo'yicha hisob)
         t("Xabarlaringiz sanalmoqda: %d%%",
                 "Считаем ваши сообщения: %d%%",

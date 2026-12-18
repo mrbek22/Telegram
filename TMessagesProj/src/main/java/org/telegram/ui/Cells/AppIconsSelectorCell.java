@@ -116,7 +116,7 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
                 return;
             }
 
-            if (LauncherIconController.isEnabled(icon)) {
+            if (LauncherIconController.isSelected(icon)) {
                 return;
             }
 
@@ -166,7 +166,7 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
 
         for (int i = 0; i < availableIcons.size(); i++) {
             LauncherIconController.LauncherIcon icon = availableIcons.get(i);
-            if (LauncherIconController.isEnabled(icon)) {
+            if (LauncherIconController.isSelected(icon)) {
                 linearLayoutManager.scrollToPositionWithOffset(i, AndroidUtilities.dp(16));
                 break;
             }
@@ -304,7 +304,7 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
                 params.rightMargin = 0;
                 titleView.setText(org.telegram.messenger.AlfaCyrillic.ui(LocaleController.getString(icon.title), "icon")); // AlfaGram: AlfaIcon* nomlari tarjimasi
             }
-            setSelected(LauncherIconController.isEnabled(icon), false);
+            setSelected(LauncherIconController.isSelected(icon), false);
         }
     }
 

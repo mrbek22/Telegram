@@ -2,20 +2,62 @@ package org.telegram.ui;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
 import org.telegram.messenger.R;
+import org.telegram.ui.Components.ForegroundDetector;
 
 public class LauncherIconController {
+    // AlfaGram: ikonka darhol emas, ilova fonga o'tganda almashtiriladi. Ishlab turgan oynaning
+    // activity-alias'i o'chirilsa tizim vazifani yopadi (ilova «o'zi chiqib ketadi»), ba'zi launcherlar
+    // (MIUI) esa eski ikonkani ekranda o'lik holda qoldiradi. Avval yangi alias yoqiladi, keyin eskilari o'chadi.
+    private static final String PREF_PENDING = "alfa_pending_launcher_icon";
+    private static final long APPLY_DELAY_MS = 1500;
+    private static boolean listenerAdded;
+    private static final Runnable applyPendingRunnable = LauncherIconController::applyPendingIfBackground;
+
+    private static SharedPreferences prefs() {
+        return ApplicationLoader.applicationContext.getSharedPreferences("alfa_launcher_icon", Context.MODE_PRIVATE);
+    }
+
     public static void tryFixLauncherIconIfNeeded() {
+        ensureListener();
         for (LauncherIcon icon : LauncherIcon.values()) {
             if (isEnabled(icon)) {
                 return;
             }
         }
 
-        setIcon(LauncherIcon.DEFAULT);
+        applyIcon(LauncherIcon.DEFAULT);
+    }
+
+    private static void ensureListener() {
+        if (listenerAdded) {
+            return;
+        }
+        ForegroundDetector detector = ForegroundDetector.getInstance();
+        if (detector == null) {
+            return;
+        }
+        listenerAdded = true;
+        detector.addListener(new ForegroundDetector.Listener() {
+            @Override
+            public void onBecameForeground() {
+                AndroidUtilities.cancelRunOnUIThread(applyPendingRunnable);
+            }
+
+            @Override
+            public void onBecameBackground() {
+                if (getPendingIcon() != null) {
+                    AndroidUtilities.cancelRunOnUIThread(applyPendingRunnable);
+                    AndroidUtilities.runOnUIThread(applyPendingRunnable, APPLY_DELAY_MS);
+                }
+            }
+        });
     }
 
     public static boolean isEnabled(LauncherIcon icon) {
@@ -24,12 +66,71 @@ public class LauncherIconController {
         return i == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || i == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && icon == LauncherIcon.DEFAULT;
     }
 
+    /** Tanlangan ikonka: kutilayotgan (hali qo'llanmagan) bo'lsa o'sha, aks holda yoqilgani. */
+    public static boolean isSelected(LauncherIcon icon) {
+        LauncherIcon pending = getPendingIcon();
+        return pending != null ? pending == icon : isEnabled(icon);
+    }
+
+    /** Ikonka tanlangan, lekin ilovadan chiqilgandagina qo'llanadi. */
+    public static boolean isPending(LauncherIcon icon) {
+        return icon != null && getPendingIcon() == icon;
+    }
+
+    public static LauncherIcon getPendingIcon() {
+        String key = prefs().getString(PREF_PENDING, null);
+        if (key == null) {
+            return null;
+        }
+        for (LauncherIcon icon : LauncherIcon.values()) {
+            if (icon.key.equals(key)) {
+                return icon;
+            }
+        }
+        return null;
+    }
+
     public static void setIcon(LauncherIcon icon) {
+        ensureListener();
+        AndroidUtilities.cancelRunOnUIThread(applyPendingRunnable);
+        if (isEnabled(icon)) {
+            prefs().edit().remove(PREF_PENDING).apply();
+            return;
+        }
+        prefs().edit().putString(PREF_PENDING, icon.key).apply();
+        ForegroundDetector detector = ForegroundDetector.getInstance();
+        if (detector != null && detector.isBackground()) {
+            AndroidUtilities.runOnUIThread(applyPendingRunnable, APPLY_DELAY_MS);
+        }
+    }
+
+    private static void applyPendingIfBackground() {
+        ForegroundDetector detector = ForegroundDetector.getInstance();
+        if (detector != null && !detector.isBackground()) {
+            return;
+        }
+        LauncherIcon pending = getPendingIcon();
+        if (pending == null) {
+            return;
+        }
+        try {
+            applyIcon(pending);
+            prefs().edit().remove(PREF_PENDING).apply();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static void applyIcon(LauncherIcon icon) {
         Context ctx = ApplicationLoader.applicationContext;
         PackageManager pm = ctx.getPackageManager();
+        // Avval yangisi yoqiladi — bir lahza ham launcher'da ikonkasiz qolmaslik uchun
+        pm.setComponentEnabledSetting(icon.getComponentName(ctx), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
         for (LauncherIcon i : LauncherIcon.values()) {
-            pm.setComponentEnabledSetting(i.getComponentName(ctx), i == icon ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED :
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            if (i == icon || !isEnabled(i)) {
+                continue;
+            }
+            pm.setComponentEnabledSetting(i.getComponentName(ctx), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         }
     }
 
