@@ -84,7 +84,7 @@ public class AlfaAccountsActivity extends UniversalFragment {
                 accounts.add(a);
             }
         }
-        Collections.sort(accounts, (o1, o2) -> Long.compare(UserConfig.getInstance(o1).loginTime, UserConfig.getInstance(o2).loginTime));
+        org.telegram.messenger.AlfaAccountOrder.sort(accounts); // AlfaGram: foydalanuvchi tartibi
         return accounts;
     }
 
@@ -108,8 +108,15 @@ public class AlfaAccountsActivity extends UniversalFragment {
 
         if (!others.isEmpty()) {
             items.add(UItem.asHeader(AlfaCyrillic.ui("Boshqa akkauntlar") + " (" + others.size() + ")"));
+            reorderable = others.size() >= 2;
+            if (reorderable) {
+                adapter.reorderSectionStart();
+            }
             for (int i = 0; i < others.size(); i++) {
                 items.add(SettingsActivity.AccountCell.Factory.ofGear(i + 1, others.get(i)));
+            }
+            if (reorderable) {
+                adapter.reorderSectionEnd();
             }
             items.add(UItem.asShadow(null));
         }
@@ -143,10 +150,63 @@ public class AlfaAccountsActivity extends UniversalFragment {
     @Override
     protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
         if (item.instanceOf(SettingsActivity.AccountCell.Factory.class)) {
+            // AlfaGram: bosib turib surish — tartib; surilmasa — menyu
+            if (reorderable && listView != null && listView.itemTouchHelper != null && view.getParent() == listView) {
+                androidx.recyclerview.widget.RecyclerView.ViewHolder holder = listView.getChildViewHolder(view);
+                if (holder != null && listView.adapter.isReorderItem(holder.getAdapterPosition())) {
+                    dragAccount = item.intValue;
+                    dragMoved = false;
+                    listView.itemTouchHelper.startDrag(holder);
+                    return true;
+                }
+            }
             showAccountMenu(item.intValue, view);
             return true;
         }
         return false;
+    }
+
+    // AlfaGram: akkaunt tartibi
+    private boolean reorderable;
+    private int dragAccount = -1;
+    private boolean dragMoved;
+
+    @Override
+    protected void onListCreated(org.telegram.ui.Components.UniversalRecyclerView list) {
+        list.listenReorder(this::onAccountsReordered);
+        list.setReorderLongPressEnabled(false);
+        list.allowReorder(true);
+    }
+
+    private void onAccountsReordered(int sectionId, ArrayList<UItem> sectionItems) {
+        dragMoved = true;
+        ArrayList<Integer> visible = new ArrayList<>();
+        for (UItem it : sectionItems) {
+            if (it != null && it.instanceOf(SettingsActivity.AccountCell.Factory.class)) {
+                visible.add(it.intValue);
+            }
+        }
+        org.telegram.messenger.AlfaAccountOrder.applyVisibleOrder(visible);
+    }
+
+    @Override
+    protected void onListReorderEnd(androidx.recyclerview.widget.RecyclerView.ViewHolder viewHolder) {
+        final int account = dragAccount;
+        final boolean moved = dragMoved;
+        dragAccount = -1;
+        dragMoved = false;
+        if (account < 0 || listView == null) {
+            return;
+        }
+        if (moved) {
+            listView.post(() -> {
+                if (listView != null && listView.adapter != null) {
+                    listView.adapter.update(false);
+                }
+            });
+        } else if (viewHolder != null && viewHolder.itemView.isAttachedToWindow()) {
+            showAccountMenu(account, viewHolder.itemView);
+        }
     }
 
     private void refresh() {

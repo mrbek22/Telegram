@@ -78,7 +78,14 @@ public abstract class UniversalFragment extends BaseFragment {
                 super.onLayout(changed, l, t, r, b);
                 savedScrollPosition = -1;
             }
+
+            @Override
+            protected void onReorderEnd(androidx.recyclerview.widget.RecyclerView.ViewHolder viewHolder) {
+                super.onReorderEnd(viewHolder);
+                onListReorderEnd(viewHolder);
+            }
         };
+        onListCreated(listView);
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         return fragmentView = contentView;
@@ -88,6 +95,11 @@ public abstract class UniversalFragment extends BaseFragment {
     protected abstract void fillItems(ArrayList<UItem> items, UniversalAdapter adapter);
     protected abstract void onClick(UItem item, View view, int position, float x, float y);
     protected abstract boolean onLongClick(UItem item, View view, int position, float x, float y);
+
+    /** AlfaGram: ro'yxat yaratilgach (masalan, surib tartiblashni ulash uchun). */
+    protected void onListCreated(UniversalRecyclerView listView) {}
+    /** AlfaGram: surib tartiblash tugadi (barmoq qo'yib yuborildi). */
+    protected void onListReorderEnd(androidx.recyclerview.widget.RecyclerView.ViewHolder viewHolder) {}
 
     private int savedScrollPosition = -1;
     private int savedScrollOffset;

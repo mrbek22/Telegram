@@ -319,7 +319,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         };
         search.loadFaqWebPage();
 
-        listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick);
+        listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick) {
+            @Override
+            protected void onReorderEnd(RecyclerView.ViewHolder viewHolder) {
+                super.onReorderEnd(viewHolder);
+                alfaOnAccountDragEnd(viewHolder);
+            }
+        };
+        // AlfaGram: «Hisoblar»dagi akkauntlarni bosib turib surish (tartib saqlanadi)
+        listView.listenReorder(this::alfaOnAccountsReordered);
+        listView.setReorderLongPressEnabled(false);
+        listView.allowReorder(true);
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
         listView.setSections();
@@ -740,16 +750,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 accountNumbers.add(a);
             }
         }
-        Collections.sort(accountNumbers, (o1, o2) -> {
-            long l1 = UserConfig.getInstance(o1).loginTime;
-            long l2 = UserConfig.getInstance(o2).loginTime;
-            if (l1 > l2) {
-                return 1;
-            } else if (l1 < l2) {
-                return -1;
-            }
-            return 0;
-        });
+        org.telegram.messenger.AlfaAccountOrder.sort(accountNumbers); // AlfaGram: foydalanuvchi tartibi
 
         final Set<String> suggestions = getMessagesController().pendingSuggestions;
         if (suggestions.contains("PREMIUM_GRACE")) {
@@ -794,8 +795,15 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         // AlfaGram — "Hisoblar": 3 tagacha akkaunt shu yerda, ko'p bo'lsa "Akkauntlarni boshqarish"
         items.add(UItem.asHeader(getString(R.string.SettingsAccounts)));
         final int shownAccounts = Math.min(accountNumbers.size(), AlfaAccountsActivity.SETTINGS_LIMIT);
+        alfaAccountsReorderable = shownAccounts >= 2;
+        if (alfaAccountsReorderable) {
+            adapter.reorderSectionStart();
+        }
         for (int i = 0; i < shownAccounts; ++i) {
             items.add(AccountCell.Factory.of(i, accountNumbers.get(i)));
+        }
+        if (alfaAccountsReorderable) {
+            adapter.reorderSectionEnd();
         }
         if (accountNumbers.size() > AlfaAccountsActivity.SETTINGS_LIMIT) {
             items.add(SettingCell.Factory.of(103, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_group, org.telegram.messenger.AlfaCyrillic.ui("Akkauntlarni boshqarish"), null, LocaleController.formatNumber(accountNumbers.size() + 1, ',')));
@@ -1022,6 +1030,60 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
     }
 
+    // AlfaGram: akkaunt tartibi
+    private boolean alfaAccountsReorderable;
+    private int alfaDragAccount = -1;
+    private boolean alfaDragMoved;
+
+    private void alfaOnAccountsReordered(int sectionId, ArrayList<UItem> sectionItems) {
+        alfaDragMoved = true;
+        ArrayList<Integer> visible = new ArrayList<>();
+        for (UItem it : sectionItems) {
+            if (it != null && it.instanceOf(AccountCell.Factory.class)) {
+                visible.add(it.intValue);
+            }
+        }
+        org.telegram.messenger.AlfaAccountOrder.applyVisibleOrder(visible);
+    }
+
+    private void alfaOnAccountDragEnd(RecyclerView.ViewHolder viewHolder) {
+        final int account = alfaDragAccount;
+        final boolean moved = alfaDragMoved;
+        alfaDragAccount = -1;
+        alfaDragMoved = false;
+        if (account < 0 || listView == null) {
+            return;
+        }
+        if (moved) {
+            listView.post(() -> {
+                if (listView != null && listView.adapter != null) {
+                    listView.adapter.update(false);
+                }
+            });
+        } else if (viewHolder != null && viewHolder.itemView.isAttachedToWindow()) {
+            alfaShowAccountMenu(account, viewHolder.itemView);
+        }
+    }
+
+    private void alfaShowAccountMenu(int alfaAccount, View view) {
+        final boolean alfaPaused = org.telegram.messenger.AlfaAccountsPrivacy.isPaused(alfaAccount);
+        ItemOptions.makeOptions(this, view)
+            .add(alfaPaused ? R.drawable.msg_unmute : R.drawable.msg_mute, org.telegram.messenger.AlfaCyrillic.ui(alfaPaused ? "Qayta yoqish" : "Vaqtincha to'xtatish"), () -> {
+                org.telegram.messenger.AlfaAccountsPrivacy.setPaused(alfaAccount, !alfaPaused);
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, org.telegram.messenger.AlfaCyrillic.ui(alfaPaused ? "Akkaunt qayta yoqildi" : "Akkaunt to'xtatildi: bildirishnoma kelmaydi")).show();
+            })
+            .add(R.drawable.msg_secret, org.telegram.messenger.AlfaCyrillic.ui("Yashirish"), () -> {
+                org.telegram.messenger.AlfaAccountsPrivacy.setHidden(alfaAccount, true);
+                if (listView != null && listView.adapter != null) {
+                    listView.adapter.update(true);
+                }
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, org.telegram.messenger.AlfaCyrillic.ui("Akkaunt maxfiy akkauntlarga o'tdi")).show();
+            })
+            .add(R.drawable.msg_viewreplies, org.telegram.messenger.AlfaCyrillic.ui("Maxfiy akkauntlar"), this::alfaOpenHiddenAccounts)
+            .setScrimViewBackground(listView.getClipBackground(view))
+            .show();
+    }
+
     private boolean onLongClick(UItem item, View view, int position, float x, float y) {
         // AlfaGram: «Akkaunt qo'shish»ni bosib turish → barmoq izi/PIN → Maxfiy akkauntlar (iOS bilan bir xil)
         if (item.id == 102) {
@@ -1030,23 +1092,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
         // AlfaGram: akkaunt menyusi — vaqtincha to'xtatish, yashirish, maxfiy akkauntlar
         if (item.instanceOf(AccountCell.Factory.class) && item.intValue != currentAccount) {
-            final int alfaAccount = item.intValue;
-            final boolean alfaPaused = org.telegram.messenger.AlfaAccountsPrivacy.isPaused(alfaAccount);
-            ItemOptions.makeOptions(this, view)
-                .add(alfaPaused ? R.drawable.msg_unmute : R.drawable.msg_mute, org.telegram.messenger.AlfaCyrillic.ui(alfaPaused ? "Qayta yoqish" : "Vaqtincha to'xtatish"), () -> {
-                    org.telegram.messenger.AlfaAccountsPrivacy.setPaused(alfaAccount, !alfaPaused);
-                    BulletinFactory.of(this).createSimpleBulletin(R.raw.info, org.telegram.messenger.AlfaCyrillic.ui(alfaPaused ? "Akkaunt qayta yoqildi" : "Akkaunt to'xtatildi: bildirishnoma kelmaydi")).show();
-                })
-                .add(R.drawable.msg_secret, org.telegram.messenger.AlfaCyrillic.ui("Yashirish"), () -> {
-                    org.telegram.messenger.AlfaAccountsPrivacy.setHidden(alfaAccount, true);
-                    if (listView != null && listView.adapter != null) {
-                        listView.adapter.update(true);
-                    }
-                    BulletinFactory.of(this).createSimpleBulletin(R.raw.info, org.telegram.messenger.AlfaCyrillic.ui("Akkaunt maxfiy akkauntlarga o'tdi")).show();
-                })
-                .add(R.drawable.msg_viewreplies, org.telegram.messenger.AlfaCyrillic.ui("Maxfiy akkauntlar"), this::alfaOpenHiddenAccounts)
-                .setScrimViewBackground(listView.getClipBackground(view))
-                .show();
+            if (alfaAccountsReorderable && listView.itemTouchHelper != null && view.getParent() == listView) {
+                RecyclerView.ViewHolder holder = listView.getChildViewHolder(view);
+                if (holder != null && listView.adapter.isReorderItem(holder.getAdapterPosition())) {
+                    alfaDragAccount = item.intValue;
+                    alfaDragMoved = false;
+                    listView.itemTouchHelper.startDrag(holder);
+                    return true;
+                }
+            }
+            alfaShowAccountMenu(item.intValue, view);
             return true;
         }
         if (item.object instanceof TLRPC.TL_attachMenuBot) {
