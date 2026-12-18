@@ -37,7 +37,9 @@ public class StoryUploadingService extends Service implements NotificationCenter
         } catch (Exception ignore) {}
         NotificationManagerCompat.from(ApplicationLoader.applicationContext).cancel(33);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.uploadStoryEnd);
-        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.uploadStoryProgress);
+        if (UserConfig.isValidAccount(currentAccount)) { // AlfaGram (#111): onStartCommand'siz yo'q qilinganda -1
+            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.uploadStoryProgress);
+        }
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("upload story destroy");
         }

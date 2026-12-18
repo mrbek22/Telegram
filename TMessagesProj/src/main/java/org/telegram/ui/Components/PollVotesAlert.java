@@ -871,6 +871,13 @@ public class PollVotesAlert extends BottomSheet {
             protected int getExtraLayoutSpace(RecyclerView.State state) {
                 return dp(4000);
             }
+
+            // AlfaGram (#113/#116, 74139 Xiaomi): predictive pre-layout'da «Inconsistency detected» — o'chiriladi,
+            // oddiy qo'shish/surish animatsiyasi qoladi
+            @Override
+            public boolean supportsPredictiveItemAnimations() {
+                return false;
+            }
         });
         listView.setHorizontalScrollBarEnabled(false);
         listView.setVerticalScrollBarEnabled(false);

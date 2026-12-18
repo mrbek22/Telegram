@@ -819,11 +819,11 @@ public class ContentPreviewViewer {
                         } else if (actions.get(which) == 4) {
                             MediaDataController.getInstance(currentAccount).addRecentSticker(MediaDataController.TYPE_IMAGE, parentObject, currentDocument, (int) (System.currentTimeMillis() / 1000), true);
                         } else if (actions.get(which) == 5) {
-                            delegate.remove(importingSticker);
+                            if (delegate != null) delegate.remove(importingSticker); // AlfaGram (#117): oyna yopilgach delegate null
                         } else if (actions.get(which) == 7) {
-                            delegate.editSticker(currentDocument);
+                            if (delegate != null) delegate.editSticker(currentDocument);
                         } else if (actions.get(which) == 8) {
-                            delegate.deleteSticker(currentDocument);
+                            if (delegate != null) delegate.deleteSticker(currentDocument);
                         }
                         dismissPopupWindow();
                     }

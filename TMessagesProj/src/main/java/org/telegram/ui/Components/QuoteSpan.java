@@ -246,7 +246,9 @@ public class QuoteSpan implements LeadingMarginSpan {
                                 Selection.setSelection(ssb, block.span.end, block.span.end);
                             }
                         }
-                        block.span.end = Math.min(newEnd, spannable.length());
+                        // AlfaGram (#110): oxiri boshidan oldin bo'lib qolmasin (setSpan IndexOutOfBounds)
+                        block.span.start = Math.min(block.span.start, spannable.length());
+                        block.span.end = Math.max(block.span.start, Math.min(newEnd, spannable.length()));
                         spannable.removeSpan(spans[i]);
                         spannable.removeSpan(spans[i].styleSpan);
                         spannable.setSpan(spans[i], block.span.start, block.span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

@@ -24223,7 +24223,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     Drawable getThemedDrawable(String key) {
         Drawable drawable = resourcesProvider != null ? resourcesProvider.getDrawable(key) : null;
-        return drawable != null ? drawable : Theme.getThemeDrawable(key);
+        if (drawable == null) {
+            drawable = Theme.getThemeDrawable(key);
+            if (drawable == null) { // AlfaGram (#114): mavzu ko'rinishida chat resurslari hali yaratilmagan
+                Theme.createChatResources(getContext(), false);
+                drawable = Theme.getThemeDrawable(key);
+            }
+        }
+        return drawable;
     }
 
     public Paint getThemedPaint(String paintKey) {

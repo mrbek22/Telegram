@@ -3729,7 +3729,12 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
         mState.mInPreLayout = false;
         mState.mIsMeasuring = false;
         if (mItemAnimator != null) {
-            mItemAnimator.endAnimations();
+            // AlfaGram (#112, 74139 SharingLocationsAlert): buzilgan layout'dan keyin animatsiyani tugatish
+            // «tmpDetached» holder'ni qayta ishlatmoqchi bo'lib yiqilardi — tiklash yo'lida bu xato yutiladi
+            try {
+                mItemAnimator.endAnimations();
+            } catch (Throwable ignore) {
+            }
         }
         mViewInfoStore.clear();
     }
